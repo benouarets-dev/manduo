@@ -47,6 +47,8 @@ func main() {
 		err = linkOrganization(ctx, os.Args[2], os.Args[3])
 	case len(os.Args) == 4 && os.Args[1] == "create-tenant":
 		err = createTenant(ctx, os.Args[2], os.Args[3])
+	case len(os.Args) == 5 && os.Args[1] == "add-owner":
+		err = addOwner(ctx, os.Args[2], os.Args[3], os.Args[4])
 	case len(os.Args) == 4 && os.Args[1] == "export-tenant":
 		err = exportTenant(ctx, os.Args[2], os.Args[3])
 	case len(os.Args) == 3 && os.Args[1] == "import-tenant":
@@ -61,7 +63,7 @@ func main() {
 		var handled bool
 		handled, err = runDevelopmentCommand(ctx, os.Args[1:])
 		if !handled {
-			err = errors.New("usage: manduo serve|worker|migrate|create-tenant <slug> <name>|sync-organizations [--all]|export-tenant <tenant-slug> <file>|import-tenant <file>|reissue-invoice <tenant-slug> <invoice-number>|link-organization <tenant-slug> <organization-uuid>" + devUsage)
+			err = errors.New("usage: manduo serve|worker|migrate|create-tenant <slug> <name>|add-owner <tenant-slug> <subject> <email>|sync-organizations [--all]|export-tenant <tenant-slug> <file>|import-tenant <file>|reissue-invoice <tenant-slug> <invoice-number>|link-organization <tenant-slug> <organization-uuid>" + devUsage)
 		}
 	}
 	if err != nil {

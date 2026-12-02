@@ -1,7 +1,8 @@
 # Manduo mit opngw veröffentlichen
 
-> **Stand:** 2026-12-02 · **Manifest:** [opngw.yaml](../../opngw.yaml) · **opngw:** ab v0.1.3
-> (`grants: explicit` für PostgreSQL, `kind: oidc` für die Anmeldung)
+> **Stand:** 2026-12-02 · **Manifest:** [opngw.yaml](../../opngw.yaml) · **opngw:** ab v0.1.8
+> (`grants: explicit` und `owner: bypass-rls` für PostgreSQL, `kind: oidc` für die Anmeldung,
+> Manifest wird bei jedem Deployment aus dem Repository gelesen)
 
 opngw baut Manduo aus diesem Repository (API, Worker und Web als Images), betreibt PostgreSQL 18
 mit Backups und stellt die Routen samt Zertifikaten, Anmeldung (OAuth) und signiertem
@@ -9,7 +10,7 @@ Identity-Header bereit.
 
 ## 1. Voraussetzungen
 
-- opngw-Installation ab v0.1.3 (`install.sh --update` auf dem Server).
+- opngw-Installation ab v0.1.8 (`install.sh --update` auf dem Server).
 - GitHub-App der Installation eingerichtet (Plattform-Konsole → GitHub) und im Mandanten
   verbunden (Konsole → Hosting → GitHub) mit Zugriff auf `benouarets-dev/manduo`.
 - DNS: `manduo.app` und `*.manduo.app` zeigen auf den opngw-Server (A/AAAA bzw. CNAME).
@@ -35,6 +36,13 @@ Konsole → Hosting → Anwendung importieren → `benouarets-dev/manduo`. Es gi
   Aussteller, Client-ID und Secret an `api`, `worker` und `web` weiter.
 - `web` speichert Anmeldeabläufe und Sitzungen über `db-url` (Rolle `manduo_app`, Tabelle
   `web_auth`).
+- `manduo_owner` umgeht die Row-Level Security (`owner: bypass-rls`), wie sonst der
+  Superuser: Migrationen, `create-tenant`, `link-organization`, `add-owner` und die
+  Selbstregistrierung (`signup_tenant`) arbeiten mandantenübergreifend. `manduo_app` bleibt ohne
+  `BYPASSRLS` (beim Start geprüft).
+
+Das Manifest liest opngw bei jedem Deployment aus `opngw.yaml` des Branches; Änderungen werden
+gepusht, nicht in der Konsole bearbeitet (dort überschreibt sie das nächste Deployment).
 
 Ein anderes Verzeichnis oder einen bestehenden Client wählt man in den Einstellungen der Anwendung
 (Abschnitt „Anmeldung (auth)“).
@@ -50,10 +58,36 @@ Deployment für `production` starten. Ablauf:
 4. `api`, `worker` und `web` starten; die Routen gehen live, sobald `/readyz` bzw. `/healthz`
    antworten.
 
-Danach: `https://manduo.app` öffnen, anmelden, ersten Mandanten anlegen. Bei jedem Push auf
-`main` baut und verteilt opngw neu, wenn Auto-Deploy eingeschaltet ist.
+Bei jedem Push auf `main` baut und verteilt opngw neu, wenn Auto-Deploy eingeschaltet ist.
 
-## 5. Betrieb
+## 5. Ersten Mandanten einrichten
+
+Ein Manduo-Mandant gehört zu genau einer Organisation im Nutzerverzeichnis; wer sich anmeldet,
+braucht ein Konto in Manduo mit Mitgliedschaft. Für den ersten Mandanten:
+
+1. Konsole → Zugriff → Identität → Benutzerverzeichnisse → **Manduo**:
+   - **Personen:** eigenes Konto anlegen bzw. einladen und die Kennung (`sub`) neben dem Namen
+     kopieren.
+   - **Organisationen:** Organisation anlegen (z. B. „Benouarets Digital“), sich selbst als
+     Mitglied hinzufügen und die Kennung (`org_id`) unter dem Namen kopieren.
+2. Auf dem Server im Container der API (`docker ps --filter name=api`):
+
+   ```sh
+   A=$(docker ps -q --filter "name=api" | head -1)
+   docker exec $A manduo create-tenant benouarets "Benouarets Digital"
+   docker exec $A manduo link-organization benouarets <org_id>
+   docker exec $A manduo add-owner benouarets <sub> bjoern@benouarets.digital
+   ```
+
+   `create-tenant` reiht zusätzlich einen Abgleich der Organisation ein; ohne Management-API
+   (siehe unten) bleibt er liegen, `link-organization` verknüpft stattdessen direkt.
+3. `https://manduo.app` öffnen, anmelden und die Organisation wählen. Weitere Personen lädt die
+   Inhaberin in Manduo ein.
+
+Scheitert die Anmeldung mit „Anmeldung unterbrochen“, steht der Grund im Log von `web`
+(`sign-in callback failed: …`, z. B. `unauthenticated`, wenn das Konto in Manduo fehlt).
+
+## 6. Betrieb
 
 - **Backups:** opngw sichert PostgreSQL laufend (WAL alle fünf Minuten, Basis-Backup täglich,
   sieben Tage). Wiederherstellung auf einen Zeitpunkt in den Einstellungen der Anwendung. Die
@@ -62,7 +96,7 @@ Danach: `https://manduo.app` öffnen, anmelden, ersten Mandanten anlegen. Bei je
 - **Ressourcen:** API 1 Kern / 512 MiB, Worker 256 MiB, Web 512 MiB; PostgreSQL ohne Angabe
   1 GiB und 1 Kern (Standard von opngw).
 
-## 6. Noch nicht eingerichtet
+## 7. Noch nicht eingerichtet
 
 - **Organisationen im Nutzerverzeichnis automatisch anlegen** (`MANDUO_OPNGW_CONTROL_URL`,
   `…_TENANT_ID`, `…_REALM_ID`, `…_MANAGEMENT_TOKEN`): braucht die Management-API von opngw unter

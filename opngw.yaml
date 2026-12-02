@@ -7,8 +7,9 @@ resources:
   # PostgreSQL 18 von opngw: Eigentümer manduo_owner (Migrationen) und Anwendungsrolle manduo_app
   # ohne BYPASSRLS, Backups und Wiederherstellung auf einen Zeitpunkt. Die Migrationen vergeben die
   # Rechte der Anwendungsrolle selbst (Audit-Tabellen nur anhängen, SECURITY-DEFINER-Funktionen
-  # privat), deshalb keine Standardrechte.
-  db: { kind: postgres, version: "18", grants: explicit }
+  # privat), deshalb keine Standardrechte. Der Eigentümer umgeht RLS wie sonst der Superuser
+  # (Migrationen, create-tenant, link-organization, add-owner, Selbstregistrierung).
+  db: { kind: postgres, version: "18", grants: explicit, owner: bypass-rls }
   # Anmeldung über das Nutzerverzeichnis „Manduo“: opngw nimmt es oder legt es auf id.manduo.app an,
   # registriert den OIDC-Client (Redirect https://manduo.app/auth/callback) und gibt Aussteller,
   # Client-ID und Secret weiter. Nichts muss von Hand eingetragen werden.

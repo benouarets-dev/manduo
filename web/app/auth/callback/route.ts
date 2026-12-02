@@ -80,6 +80,12 @@ export async function GET(request: NextRequest) {
       )
     }
   } catch (error) {
+    // Nur Fehlerart und Meldung (etwa "unauthenticated" der API), nie Tokens: ohne sie bleibt
+    // „Anmeldung unterbrochen“ im Betrieb unerklärlich.
+    console.error(
+      "sign-in callback failed:",
+      error instanceof Error ? `${error.name}: ${error.message}` : String(error)
+    )
     response = authError(
       pending.origin,
       isOidcUnavailable(error) ? "unavailable" : "sign-in"
