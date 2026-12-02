@@ -1,7 +1,7 @@
 # Manduo mit opngw veröffentlichen
 
-> **Stand:** 2026-12-02 · **Manifest:** [opngw.yaml](../../opngw.yaml) · **opngw:** ab v0.1.2
-> (`grants: explicit` für PostgreSQL)
+> **Stand:** 2026-12-02 · **Manifest:** [opngw.yaml](../../opngw.yaml) · **opngw:** ab v0.1.3
+> (`grants: explicit` für PostgreSQL, `kind: oidc` für die Anmeldung)
 
 opngw baut Manduo aus diesem Repository (API, Worker und Web als Images), betreibt PostgreSQL 18
 mit Backups und stellt die Routen samt Zertifikaten, Anmeldung (OAuth) und signiertem
@@ -9,7 +9,7 @@ Identity-Header bereit.
 
 ## 1. Voraussetzungen
 
-- opngw-Installation ab v0.1.2 (`install.sh --update` auf dem Server).
+- opngw-Installation ab v0.1.3 (`install.sh --update` auf dem Server).
 - GitHub-App der Installation eingerichtet (Plattform-Konsole → GitHub) und im Mandanten
   verbunden (Konsole → Hosting → GitHub) mit Zugriff auf `benouarets-dev/manduo`.
 - DNS: `manduo.app` und `*.manduo.app` zeigen auf den opngw-Server (A/AAAA bzw. CNAME).
@@ -17,31 +17,25 @@ Identity-Header bereit.
   Wildcard-Zertifikat per DNS-01 holen kann; ohne ihn bleiben nur `manduo.app` und
   `api.manduo.app` erreichbar.
 
-## 2. Nutzerverzeichnis und OIDC-Client
+## 2. Domain bestätigen
 
-In der Mandanten-Konsole:
-
-1. Nutzerverzeichnis **Manduo** anlegen, Anmeldeseiten auf `id.manduo.app` (Domain bestätigen).
-2. API-Scope `manduo:api` anlegen.
-3. OIDC-Client **Manduo** (Webanwendung):
-   - Redirect-URI `https://manduo.app/auth/callback`
-   - Start- und Abmelde-URL `https://manduo.app/`
-   - Scopes `openid profile email offline_access manduo:api`
-4. Client-ID und Client-Secret notieren (das Secret wird nur einmal gezeigt).
+Einmalig in der Konsole unter **Einstellungen → Konto → Domains** `manduo.app` hinzufügen und mit
+dem angezeigten TXT-Eintrag bestätigen. Dann gilt auch `id.manduo.app` (Anmeldeseiten) sofort als
+bestätigt.
 
 ## 3. Anwendung anlegen
 
-Konsole → Hosting → Anwendung importieren → `benouarets-dev/manduo`. opngw liest
-[opngw.yaml](../../opngw.yaml) und fragt nach:
+Konsole → Hosting → Anwendung importieren → `benouarets-dev/manduo`. Es gibt nichts einzutragen:
 
-| Eingabe | Wert |
-|---|---|
-| Variable `OIDC_ISSUER` | Aussteller des Verzeichnisses, z. B. `https://id.manduo.app` |
-| Variable `OIDC_CLIENT_ID` | Client-ID aus Schritt 2 |
-| Secret `oidc-client-secret` | Client-Secret aus Schritt 2 |
+- PostgreSQL mit Passwörtern und Verbindungs-URLs (`db-url`, `db-owner-url`), `secret-key` und
+  `session-secret` erzeugt opngw.
+- Die Ressource `auth` (`kind: oidc`) nimmt das Nutzerverzeichnis **Manduo** oder legt es auf
+  `id.manduo.app` an, registriert den OIDC-Client „manduo“ (Redirect
+  `https://manduo.app/auth/callback`, Abmelden `https://manduo.app/`, Scope `manduo:api`) und gibt
+  Aussteller, Client-ID und Secret an `api`, `worker` und `web` weiter.
 
-Alles andere erzeugt opngw: Datenbank-Passwörter und -URLs (`db-url`, `db-owner-url`),
-`secret-key`, `session-secret`.
+Ein anderes Verzeichnis oder einen bestehenden Client wählt man in den Einstellungen der Anwendung
+(Abschnitt „Anmeldung (auth)“).
 
 ## 4. Bereitstellen
 
