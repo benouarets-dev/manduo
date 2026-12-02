@@ -33,6 +33,8 @@ Konsole → Hosting → Anwendung importieren → `benouarets-dev/manduo`. Es gi
   `id.manduo.app` an, registriert den OIDC-Client „manduo“ (Redirect
   `https://manduo.app/auth/callback`, Abmelden `https://manduo.app/`, Scope `manduo:api`) und gibt
   Aussteller, Client-ID und Secret an `api`, `worker` und `web` weiter.
+- `web` speichert Anmeldeabläufe und Sitzungen über `db-url` (Rolle `manduo_app`, Tabelle
+  `web_auth`).
 
 Ein anderes Verzeichnis oder einen bestehenden Client wählt man in den Einstellungen der Anwendung
 (Abschnitt „Anmeldung (auth)“).

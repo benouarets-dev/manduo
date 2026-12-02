@@ -84,7 +84,7 @@ components:
     port: 3000
     health: { path: /healthz }
     resources: { memory: 512Mi }
-    depends_on: [api]
+    depends_on: [api, db]
     env:
       MANDUO_ENV: production
       MANDUO_AUTH: opngw
@@ -97,6 +97,8 @@ components:
     secrets:
       OIDC_CLIENT_SECRET: auth-client-secret
       SESSION_SECRET: session-secret
+      # Anmeldeabläufe und Websitzungen (Tabelle web_auth, RLS je Origin) als Anwendungsrolle.
+      MANDUO_WEB_DATABASE_URL: db-url
     routes:
       - host: manduo.app
         access: { public: true }
