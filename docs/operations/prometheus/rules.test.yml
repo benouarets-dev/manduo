@@ -1,0 +1,143 @@
+rule_files:
+  - rules.yml
+
+evaluation_interval: 15s
+
+tests:
+  - name: Scrape-Ausfall meldet den betroffenen Prozess und löst sich bei Erholung auf
+    interval: 15s
+    input_series:
+      - series: 'up{job="manduo-api",instance="api"}'
+        values: '1+0x10'
+      - series: 'up{job="manduo-worker",instance="worker"}'
+        values: '1 0+0x4 1+0x4'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: ManduoMetricsTargetDown
+        exp_alerts: []
+      - eval_time: 1m15s
+        alertname: ManduoMetricsTargetDown
+        exp_alerts:
+          - exp_labels: {job: manduo-worker, instance: worker, severity: critical}
+            exp_annotations:
+              summary: "manduo-worker ist für Prometheus nicht erreichbar."
+      - eval_time: 1m30s
+        alertname: ManduoMetricsTargetDown
+        exp_alerts: []
+
+  - name: Anhaltende 5xx passieren absolute und relative Schwelle
+    interval: 15s
+    input_series:
+      - series: 'manduo_http_requests_total{job="manduo-api",instance="api",route="GET /v1/me",status="200"}'
+        values: '0+10x80'
+      - series: 'manduo_http_requests_total{job="manduo-api",instance="api",route="GET /v1/me",status="503"}'
+        values: '0+2x40 80+0x39'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: ManduoAPIHighServerErrors
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: ManduoAPIHighServerErrors
+        exp_alerts:
+          - exp_labels: {job: manduo-api, severity: warning}
+            exp_annotations:
+              summary: "Die Manduo-API liefert anhaltend viele Serverfehler."
+      - eval_time: 20m
+        alertname: ManduoAPIHighServerErrors
+        exp_alerts: []
+
+  - name: Ein einzelner 5xx und viele 4xx bleiben ohne Serveralarm
+    interval: 15s
+    input_series:
+      - series: 'manduo_http_requests_total{job="manduo-api",instance="api",route="GET /v1/me",status="404"}'
+        values: '0+10x48'
+      - series: 'manduo_http_requests_total{job="manduo-api",instance="api",route="GET /v1/me",status="500"}'
+        values: '0+0x19 1+0x28'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: ManduoAPIHighServerErrors
+        exp_alerts: []
+
+  - name: Erreichbarer Webhook-Worker ohne Fortschritt löst aus
+    interval: 15s
+    input_series:
+      - series: 'up{job="manduo-worker",instance="worker"}'
+        values: '1+0x28'
+      - series: 'manduo_worker_last_success_timestamp_seconds{job="manduo-worker",instance="worker",queue="webhook"}'
+        values: '0+15x4 60+0x14 300+15x8'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: ManduoWebhookWorkerStalled
+        exp_alerts: []
+      - eval_time: 4m30s
+        alertname: ManduoWebhookWorkerStalled
+        exp_alerts:
+          - exp_labels: {job: manduo-worker, instance: worker, queue: webhook, severity: critical}
+            exp_annotations:
+              summary: "Der Webhook-Worker schließt keine erfolgreichen Prüfzyklen mehr ab."
+      - eval_time: 5m
+        alertname: ManduoWebhookWorkerStalled
+        exp_alerts: []
+
+  - name: Fehlgeschlagene Rückstauabfrage bleibt von leerer Queue unterscheidbar
+    interval: 15s
+    input_series:
+      - series: 'up{job="manduo-worker",instance="worker"}'
+        values: '1+0x16'
+      - series: 'manduo_webhook_backlog_query_success{job="manduo-worker",instance="worker"}'
+        values: '0+0x11 1+0x4'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: ManduoWebhookBacklogQueryFailed
+        exp_alerts:
+          - exp_labels: {job: manduo-worker, instance: worker, severity: warning}
+            exp_annotations:
+              summary: "Der Webhook-Rückstau kann nicht abgefragt werden."
+      - eval_time: 2m
+        alertname: ManduoWebhookBacklogStale
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: ManduoWebhookBacklogQueryFailed
+        exp_alerts: []
+
+  - name: Zwei Worker mit gemeinsamer Queue erzeugen einen Rückstaualarm
+    interval: 15s
+    input_series:
+      - series: 'up{job="manduo-worker",instance="worker-a"}'
+        values: '1+0x14'
+      - series: 'up{job="manduo-worker",instance="worker-b"}'
+        values: '1+0x14'
+      - series: 'manduo_webhook_oldest_due_seconds{job="manduo-worker",instance="worker-a"}'
+        values: '0 121+15x8 0+0x4'
+      - series: 'manduo_webhook_oldest_due_seconds{job="manduo-worker",instance="worker-b"}'
+        values: '0 121+15x8 0+0x4'
+    alert_rule_test:
+      - eval_time: 2m15s
+        alertname: ManduoWebhookBacklogStale
+        exp_alerts:
+          - exp_labels: {job: manduo-worker, severity: warning}
+            exp_annotations:
+              summary: "Fällige Webhook-Zustellungen warten länger als zwei Minuten."
+      - eval_time: 2m30s
+        alertname: ManduoWebhookBacklogStale
+        exp_alerts: []
+
+  - name: Wiederholungsversuche bleiben von endgültigen Fehlern getrennt
+    interval: 15s
+    input_series:
+      - series: 'manduo_worker_jobs_total{job="manduo-worker",instance="worker",queue="webhook",result="retry"}'
+        values: '0+1x20'
+      - series: 'manduo_worker_jobs_total{job="manduo-worker",instance="worker",queue="webhook",result="failed"}'
+        values: '0+0x7 1+0x12'
+      - series: 'manduo_worker_jobs_total{job="manduo-worker",instance="worker",queue="sevdesk",result="failed"}'
+        values: '0+0x20'
+    alert_rule_test:
+      - eval_time: 1m45s
+        alertname: ManduoBackgroundJobsFailed
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: ManduoBackgroundJobsFailed
+        exp_alerts:
+          - exp_labels: {job: manduo-worker, queue: webhook, severity: warning}
+            exp_annotations:
+              summary: "Manduo meldet fehlgeschlagene Hintergrundjobs für webhook."

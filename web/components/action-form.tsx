@@ -1,0 +1,271 @@
+"use client"
+
+import * as React from "react"
+import { useFormStatus } from "react-dom"
+import { toast } from "sonner"
+
+import { IconTip } from "@/components/icon-tip"
+import { SecretValue } from "@/components/secret-value"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
+import { Button } from "@/components/ui/button"
+import { Spinner } from "@/components/ui/spinner"
+import type { FormState } from "@/lib/form"
+
+type ButtonProps = React.ComponentProps<typeof Button>
+
+const FormStateContext = React.createContext<FormState>({})
+
+/** Feldfehler und Eingaben des letzten Absendens. */
+export const useFormState = () => React.useContext(FormStateContext)
+
+export function SubmitButton({
+  children,
+  pendingLabel,
+  variant,
+  size,
+  icon,
+}: {
+  children: React.ReactNode
+  pendingLabel?: string
+  variant?: ButtonProps["variant"]
+  size?: ButtonProps["size"]
+  /** Icon-only button; `children` (a string) becomes its tooltip. */
+  icon?: React.ReactNode
+}) {
+  const { pending } = useFormStatus()
+  if (icon) {
+    return (
+      <IconTip label={String(children)}>
+        <Button
+          type="submit"
+          disabled={pending}
+          aria-busy={pending}
+          aria-label={String(children)}
+          variant="ghost"
+          size="icon-sm"
+        >
+          {pending ? <Spinner /> : icon}
+        </Button>
+      </IconTip>
+    )
+  }
+  return (
+    <Button
+      type="submit"
+      disabled={pending}
+      aria-busy={pending}
+      variant={variant}
+      size={size}
+    >
+      {pending && <Spinner />}
+      {pending ? (pendingLabel ?? "Speichern …") : children}
+    </Button>
+  )
+}
+
+/** Submit button that asks first (actions that cannot be undone). */
+function ConfirmButton({
+  children,
+  confirm,
+  form,
+  variant,
+  size,
+  icon,
+  confirmVariant = "destructive",
+}: {
+  confirmVariant?: ButtonProps["variant"]
+  children: React.ReactNode
+  confirm: string
+  form: React.RefObject<HTMLFormElement | null>
+  variant?: ButtonProps["variant"]
+  size?: ButtonProps["size"]
+  icon?: React.ReactNode
+}) {
+  const { pending } = useFormStatus()
+  const [open, setOpen] = React.useState(false)
+  const trigger = icon ? (
+    <IconTip label={String(children)}>
+      <AlertDialogTrigger
+        render={
+          <Button
+            type="button"
+            disabled={pending}
+            variant="ghost"
+            size="icon-sm"
+          />
+        }
+      >
+        {pending ? <Spinner /> : icon}
+      </AlertDialogTrigger>
+    </IconTip>
+  ) : (
+    <AlertDialogTrigger
+      render={
+        <Button
+          type="button"
+          disabled={pending}
+          variant={variant}
+          size={size}
+        />
+      }
+    >
+      {pending && <Spinner />}
+      {children}
+    </AlertDialogTrigger>
+  )
+  return (
+    <AlertDialog open={open} onOpenChange={setOpen}>
+      {trigger}
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Wirklich fortfahren?</AlertDialogTitle>
+          <AlertDialogDescription>{confirm}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Abbrechen</AlertDialogCancel>
+          <AlertDialogAction
+            variant={confirmVariant}
+            onClick={() => {
+              setOpen(false)
+              form.current?.requestSubmit()
+            }}
+          >
+            {children}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  )
+}
+
+/**
+ * Formular mit Server Action: Ladezustand, Fehler des letzten Absendens und Toast bei Erfolg.
+ * Mit `confirm` wird vorher nachgefragt.
+ */
+export function ActionForm({
+  action,
+  children,
+  submit,
+  className,
+  onSuccess,
+  variant,
+  size,
+  icon,
+  confirm,
+  confirmVariant,
+  onError,
+  footer,
+  success = "Gespeichert",
+  ...props
+}: {
+  action: (state: FormState, formData: FormData) => Promise<FormState>
+  children?: React.ReactNode
+  submit: React.ReactNode
+  className?: string
+  onSuccess?: () => void
+  variant?: ButtonProps["variant"]
+  size?: ButtonProps["size"]
+  /** Reine Icon-Schaltfläche mit `submit` als Tooltip. */
+  icon?: React.ReactNode
+  confirm?: string
+  confirmVariant?: ButtonProps["variant"]
+  onError?: (state: FormState) => void
+  /** Ersetzt die Schaltfläche zum Absenden. */
+  footer?: React.ReactNode
+  /** Meldung nach erfolgreichem Absenden. */
+  success?: string
+} & Pick<React.ComponentProps<"form">, "id" | "onSubmit" | "noValidate">) {
+  const form = React.useRef<HTMLFormElement>(null)
+  const keepFilesOnReset = React.useRef(false)
+  const [state, formAction] = React.useActionState(
+    async (previous: FormState, formData: FormData) => {
+      const result = await action(previous, formData)
+      keepFilesOnReset.current =
+        !result.ok &&
+        formData
+          .getAll("file")
+          .some((value) => value instanceof File && value.size > 0)
+      if (result.ok && result.secret) {
+        // Bleibt geöffnet, damit der Wert kopiert werden kann.
+      } else if (result.ok) {
+        toast.success(success)
+        onSuccess?.()
+      } else {
+        onError?.(result)
+      }
+      return result
+    },
+    {}
+  )
+  return (
+    <FormStateContext value={state}>
+      <form
+        {...props}
+        ref={form}
+        action={formAction}
+        onResetCapture={(event) => {
+          if (keepFilesOnReset.current) event.preventDefault()
+          keepFilesOnReset.current = false
+        }}
+        className={className ?? "flex flex-col gap-4"}
+      >
+        {children}
+        {footer ?? (
+          <div>
+            {confirm ? (
+              <ConfirmButton
+                confirm={confirm}
+                confirmVariant={confirmVariant}
+                form={form}
+                variant={variant}
+                size={size}
+                icon={icon}
+              >
+                {submit}
+              </ConfirmButton>
+            ) : (
+              <SubmitButton variant={variant} size={size} icon={icon}>
+                {submit}
+              </SubmitButton>
+            )}
+          </div>
+        )}
+        {state.error && (
+          <Alert variant="destructive" role="alert">
+            <AlertDescription>
+              <div>{state.error}</div>
+              {state.errors && Object.keys(state.errors).length > 0 && (
+                <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-xs">
+                  {Object.entries(state.errors).map(([field, message]) => (
+                    <li key={field}>
+                      <span className="font-mono">{field}:</span> {message}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </AlertDescription>
+          </Alert>
+        )}
+        {state.secret && (
+          <Alert className="w-full">
+            <AlertTitle>Wird nur einmal angezeigt</AlertTitle>
+            <AlertDescription className="w-full min-w-0">
+              <SecretValue value={state.secret} />
+            </AlertDescription>
+          </Alert>
+        )}
+      </form>
+    </FormStateContext>
+  )
+}

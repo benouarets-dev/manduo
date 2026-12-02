@@ -1,0 +1,396 @@
+"use client"
+
+import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
+import { TableOfContents } from "@cloudflare/kumo/components/table-of-contents"
+import { PlusIcon, XIcon } from "lucide-react"
+import * as React from "react"
+import { flushSync } from "react-dom"
+
+import { ActionForm, SubmitButton } from "@/components/action-form"
+import { IconTip } from "@/components/icon-tip"
+import { InfoHint } from "@/components/info-hint"
+import { Button } from "@/components/ui/button"
+import type { FormState } from "@/lib/form"
+
+/** Ein Abschnitt eines Formulars; mehrere Abschnitte werden zu einzelnen Seiten. */
+export type FormSection = {
+  value: string
+  label: string
+  content: React.ReactNode
+}
+
+/**
+ * Schaltfläche, die ein Formular im Vollbild öffnet: links der Titel, in der Mitte das Formular,
+ * rechts das Inhaltsverzeichnis (Kumo). Jeder Abschnitt ist eine eigene Seite. Schließt nach Erfolg.
+ */
+export function CreateDialog({
+  trigger,
+  title,
+  description,
+  action,
+  submit,
+  children,
+  sections,
+  compact,
+  icon,
+  defaultOpen = false,
+  saveAnywhere,
+  outline,
+  submitVariant,
+  preview,
+  open: controlledOpen,
+  onOpenChange: controlledOnOpenChange,
+  hideTrigger = false,
+}: {
+  submitVariant?: React.ComponentProps<typeof Button>["variant"]
+  /** Zurückhaltende Schaltfläche in normaler Größe ohne Plus. */
+  outline?: boolean
+  /** Speichern auf jeder Seite, zum Bearbeiten vorhandener Daten. */
+  saveAnywhere?: boolean
+  defaultOpen?: boolean
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+  hideTrigger?: boolean
+  /** Small outline button without icon (in table rows). */
+  compact?: boolean
+  /** Icon-only button with `trigger` as tooltip (row actions). */
+  icon?: React.ReactNode
+  trigger: string
+  title: string
+  description?: string
+  action: (state: FormState, formData: FormData) => Promise<FormState>
+  submit: string
+  /** Form fields of a form without sections. */
+  children?: React.ReactNode
+  /** Abschnitte eines längeren Formulars, je eine Seite. */
+  sections?: FormSection[]
+  /** Live-Dokumentvorschau neben dem Formular. */
+  preview?: React.ReactNode
+}) {
+  const [uncontrolledOpen, setUncontrolledOpen] = React.useState(defaultOpen)
+  const open = controlledOpen ?? uncontrolledOpen
+  const setOpen = controlledOnOpenChange ?? setUncontrolledOpen
+  return (
+    <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
+      {hideTrigger ? null : icon ? (
+        <IconTip label={trigger}>
+          <DialogPrimitive.Trigger
+            render={<Button variant="ghost" size="icon-sm" />}
+          >
+            {icon}
+          </DialogPrimitive.Trigger>
+        </IconTip>
+      ) : (
+        <DialogPrimitive.Trigger
+          render={
+            <Button
+              variant={compact || outline ? "outline" : "default"}
+              size={compact ? "sm" : "default"}
+            />
+          }
+        >
+          {!compact && !outline && <PlusIcon />}
+          {trigger}
+        </DialogPrimitive.Trigger>
+      )}
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Popup
+          data-slot="create-dialog"
+          className="fixed inset-0 z-50 bg-background text-sm text-foreground outline-none data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0"
+        >
+          <FormPages
+            title={title}
+            description={description}
+            sections={
+              sections ?? [
+                { value: "details", label: title, content: children },
+              ]
+            }
+            action={action}
+            submit={submit}
+            submitVariant={submitVariant}
+            saveAnywhere={saveAnywhere}
+            preview={preview}
+            onSuccess={() => setOpen(false)}
+          />
+          <DialogPrimitive.Close
+            render={
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="absolute top-4 right-4"
+              />
+            }
+          >
+            <XIcon />
+            <span className="sr-only">Schließen</span>
+          </DialogPrimitive.Close>
+        </DialogPrimitive.Popup>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
+  )
+}
+
+/** Alle Seiten bleiben gerendert: Eingaben ausgeblendeter Seiten werden mitgesendet. */
+function FormPages({
+  title,
+  description,
+  sections,
+  action,
+  submit,
+  submitVariant,
+  saveAnywhere,
+  preview,
+  onSuccess,
+}: {
+  submitVariant?: React.ComponentProps<typeof Button>["variant"]
+  title: string
+  description?: string
+  sections: FormSection[]
+  action: (state: FormState, formData: FormData) => Promise<FormState>
+  submit: string
+  saveAnywhere?: boolean
+  preview?: React.ReactNode
+  onSuccess: () => void
+}) {
+  const id = React.useId()
+  const root = React.useRef<HTMLDivElement>(null)
+  const [selected, setSelected] = React.useState(0)
+  const last = sections.length - 1
+  const page = Math.min(selected, last)
+  const paged = last > 0
+
+  const element = (index: number) =>
+    document.getElementById(`${id}-${sections[index].value}`)
+
+  function show(index: number) {
+    flushSync(() => setSelected(index))
+    root.current?.scrollTo({ top: 0 })
+    element(index)?.querySelector("h3")?.focus()
+  }
+
+  /** Zeigt die erste ungültige Seite in [from, to) und meldet, ob alle gültig sind. */
+  function check(from: number, to: number) {
+    for (let index = from; index < to; index++) {
+      const invalid = element(index)?.querySelector<HTMLInputElement>(
+        ":is(input, select, textarea):invalid"
+      )
+      if (invalid) {
+        if (index !== page) show(index)
+        invalid.reportValidity()
+        return false
+      }
+    }
+    return true
+  }
+
+  function go(index: number) {
+    if (index !== page && (index < page || check(page, index))) show(index)
+  }
+
+  function onSubmit(event: React.FormEvent) {
+    // Enter blättert weiter, abgesendet wird erst auf der letzten Seite.
+    if (!saveAnywhere && page < last) {
+      event.preventDefault()
+      go(page + 1)
+    } else if (!check(0, sections.length)) {
+      event.preventDefault()
+    }
+  }
+
+  function onError({ errors }: FormState) {
+    const names = Object.keys(errors ?? {})
+    const index = sections.findIndex((_, i) =>
+      names.some((name) =>
+        element(i)?.querySelector(`[name="${CSS.escape(name)}"]`)
+      )
+    )
+    if (index >= 0 && index !== page) show(index)
+  }
+
+  const formCard = (
+    <div className="rounded-xl border bg-card p-6 shadow-xs sm:p-7">
+      {preview && paged && (
+        <div className="mb-5 flex flex-wrap gap-1.5 border-b pb-4">
+          {sections.map((section, index) => (
+            <Button
+              key={section.value}
+              type="button"
+              size="sm"
+              variant={index === page ? "default" : "outline"}
+              onClick={() => go(index)}
+            >
+              {index + 1}. {section.label}
+            </Button>
+          ))}
+        </div>
+      )}
+      <ActionForm
+        action={action}
+        submit={submit}
+        onSuccess={onSuccess}
+        onError={onError}
+        onSubmit={onSubmit}
+        noValidate
+        className="flex flex-col gap-6"
+        footer={
+          <div className="flex flex-wrap justify-between gap-2">
+            {page > 0 ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => go(page - 1)}
+              >
+                Zurück
+              </Button>
+            ) : (
+              <span />
+            )}
+            <div className="flex gap-2">
+              {saveAnywhere && page < last && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => go(page + 1)}
+                >
+                  Weiter
+                </Button>
+              )}
+              {saveAnywhere || page === last ? (
+                <SubmitButton variant={submitVariant}>{submit}</SubmitButton>
+              ) : (
+                <Button type="submit">Weiter</Button>
+              )}
+            </div>
+          </div>
+        }
+      >
+        {sections.map((section, index) => (
+          <section
+            key={section.value}
+            id={`${id}-${section.value}`}
+            aria-labelledby={`${id}-${section.value}-title`}
+            className={index === page ? "flex flex-col gap-4" : "hidden"}
+          >
+            <div className="mb-1 flex items-center gap-1.5">
+              <h3
+                id={`${id}-${section.value}-title`}
+                tabIndex={-1}
+                className="text-base font-semibold outline-none"
+              >
+                {section.label}
+              </h3>
+              {index === 0 && description && (
+                <>
+                  <InfoHint title={title} content={description} />
+                  <DialogPrimitive.Description className="sr-only">
+                    {description}
+                  </DialogPrimitive.Description>
+                </>
+              )}
+            </div>
+            {section.content}
+          </section>
+        ))}
+      </ActionForm>
+    </div>
+  )
+
+  if (preview) {
+    return (
+      <div ref={root} className="h-full overflow-y-auto">
+        <div className="mx-auto grid min-h-full max-w-[96rem] grid-cols-1 lg:grid-cols-[minmax(0,34rem)_minmax(0,1fr)]">
+          <main className="flex flex-col gap-4 px-4 pt-6 pb-16 sm:px-6 lg:px-8">
+            <DialogPrimitive.Title className="pr-10 text-lg font-semibold">
+              {title}
+            </DialogPrimitive.Title>
+            {formCard}
+          </main>
+          <aside className="border-t bg-muted/35 px-4 py-6 sm:px-6 lg:border-t-0 lg:border-l lg:px-6 lg:py-8">
+            <div className="lg:sticky lg:top-6">{preview}</div>
+          </aside>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <SetupDialogLayout
+      title={title}
+      root={root}
+      steps={sections.map(({ value, label }) => ({
+        id: `${id}-${value}`,
+        label,
+      }))}
+      page={page}
+      onStepChange={go}
+    >
+      {formCard}
+    </SetupDialogLayout>
+  )
+}
+
+export function SetupDialogLayout({
+  title,
+  root,
+  steps,
+  page,
+  onStepChange,
+  children,
+}: {
+  title: string
+  root: React.RefObject<HTMLDivElement | null>
+  steps: { id: string; label: string }[]
+  page: number
+  onStepChange: (page: number) => void
+  children: React.ReactNode
+}) {
+  return (
+    <div ref={root} className="h-full overflow-y-auto">
+      <div className="relative mx-auto grid min-h-full max-w-6xl grid-cols-1 max-lg:content-start lg:grid-cols-[1fr_minmax(0,38rem)_1fr]">
+        {/* Hilfslinien des Setup-Layouts. */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-y-0 left-1/2 hidden w-[38rem] -translate-x-1/2 border-x border-dashed border-kumo-line lg:block"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-16 hidden border-t border-dashed border-kumo-line lg:block"
+        />
+        <aside className="px-6 pt-8 lg:pt-24 lg:pr-8 lg:text-right">
+          <DialogPrimitive.Title className="text-sm font-medium">
+            {title}
+          </DialogPrimitive.Title>
+        </aside>
+        <main className="relative px-4 py-6 lg:px-6 lg:pt-20 lg:pb-24">
+          {children}
+        </main>
+        {steps.length > 1 && (
+          <nav
+            aria-label="Inhaltsverzeichnis"
+            className="hidden px-8 pt-24 lg:block"
+          >
+            <TableOfContents className="sticky top-24">
+              <TableOfContents.List>
+                {steps.map((step, index) => (
+                  <TableOfContents.Item
+                    key={step.id}
+                    href={`#${step.id}`}
+                    active={index === page}
+                    aria-current={index === page ? "step" : undefined}
+                    onClick={(event) => {
+                      event.preventDefault()
+                      onStepChange(index)
+                    }}
+                  >
+                    {step.label}
+                  </TableOfContents.Item>
+                ))}
+              </TableOfContents.List>
+            </TableOfContents>
+          </nav>
+        )}
+      </div>
+    </div>
+  )
+}

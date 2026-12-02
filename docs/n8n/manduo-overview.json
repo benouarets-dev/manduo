@@ -1,0 +1,145 @@
+{
+  "name": "Manduo – Anfragen und bezahlte Rechnungen",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "cc94d827-b5aa-47ce-a086-c0a175de514e",
+      "name": "Manuell starten",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { baseUrl: 'http://localhost:8089' } }];"
+      },
+      "id": "4a69f877-e868-4bad-be2f-db468e2c7170",
+      "name": "Manduo-URL",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Manduo-URL').first().json.baseUrl + '/v1/requests' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "limit",
+              "value": "50"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "2745e035-a9a6-492a-b901-2a568a0d280c",
+      "name": "Anfragen abrufen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Manduo-URL').first().json.baseUrl + '/v1/invoices' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "limit",
+              "value": "50"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "cf7a7fc8-9fa7-4c83-91a1-1161415e441d",
+      "name": "Rechnungen abrufen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const requests = $('Anfragen abrufen').first().json;\nconst invoices = $input.first().json;\n\nreturn [{ json: {\n  requests: requests.items.map(({ id, customerId, title, status }) => ({\n    id, customerId, title, status,\n  })),\n  requestNextCursor: requests.nextCursor,\n  paidInvoices: invoices.items\n    .filter(({ status, type }) => status === 'paid' && type === 'invoice')\n    .map(({ id, customerId, number, paidCents, currency }) => ({\n      id, customerId, number, paidCents, currency,\n    })),\n  invoiceNextCursor: invoices.nextCursor,\n} }];"
+      },
+      "id": "0851f76f-052a-434c-9b72-a88ddedccde9",
+      "name": "Übersicht ausgeben",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Manuell starten": {
+      "main": [
+        [
+          {
+            "node": "Manduo-URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manduo-URL": {
+      "main": [
+        [
+          {
+            "node": "Anfragen abrufen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anfragen abrufen": {
+      "main": [
+        [
+          {
+            "node": "Rechnungen abrufen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rechnungen abrufen": {
+      "main": [
+        [
+          {
+            "node": "Übersicht ausgeben",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

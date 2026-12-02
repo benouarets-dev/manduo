@@ -1,0 +1,101 @@
+# Manduo auf opngw (Anleitung: opngw docs/guides/application-manifest.md).
+# opngw erzeugt Passwörter und Schlüssel selbst und fragt nur, was eine Person entscheiden muss.
+version: 1
+name: manduo
+
+resources:
+  # PostgreSQL 18 von opngw: Eigentümer manduo_owner (Migrationen) und Anwendungsrolle manduo_app
+  # ohne BYPASSRLS, Backups und Wiederherstellung auf einen Zeitpunkt. Die Migrationen vergeben die
+  # Rechte der Anwendungsrolle selbst (Audit-Tabellen nur anhängen, SECURITY-DEFINER-Funktionen
+  # privat), deshalb keine Standardrechte.
+  db: { kind: postgres, version: "18", grants: explicit }
+
+secrets:
+  secret-key: { generate: base64, length: 32, description: Schlüssel für gespeicherte Zugangsdaten }
+  session-secret: { generate: base64, length: 32, description: Schlüssel der Sitzungen }
+  oidc-client-secret: { description: Client-Secret des OIDC-Clients „Manduo“ im opngw-Verzeichnis }
+
+variables:
+  OIDC_ISSUER: { description: "Aussteller des Manduo-Verzeichnisses, z. B. https://id.manduo.app" }
+  OIDC_CLIENT_ID: { description: Client-ID des OIDC-Clients „Manduo“ }
+
+components:
+  api:
+    kind: api
+    build: { context: api, dockerfile: Dockerfile }
+    start: serve
+    release: { command: migrate, timeout: 10m }
+    port: 8080
+    health: { path: /readyz }
+    resources: { cpu: "1", memory: 512Mi }
+    depends_on: [db]
+    env:
+      MANDUO_ENV: production
+      MANDUO_AUTH: opngw
+      MANDUO_LISTEN: "0.0.0.0:8080"
+      OIDC_ISSUER: "${OIDC_ISSUER}"
+      OIDC_CLIENT_ID: "${OIDC_CLIENT_ID}"
+      MANDUO_OPNGW_JWKS_URL: https://api.manduo.app/.well-known/opngw/jwks.json
+      # Der Gateway signiert den Identity-Header für den Pool dieser Komponente.
+      MANDUO_OPNGW_POOL_ID: "${OPNGW_IDENTITY_AUDIENCE}"
+    secrets:
+      MANDUO_DATABASE_URL: db-url
+      # Nur `migrate` (Release-Schritt) verbindet sich als Eigentümer.
+      MANDUO_OWNER_DATABASE_URL: db-owner-url
+      MANDUO_SECRET_KEY: secret-key
+    routes:
+      # Portal-Metadaten werden vor der Anmeldung gebraucht.
+      - host: api.manduo.app
+        prefix: /v1/portals
+        access: { public: true }
+        rate_limits:
+          - { key: ip, requests: 60, window_seconds: 60 }
+      - host: api.manduo.app
+        prefix: /v1
+        access:
+          oauth: { directory: Manduo, scopes: ["manduo:api"] }
+        rate_limits:
+          - { key: credential, requests: 600, window_seconds: 60 }
+
+  worker:
+    kind: worker
+    build: { context: api, dockerfile: Dockerfile }
+    start: worker
+    resources: { memory: 256Mi }
+    depends_on: [db]
+    env:
+      MANDUO_ENV: production
+      MANDUO_AUTH: opngw
+      OIDC_ISSUER: "${OIDC_ISSUER}"
+      MANDUO_OPNGW_JWKS_URL: https://api.manduo.app/.well-known/opngw/jwks.json
+      MANDUO_OPNGW_POOL_ID: unused-by-worker
+    secrets:
+      MANDUO_DATABASE_URL: db-url
+      MANDUO_SECRET_KEY: secret-key
+
+  web:
+    kind: application
+    build: { context: web, dockerfile: Dockerfile }
+    port: 3000
+    health: { path: /healthz }
+    resources: { memory: 512Mi }
+    depends_on: [api]
+    env:
+      MANDUO_ENV: production
+      MANDUO_AUTH: opngw
+      MANDUO_BASE_HOST: manduo.app
+      APP_ORIGIN: https://manduo.app
+      MANDUO_API_URL: https://api.manduo.app
+      MANDUO_PUBLIC_API_URL: https://api.manduo.app
+      OIDC_ISSUER: "${OIDC_ISSUER}"
+      OIDC_CLIENT_ID: "${OIDC_CLIENT_ID}"
+    secrets:
+      OIDC_CLIENT_SECRET: oidc-client-secret
+      SESSION_SECRET: session-secret
+    routes:
+      - host: manduo.app
+        access: { public: true }
+      # Kundenportale auf <slug>.manduo.app (Zertifikat per DNS-01 über den DNS-Anbieter des
+      # Mandanten in opngw).
+      - host: "*.manduo.app"
+        access: { public: true }

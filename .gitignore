@@ -1,0 +1,7 @@
+.DS_Store
+/bin/
+/graphify-out/
+/.dev/
+
+# Local working notes, never published
+/HANDOFF.md

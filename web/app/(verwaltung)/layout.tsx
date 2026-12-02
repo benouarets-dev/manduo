@@ -1,0 +1,61 @@
+import { connection } from "next/server"
+
+import type { NotificationList } from "@/components/notification-actions"
+import { NotificationsMenu } from "@/components/notifications-menu"
+import { RunningTimer } from "@/components/projects/running-timer"
+import { Shell } from "@/components/shell"
+import { currentAccount } from "@/lib/account"
+import { api, type Me, type Timer } from "@/lib/api"
+import { optionalFeature, staffRoles } from "@/lib/roles"
+
+export default async function Layout({
+  children,
+  modal,
+}: {
+  children: React.ReactNode
+  modal: React.ReactNode
+}) {
+  await connection()
+  const [me, timer, notifications] = await Promise.all([
+    api<Me>("/v1/me"),
+    api<Timer>("/v1/timer"),
+    optionalFeature(api<NotificationList>("/v1/notifications")),
+  ])
+  // Basiert auf dem Zeitpunkt, zu dem der Server den laufenden Eintrag gelesen hat.
+  // eslint-disable-next-line react-hooks/purity
+  const timerSnapshot = { ...timer, serverNow: Date.now() }
+  const account = await currentAccount({ name: me.user, email: me.email })
+  return (
+    <>
+      <Shell
+        area="staff"
+        managed={me.managed}
+        title={me.tenant}
+        subtitle="Manduo"
+        account={{ ...account, role: staffRoles[me.role] }}
+        profile={{
+          name: me.user,
+          email: me.email,
+          phone: me.phone,
+          jobTitle: me.jobTitle,
+        }}
+        sandbox={{
+          active: me.sandbox,
+          canReset: me.role === "owner" || me.role === "admin",
+        }}
+        actions={
+          notifications && (
+            <NotificationsMenu
+              items={notifications.items}
+              unread={notifications.unread}
+            />
+          )
+        }
+      >
+        {children}
+      </Shell>
+      {modal}
+      <RunningTimer initial={timerSnapshot} />
+    </>
+  )
+}

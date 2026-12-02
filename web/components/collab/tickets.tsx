@@ -1,0 +1,130 @@
+import Link from "next/link"
+
+import { createTicket } from "./actions"
+import { CreateDialog } from "@/components/create-dialog"
+import { DataTable } from "@/components/data-table"
+import { SelectField, TextAreaField, TextField } from "@/components/field"
+import { IdempotencyKey } from "@/components/idempotency-key"
+import { priorities, PriorityTag } from "@/components/priority-tag"
+import { Badge } from "@/components/ui/badge"
+import type { Ticket } from "@/lib/api"
+import { formatDateTime } from "@/lib/dates"
+
+const ticketTypes = {
+  support: "Support",
+  bug: "Fehler",
+  message: "Nachricht",
+} as const
+
+export function TicketTypeTag({ type }: { type: Ticket["type"] }) {
+  return <Badge variant="secondary">{ticketTypes[type]}</Badge>
+}
+
+export const ticketStatuses = {
+  open: ["Offen", "default"],
+  in_progress: ["In Bearbeitung", "warning"],
+  waiting: ["Wartet auf Kunde", "secondary"],
+  closed: ["Geschlossen", "success"],
+} as const
+
+export function TicketStatus({
+  ticket,
+  staff,
+}: {
+  ticket: Ticket
+  staff?: boolean
+}) {
+  const [label, variant] = ticketStatuses[ticket.status]
+  return (
+    <span className="flex flex-wrap justify-end gap-1">
+      <Badge variant={variant}>
+        {ticket.status === "waiting" && !staff ? "Wartet auf dich" : label}
+      </Badge>
+      {ticket.archivedAt && <Badge variant="secondary">Archiviert</Badge>}
+    </span>
+  )
+}
+
+export function TicketDialog({
+  customers,
+}: {
+  /** In der Verwaltung; im Portal gilt der eigene Kunde. */
+  customers?: { id: string; name: string }[]
+}) {
+  return (
+    <CreateDialog
+      trigger="Neues Ticket"
+      title="Neues Ticket"
+      action={createTicket}
+      submit="Senden"
+    >
+      <IdempotencyKey />
+      {customers && (
+        <SelectField name="customerId" label="Kunde" required>
+          <option value="">Bitte wählen</option>
+          {customers.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </SelectField>
+      )}
+      <div className="flex flex-wrap gap-4">
+        <SelectField name="type" label="Art">
+          {Object.entries(ticketTypes).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </SelectField>
+        <SelectField name="priority" label="Priorität" defaultValue="medium">
+          {Object.entries(priorities).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </SelectField>
+      </div>
+      <TextField name="subject" label="Betreff" required />
+      <TextAreaField name="body" label="Nachricht" maxLength={10000} required />
+    </CreateDialog>
+  )
+}
+
+export function TicketTable({
+  tickets,
+  staff,
+}: {
+  tickets: Ticket[]
+  staff?: boolean
+}) {
+  return (
+    <DataTable
+      columns={[
+        "Nummer",
+        "Betreff",
+        ...(staff ? ["Kunde", "Zuständig"] : []),
+        "Art",
+        "Priorität",
+        "Status",
+        "Geändert",
+      ]}
+      empty="Keine Tickets gefunden."
+      rows={tickets.map((ticket) => [
+        <Link
+          key="n"
+          href={`/tickets/${ticket.id}`}
+          className="font-medium text-kumo-link hover:underline"
+        >
+          {ticket.number}
+        </Link>,
+        ticket.subject,
+        ...(staff ? [ticket.customer, ticket.assignee ?? "–"] : []),
+        <TicketTypeTag key="t" type={ticket.type} />,
+        <PriorityTag key="p" priority={ticket.priority} />,
+        <TicketStatus key="s" ticket={ticket} staff={staff} />,
+        formatDateTime(ticket.updatedAt),
+      ])}
+    />
+  )
+}

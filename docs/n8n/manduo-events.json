@@ -1,0 +1,84 @@
+{
+  "name": "Manduo – Signierte Ereignisse",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "manduo-events",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "id": "428989a7-7c23-4cfe-894b-52de4ed2d124",
+      "name": "Manduo-Ereignis",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "8218b6be-408e-4b7d-b653-5c47b9bb0feb"
+    },
+    {
+      "parameters": {
+        "jsCode": "const { createHmac, timingSafeEqual } = require('crypto');\nconst secret = $env.MANDUO_WEBHOOK_SECRET;\nconst answer = (status, response) => [{ json: { status, response } }];\nif (typeof secret !== 'string' || !secret.startsWith('whsec_')) {\n  return answer(503, { error: 'Webhook-Empfänger ist nicht konfiguriert.' });\n}\n\nconst { headers } = $input.first().json;\nconst signature = /^t=([0-9]{1,12}),v1=([0-9a-f]{64})$/.exec(\n  headers['x-manduo-signature'] ?? '',\n);\nif (!signature || Math.abs(Date.now() / 1000 - Number(signature[1])) > 300) {\n  return answer(401, { error: 'Ungültige oder abgelaufene Signatur.' });\n}\n\nconst body = await this.helpers.getBinaryDataBuffer(0, 'data');\nconst expected = createHmac('sha256', secret).update(signature[1] + '.').update(body).digest();\nif (!timingSafeEqual(expected, Buffer.from(signature[2], 'hex'))) {\n  return answer(401, { error: 'Ungültige oder abgelaufene Signatur.' });\n}\n\nconst { event, deliveryId, tenantId, objectType, objectId } = JSON.parse(body.toString('utf8'));\nif (!deliveryId || deliveryId !== headers['x-manduo-delivery'] || event !== headers['x-manduo-event']) {\n  return answer(400, { error: 'Zustell-ID oder Ereignis stimmen nicht überein.' });\n}\n\nconst stages = new Map([\n  ['request.created', 'Anfrage eingegangen'],\n  ['quote.accepted', 'Angebot angenommen'],\n  ['project.created', 'Projekt angelegt'],\n  ['invoice.created', 'Rechnung ausgestellt'],\n  ['invoice.paid', 'Rechnung bezahlt'],\n  ['test.ping', 'Test erfolgreich'],\n]);\nreturn answer(200, {\n  deliveryId, tenantId, event, objectType, objectId,\n  stage: stages.get(event) ?? event,\n});"
+      },
+      "id": "d4ac9625-abc8-45f8-80c1-36d75ba3f17e",
+      "name": "Signatur prüfen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.response }}",
+        "options": {
+          "responseCode": "={{ $json.status }}"
+        }
+      },
+      "id": "57444e21-9756-4201-8324-aec962a10b7b",
+      "name": "Ergebnis zurückgeben",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        480,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Manduo-Ereignis": {
+      "main": [
+        [
+          {
+            "node": "Signatur prüfen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Signatur prüfen": {
+      "main": [
+        [
+          {
+            "node": "Ergebnis zurückgeben",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

@@ -1,0 +1,281 @@
+/* Kumo (Cloudflare's design system, MIT) provides the tokens and component styles; it must come
+   before tailwindcss. Tailwind v4 does not scan node_modules, hence the @source. */
+@source "../node_modules/@cloudflare/kumo/dist/**/*.{js,jsx,ts,tsx}";
+@import "@cloudflare/kumo/styles/tailwind";
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  /* --font-sans comes from Kumo (system font stack). */
+  --font-heading: var(--font-sans);
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  /* shadcn/ui variables mapped to Kumo tokens. Kumo's tokens switch with color-scheme
+       (light-dark()), set by data-mode on <html>, so one mapping serves both modes. */
+  --background: var(--color-kumo-canvas);
+  --foreground: var(--text-color-kumo-default);
+  --card: var(--color-kumo-base);
+  --card-foreground: var(--text-color-kumo-default);
+  --popover: var(--color-kumo-base);
+  --popover-foreground: var(--text-color-kumo-default);
+  --primary: var(--color-kumo-brand);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: var(--color-kumo-fill);
+  --secondary-foreground: var(--text-color-kumo-default);
+  --muted: var(--color-kumo-recessed);
+  --muted-foreground: var(--text-color-kumo-subtle);
+  --accent: var(--color-kumo-tint);
+  --accent-foreground: var(--text-color-kumo-strong);
+  --destructive: var(--color-kumo-danger);
+  --border: var(--color-kumo-hairline);
+  --input: var(--color-kumo-line);
+  --ring: var(--color-kumo-focus);
+  --chart-1: var(--color-kumo-brand);
+  --chart-2: var(--color-kumo-success);
+  --chart-3: var(--color-kumo-warning);
+  --chart-4: var(--color-kumo-info);
+  --chart-5: var(--color-kumo-danger);
+  --radius: 0.5rem;
+  --sidebar: var(--color-kumo-base);
+  --sidebar-foreground: var(--text-color-kumo-default);
+  --sidebar-primary: var(--color-kumo-brand);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: var(--color-kumo-tint);
+  --sidebar-accent-foreground: var(--text-color-kumo-strong);
+  --sidebar-border: var(--color-kumo-hairline);
+  --sidebar-ring: var(--color-kumo-focus);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    --floating-bottom: max(1rem, env(safe-area-inset-bottom));
+    --floating-right: max(1rem, env(safe-area-inset-right));
+  }
+  body:has([data-slot="running-timer"]) {
+    --running-timer-clearance: 3.75rem;
+  }
+  /* Kumo's floating components portal to the end of <body>; isolate the app root. */
+  body > * {
+    isolation: isolate;
+  }
+  html {
+    @apply font-sans;
+  }
+  /* WCAG 2.2 AA (2.4.7 Focus Visible & 2.4.11 Focus Not Obscured bei festem Kopfbereich). */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+    scroll-margin-top: 4.5rem;
+  }
+  /* Rich-Text-Styling direkt auf dem DIN-5008-A4-Blatt */
+  .manduo-rich-editor p,
+  .manduo-rich-editor div {
+    min-height: 1.55em;
+  }
+  .manduo-rich-editor ul {
+    list-style-type: disc;
+    padding-left: 1.35rem;
+    margin-top: 0.25rem;
+    margin-bottom: 0.25rem;
+  }
+  .manduo-rich-editor ol {
+    list-style-type: decimal;
+    padding-left: 1.45rem;
+    margin-top: 0.25rem;
+    margin-bottom: 0.25rem;
+  }
+  .manduo-rich-editor li {
+    margin-top: 0.1rem;
+    margin-bottom: 0.1rem;
+  }
+  /* Vertragstext exakt wie im PDF-Renderer (1 mm = 96/25,4 px): 10,5 pt Arial ohne Unterschneidung,
+     Zeile 5,6 mm, Absatzabstand 1,6 mm, Blocksatz, Listen 6/7 mm eingerückt ohne Abstände,
+     Paragrafen zentriert und fett mit 1,2 Zeilen Abstand davor. --push schiebt Blöcke beim
+     Seitenumbruch auf die nächste Seite. */
+  .manduo-contract-text {
+    font-size: 14px;
+    line-height: 21.1654px;
+    font-kerning: none;
+    font-variant-ligatures: none;
+    font-feature-settings: "kern" 0, "liga" 0;
+  }
+  .manduo-contract-text .manduo-rich-editor {
+    position: relative;
+    /* Grundlinie wie fpdf (Zellmitte + 0,3 × Schriftgröße) statt Browser-Halbdurchschuss. */
+    transform: translateY(-0.654px);
+  }
+  .manduo-contract-text .manduo-rich-editor > p,
+  .manduo-contract-text .manduo-rich-editor > div {
+    min-height: 21.1654px;
+    margin: 0 0 6.0472px;
+    padding-top: var(--push, 0px);
+    text-align: justify;
+  }
+  .manduo-contract-text .manduo-rich-editor > p:has(> br:only-child) {
+    margin-bottom: 0;
+  }
+  .manduo-contract-text .manduo-rich-editor > [data-section] {
+    padding-top: calc(25.3985px + var(--push, 0px));
+    text-align: center;
+    font-weight: 700;
+  }
+  .manduo-contract-text .manduo-rich-editor > [data-section]:first-child {
+    padding-top: var(--push, 0px);
+  }
+  .manduo-contract-text .manduo-rich-editor ul,
+  .manduo-contract-text .manduo-rich-editor ol {
+    margin: 0;
+    padding: 0 0 0 22.6772px;
+    list-style: none;
+    counter-reset: manduo-ol;
+  }
+  .manduo-contract-text .manduo-rich-editor ol {
+    padding-left: 26.4567px;
+  }
+  .manduo-contract-text .manduo-rich-editor li {
+    position: relative;
+    margin: 0;
+    padding-top: var(--push, 0px);
+    text-align: left;
+  }
+  .manduo-contract-text .manduo-rich-editor li::before {
+    position: absolute;
+    top: var(--push, 0px);
+    left: -22.6772px;
+    content: "•";
+    font-weight: 400;
+    font-style: normal;
+  }
+  .manduo-contract-text .manduo-rich-editor ol > li {
+    counter-increment: manduo-ol;
+  }
+  .manduo-contract-text .manduo-rich-editor ol > li::before {
+    left: -26.4567px;
+    content: counter(manduo-ol) ".";
+  }
+  .manduo-contract-text .manduo-rich-editor hr {
+    height: 0;
+    margin: 0;
+    border: 0;
+    outline: 1px dashed rgb(56 189 248 / 0.7);
+  }
+  /* Platzhalter zeigen ihren Wert wie im PDF; die Hervorhebung verändert keine Maße. */
+  .manduo-contract-text [data-ph] {
+    border-radius: 2px;
+    background: rgb(14 165 233 / 0.12);
+    box-shadow: 0 0 0 1px rgb(14 165 233 / 0.25);
+    cursor: default;
+  }
+  .manduo-contract-text [data-ph][data-field] {
+    display: inline-block;
+    height: 0;
+    border-bottom: 0.945px solid #64748b;
+    vertical-align: -3px;
+    background: rgb(14 165 233 / 0.12);
+  }
+  /* WCAG 2.2 (2.3.3 Animation from Interactions): Übergänge bei reduzierter Bewegung minimieren. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* DIN-A4-Druckstil: Seitenleiste, Kopfzeile und Floating-Elemente beim Browser-Druck ausblenden,
+   damit Dokumente weder nach rechts verschoben noch skaliert werden. */
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #111827 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 210mm !important;
+  }
+
+  [data-slot="sidebar"],
+  [data-slot="sidebar-gap"],
+  [data-slot="sidebar-container"],
+  [data-slot="running-timer"],
+  [data-slot="sidebar-inset"] > header,
+  .no-print {
+    display: none !important;
+  }
+
+  [data-slot="sidebar-wrapper"],
+  [data-slot="sidebar-inset"],
+  #main-content {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: none !important;
+    width: 100% !important;
+    min-height: auto !important;
+  }
+
+  [data-print-sheet="a4"] {
+    transform: none !important;
+    width: 210mm !important;
+    height: 297mm !important;
+    box-shadow: none !important;
+    outline: none !important;
+    margin: 0 !important;
+  }
+}

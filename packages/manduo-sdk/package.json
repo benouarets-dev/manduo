@@ -1,0 +1,14 @@
+{
+  "name": "@manduo/sdk",
+  "version": "0.1.0",
+  "description": "Leichtgewichtiges Website-SDK für Manduo (Formulare mit ETag-/SWR-Cache, Terminbuchung, CMS & DSGVO-Analytics/Consent/Replay).",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

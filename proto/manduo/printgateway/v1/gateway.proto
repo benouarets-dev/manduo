@@ -1,0 +1,122 @@
+// Vertrag zwischen Manduo (Server) und dem Druck-Gateway beim Mandanten (PLAN §12a).
+//
+// Das Gateway steht hinter Firewall/NAT und baut nur ausgehende Verbindungen auf:
+//   1. Kopplung: POST /v1/print-gateway/pair {"code","hostname","version"}
+//      -> {"gatewayId","tenantId","secret"}; das Geheimnis wird nur einmal ausgegeben.
+//   2. Verbindung: WebSocket wss://<api>/v1/print-gateway/ws mit
+//      "Authorization: Bearer mpg_<gatewayId>_<secret>". Jede WebSocket-Textnachricht ist eine
+//      GatewayMessage bzw. ServerMessage im Protobuf-JSON-Format (lowerCamelCase-Feldnamen).
+//      Später zusätzlich als gRPC-Stream (service Gateway) mit denselben Nachrichten.
+//   3. Druckdatei: GET /v1/print-gateway/jobs/{job_id}/file mit demselben Bearer; die
+//      Prüfsumme muss mit AssignJob.sha256 übereinstimmen, sonst JobUpdate REJECTED.
+//
+// Änderungen nur abwärtskompatibel (neue Felder mit neuen Nummern, nichts umbenennen).
+syntax = "proto3";
+
+package manduo.printgateway.v1;
+
+option go_package = "github.com/benouarets-dev/manduo/api/gen/printgateway/v1;printgatewayv1";
+
+service Gateway {
+  // Bidirektionaler Stream: das Gateway sendet zuerst Hello.
+  rpc Connect(stream GatewayMessage) returns (stream ServerMessage);
+}
+
+// Nachrichten vom Gateway an Manduo.
+message GatewayMessage {
+  oneof payload {
+    Hello hello = 1;
+    Heartbeat heartbeat = 2;
+    JobUpdate job_update = 3;
+  }
+}
+
+// Nachrichten von Manduo an das Gateway.
+message ServerMessage {
+  oneof payload {
+    Welcome welcome = 1;
+    AssignJob assign_job = 2;
+    CancelJob cancel_job = 3;
+    Error error = 4;
+  }
+}
+
+// Erste Nachricht nach dem Verbindungsaufbau.
+message Hello {
+  string version = 1;   // Version der Gateway-Software
+  string hostname = 2;
+  repeated Printer printers = 3;
+  // Aufträge, die das Gateway gerade bearbeitet (Abgleich nach Verbindungsabbruch).
+  repeated string active_job_ids = 4;
+}
+
+// Alle 30 Sekunden (Welcome.heartbeat_seconds) mit dem aktuellen Druckerzustand.
+message Heartbeat {
+  repeated Printer printers = 1;
+}
+
+message Printer {
+  string id = 1;        // stabile Kennung im Gateway, z. B. IPP-URI-Hash
+  string name = 2;
+  string uri = 3;       // ipp://…, ipps://… oder socket://…:9100
+  bool color = 4;
+  bool duplex = 5;
+  PrinterState state = 6;
+  string state_message = 7;
+  // Füllstände in Prozent je Verbrauchsmaterial, z. B. "black": 42.
+  map<string, int32> supplies = 8;
+}
+
+enum PrinterState {
+  PRINTER_STATE_UNSPECIFIED = 0;
+  PRINTER_STATE_IDLE = 1;
+  PRINTER_STATE_PRINTING = 2;
+  PRINTER_STATE_STOPPED = 3;   // Papierstau, Klappe offen, kein Papier …
+  PRINTER_STATE_OFFLINE = 4;
+}
+
+message Welcome {
+  string gateway_id = 1;
+  string tenant_id = 2;
+  int32 heartbeat_seconds = 3;
+}
+
+// Ein Auftrag zum Drucken. Die Druckdatei enthält vor jedem Brief die Trennseite mit
+// Packliste (bei Duplex mit leerer Rückseite) und wird genau so gedruckt.
+message AssignJob {
+  string job_id = 1;
+  string printer_id = 2;
+  string file_url = 3;    // relativ zur API, mit Bearer abrufen
+  string sha256 = 4;      // hex, Prüfsumme der Druckdatei
+  int32 pages = 5;        // Seiten der Druckdatei inkl. Trennseite
+  bool color = 6;
+  bool duplex = 7;
+  int32 copies = 8;
+  string title = 9;
+}
+
+// Manduo zieht einen zugewiesenen Auftrag zurück (z. B. von der Verwaltung zurückgestellt).
+message CancelJob {
+  string job_id = 1;
+}
+
+message JobUpdate {
+  string job_id = 1;
+  JobState state = 2;
+  int32 pages_printed = 3;
+  string message = 4;     // Fehlermeldung des Druckers, für die Verwaltung
+}
+
+enum JobState {
+  JOB_STATE_UNSPECIFIED = 0;
+  JOB_STATE_ACCEPTED = 1;   // Datei geladen und Prüfsumme korrekt
+  JOB_STATE_PRINTING = 2;
+  JOB_STATE_PRINTED = 3;    // vollständig gedruckt
+  JOB_STATE_FAILED = 4;     // Druckerfehler; Manduo stellt den Auftrag zurück
+  JOB_STATE_REJECTED = 5;   // Prüfsumme falsch oder Datei nicht druckbar
+}
+
+message Error {
+  string code = 1;
+  string message = 2;
+}

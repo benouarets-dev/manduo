@@ -1,0 +1,36 @@
+# Produktive Alertmanager-Konfiguration (Vorlage für Pilot- und SaaS-Betrieb, M10).
+# Sensible Endpunkte (Webhook-URLs / SMTP-Passwörter) ausschließlich über Umgebungsvariablen
+# oder Secret-Dateien bereitstellen – niemals im Repository committen.
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: ops-default
+  group_by: ['alertname', 'job', 'severity']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    - matchers:
+        - severity = "critical"
+      receiver: ops-critical
+      group_wait: 10s
+      repeat_interval: 30m
+
+inhibit_rules:
+  # Wenn ein Ziel komplett nicht erreichbar ist (critical), unterdrücke Folgealarme (warning).
+  - source_matchers:
+      - severity = "critical"
+    target_matchers:
+      - severity = "warning"
+    equal: ['job']
+
+receivers:
+  - name: ops-default
+    webhook_configs:
+      - url_file: /run/secrets/alertmanager_default_webhook_url
+        send_resolved: true
+  - name: ops-critical
+    webhook_configs:
+      - url_file: /run/secrets/alertmanager_critical_webhook_url
+        send_resolved: true

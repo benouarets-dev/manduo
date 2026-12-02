@@ -1,0 +1,67 @@
+groups:
+  - name: manduo
+    rules:
+      - alert: ManduoMetricsTargetDown
+        expr: up{job=~"manduo-(api|worker)"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.job }} ist für Prometheus nicht erreichbar."
+
+      - alert: ManduoAPIHighServerErrors
+        expr: |
+          (
+            sum by (job) (increase(manduo_http_requests_total{job="manduo-api",status=~"5.."}[5m]))
+            /
+            sum by (job) (increase(manduo_http_requests_total{job="manduo-api"}[5m]))
+          ) > 0.05
+          and on (job)
+          sum by (job) (increase(manduo_http_requests_total{job="manduo-api",status=~"5.."}[5m])) >= 5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Die Manduo-API liefert anhaltend viele Serverfehler."
+
+      - alert: ManduoWebhookWorkerStalled
+        expr: |
+          time() - manduo_worker_last_success_timestamp_seconds{job="manduo-worker",queue="webhook"} > 60
+          and on (job, instance) (up{job="manduo-worker"} == 1)
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Der Webhook-Worker schließt keine erfolgreichen Prüfzyklen mehr ab."
+
+      - alert: ManduoWebhookBacklogQueryFailed
+        expr: |
+          manduo_webhook_backlog_query_success{job="manduo-worker"} == 0
+          and on (job, instance) (up{job="manduo-worker"} == 1)
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Der Webhook-Rückstau kann nicht abgefragt werden."
+
+      - alert: ManduoWebhookBacklogStale
+        expr: |
+          max by (job) (
+            manduo_webhook_oldest_due_seconds{job="manduo-worker"}
+            and on (job, instance) (up{job="manduo-worker"} == 1)
+          ) > 120
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Fällige Webhook-Zustellungen warten länger als zwei Minuten."
+
+      - alert: ManduoBackgroundJobsFailed
+        expr: |
+          sum by (job, queue) (
+            increase(manduo_worker_jobs_total{job="manduo-worker",result="failed"}[20m])
+          ) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "Manduo meldet fehlgeschlagene Hintergrundjobs für {{ $labels.queue }}."

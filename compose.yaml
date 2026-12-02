@@ -1,0 +1,32 @@
+# Nur für die lokale Entwicklung.
+services:
+  postgres:
+    image: postgres:18-alpine
+    command:
+      - postgres
+      - -c
+      - fsync=off
+      - -c
+      - synchronous_commit=off
+      - -c
+      - full_page_writes=off
+      - -c
+      - max_wal_size=64MB
+      - -c
+      - min_wal_size=32MB
+      - -c
+      - checkpoint_timeout=15min
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: manduo
+    ports:
+      - "127.0.0.1:54329:5432"
+    volumes:
+      - postgres:/var/lib/postgresql
+      - ./api/dev/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "manduo"]
+      interval: 2s
+      retries: 30
+volumes:
+  postgres:
