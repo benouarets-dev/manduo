@@ -107,5 +107,9 @@ Scheitert die Anmeldung mit „Anmeldung unterbrochen“, steht der Grund im Log
 - **Dateien:** Der Bucket `files` (`kind: bucket`) wird beim ersten Deployment angelegt; API und
   Worker bekommen Endpunkt und Schlüssel. Vorhandene Dateien zieht der Worker danach selbst um
   (README, „Dateien im Objektspeicher“). Das GoBD-Rechnungsarchiv bleibt in PostgreSQL.
-- **Optionale Dienste:** Mistral (`MANDUO_MISTRAL_API_KEY`), ClamAV (`MANDUO_CLAMAV`),
-  Metriken (`MANDUO_METRICS_LISTEN`); bei Bedarf als Variable bzw. Secret im Manifest ergänzen.
+- **Integrationen:** Microsoft (vier Entra-Apps), Mistral, ClamAV, sevDesk, die opngw
+  Management-API, Geocoder und Download-Origin stehen in `opngw.yaml` unter `variables` und
+  `secrets`. Variablen haben einen Standard (leer heißt: nicht eingerichtet) und lassen sich in der
+  Konsole je Umgebung ändern. Secrets fragt opngw vor dem ersten Deployment ab; für eine
+  Integration, die nicht genutzt wird, trägt man `-` ein, Manduo behandelt das wie nicht gesetzt.
+  Metriken (`MANDUO_METRICS_LISTEN`) bei Bedarf als Variable ergänzen.

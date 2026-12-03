@@ -11,12 +11,13 @@ import (
 	"log/slog"
 	"math"
 	"net/http"
-	"os"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
 	"unicode/utf8"
+
+	"github.com/benouarets-dev/manduo/api/internal/config"
 )
 
 // Mistral Document AI liest Belege per OCR und strukturierter Extraktion (document annotation).
@@ -36,12 +37,12 @@ type Mistral struct {
 
 // MistralFromEnv liest den Zugang aus der Umgebung.
 func MistralFromEnv() Mistral {
-	model := strings.TrimSpace(os.Getenv("MANDUO_MISTRAL_MODEL"))
+	model := config.Env("MANDUO_MISTRAL_MODEL")
 	if model == "" {
 		model = "mistral-ocr-latest"
 	}
 	return Mistral{
-		APIKey:  strings.TrimSpace(os.Getenv("MANDUO_MISTRAL_API_KEY")),
+		APIKey:  config.Env("MANDUO_MISTRAL_API_KEY"),
 		Model:   model,
 		BaseURL: "https://api.mistral.ai",
 		HTTP:    &http.Client{Timeout: 60 * time.Second},

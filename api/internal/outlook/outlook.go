@@ -16,7 +16,6 @@ import (
 	"fmt"
 	"net/mail"
 	"net/url"
-	"os"
 	"strings"
 	"sync"
 	"time"
@@ -28,6 +27,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/benouarets-dev/manduo/api/internal/booking"
+	"github.com/benouarets-dev/manduo/api/internal/config"
 	"github.com/benouarets-dev/manduo/api/internal/customers"
 	"github.com/benouarets-dev/manduo/api/internal/database"
 	"github.com/benouarets-dev/manduo/api/internal/msgraph"
@@ -123,7 +123,7 @@ func (p Platforms) get(app string) Platform {
 // MANDUO_MS_PERSONAL_CLIENT_ID/_SECRET, MANDUO_MS_MAIL_SHARED_CLIENT_ID/_SECRET und
 // MANDUO_MS_MAIL_PERSONAL_CLIENT_ID/_SECRET.
 func PlatformFromEnv() Platforms {
-	env := func(name string) string { return strings.TrimSpace(os.Getenv(name)) }
+	env := config.Env
 	return Platforms{
 		Shared:       Platform{ClientID: env("MANDUO_MS_SHARED_CLIENT_ID"), ClientSecret: env("MANDUO_MS_SHARED_CLIENT_SECRET")},
 		Personal:     Platform{ClientID: env("MANDUO_MS_PERSONAL_CLIENT_ID"), ClientSecret: env("MANDUO_MS_PERSONAL_CLIENT_SECRET")},

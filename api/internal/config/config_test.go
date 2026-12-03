@@ -60,3 +60,14 @@ func TestLoadOpngwManagement(t *testing.T) {
 		}
 	})
 }
+
+func TestEnvTreatsDashAsUnset(t *testing.T) {
+	t.Setenv("MANDUO_TEST_SECRET", " - ")
+	if got := Env("MANDUO_TEST_SECRET"); got != "" {
+		t.Fatalf("Env = %q", got)
+	}
+	t.Setenv("MANDUO_TEST_SECRET", " key ")
+	if got := Env("MANDUO_TEST_SECRET"); got != "key" {
+		t.Fatalf("Env = %q", got)
+	}
+}

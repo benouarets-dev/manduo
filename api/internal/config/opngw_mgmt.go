@@ -23,10 +23,10 @@ type OpngwManagement struct {
 // LoadOpngwManagement liest die opngw Management-API-Konfiguration.
 // Ist keiner der Management-Parameter gesetzt, wird (nil, nil) zurückgegeben.
 func LoadOpngwManagement() (*OpngwManagement, error) {
-	controlURL := strings.TrimRight(strings.TrimSpace(os.Getenv("MANDUO_OPNGW_CONTROL_URL")), "/")
-	tenantRaw := strings.TrimSpace(os.Getenv("MANDUO_OPNGW_TENANT_ID"))
-	realmRaw := strings.TrimSpace(os.Getenv("MANDUO_OPNGW_REALM_ID"))
-	token := strings.TrimSpace(os.Getenv("MANDUO_OPNGW_MANAGEMENT_TOKEN"))
+	controlURL := strings.TrimRight(Env("MANDUO_OPNGW_CONTROL_URL"), "/")
+	tenantRaw := Env("MANDUO_OPNGW_TENANT_ID")
+	realmRaw := Env("MANDUO_OPNGW_REALM_ID")
+	token := Env("MANDUO_OPNGW_MANAGEMENT_TOKEN")
 	if controlURL == "" && tenantRaw == "" && realmRaw == "" && token == "" {
 		return nil, nil
 	}
@@ -61,4 +61,14 @@ func LoadOpngwManagement() (*OpngwManagement, error) {
 		OIDCIssuer: issuer,
 		CAFile:     caFile,
 	}, nil
+}
+
+// Env liest eine Einstellung. "-" gilt wie nicht gesetzt: opngw fragt Secrets ohne Wert vor dem
+// Deployment ab, für ungenutzte Integrationen trägt man dort "-" ein.
+func Env(name string) string {
+	v := strings.TrimSpace(os.Getenv(name))
+	if v == "-" {
+		return ""
+	}
+	return v
 }

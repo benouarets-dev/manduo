@@ -28,6 +28,32 @@ resources:
 secrets:
   secret-key: { generate: base64, length: 32, description: Schlüssel für gespeicherte Zugangsdaten }
   session-secret: { generate: base64, length: 32, description: Schlüssel der Sitzungen }
+  # Zugänge der Integrationen. opngw fragt sie vor dem ersten Deployment ab (Konsole → Anwendung →
+  # Secrets); für eine Integration, die nicht genutzt wird, "-" eintragen.
+  ms-shared-client-secret: { description: "Microsoft Entra-App Kalender (Dienstkonto): Client-Secret, sonst -" }
+  ms-personal-client-secret: { description: "Microsoft Entra-App Kalender (persönlich): Client-Secret, sonst -" }
+  ms-mail-shared-client-secret: { description: "Microsoft Entra-App Shared Mailboxes: Client-Secret, sonst -" }
+  ms-mail-personal-client-secret: { description: "Microsoft Entra-App persönliches Postfach: Client-Secret, sonst -" }
+  mistral-api-key: { description: "Mistral Document AI für die Belegerkennung: API-Schlüssel, sonst -" }
+  opngw-management-token: { description: "Token der opngw Management-API (Organisationen anlegen), sonst -" }
+
+# Einstellungen der Integrationen, in der Konsole je Umgebung änderbar (Anwendung → Variablen).
+# Leer heißt: nicht eingerichtet.
+variables:
+  MS_SHARED_CLIENT_ID: { description: "Microsoft Entra-App Kalender (Dienstkonto): Client-ID", default: "" }
+  MS_PERSONAL_CLIENT_ID: { description: "Microsoft Entra-App Kalender (persönlich): Client-ID", default: "" }
+  MS_MAIL_SHARED_CLIENT_ID: { description: "Microsoft Entra-App Shared Mailboxes: Client-ID", default: "" }
+  MS_MAIL_PERSONAL_CLIENT_ID: { description: "Microsoft Entra-App persönliches Postfach: Client-ID", default: "" }
+  MISTRAL_MODEL: { description: Modell für die Belegerkennung, default: mistral-ocr-latest }
+  SEVDESK_ENABLED: { description: "sevDesk-Integration einschalten (1), sonst leer", default: "" }
+  CLAMAV: { description: "Adresse von clamd für den Virenscan von Uploads (host:3310), leer ohne Scan", default: "" }
+  PRIVATE_INTEGRATION_HOSTS: { description: "Interne Hosts, die Integrationen erreichen dürfen (kommagetrennt)", default: "" }
+  WEB_URL: { description: Adresse der Verwaltung für Links in Benachrichtigungen, default: "https://manduo.app" }
+  MANAGEMENT_URL: { description: "opngw Management-API: Adresse, leer ohne automatische Organisationen", default: "" }
+  MANAGEMENT_TENANT_ID: { description: "opngw Management-API: Mandanten-ID", default: "" }
+  MANAGEMENT_REALM_ID: { description: "opngw Management-API: ID des Nutzerverzeichnisses", default: "" }
+  GEOCODER_URL: { description: "Ortsbestimmung bei Unterschriften (Reverse Geocoding), leer schaltet sie ab", default: "https://nominatim.openstreetmap.org/reverse" }
+  DOWNLOAD_ORIGIN: { description: "Eigener HTTPS-Origin für Datei-Downloads, leer ohne", default: "" }
 
 components:
   api:
@@ -52,8 +78,22 @@ components:
       S3_ENDPOINT: "${files-endpoint}"
       AWS_REGION: "${files-region}"
       AWS_ACCESS_KEY_ID: "${files-access-key-id}"
+      # Integrationen (Variablen oben)
+      MANDUO_MS_SHARED_CLIENT_ID: "${MS_SHARED_CLIENT_ID}"
+      MANDUO_MS_PERSONAL_CLIENT_ID: "${MS_PERSONAL_CLIENT_ID}"
+      MANDUO_MS_MAIL_SHARED_CLIENT_ID: "${MS_MAIL_SHARED_CLIENT_ID}"
+      MANDUO_MS_MAIL_PERSONAL_CLIENT_ID: "${MS_MAIL_PERSONAL_CLIENT_ID}"
+      MANDUO_MISTRAL_MODEL: "${MISTRAL_MODEL}"
+      MANDUO_SEVDESK_ENABLED: "${SEVDESK_ENABLED}"
+      MANDUO_CLAMAV: "${CLAMAV}"
+      MANDUO_PRIVATE_INTEGRATION_HOSTS: "${PRIVATE_INTEGRATION_HOSTS}"
     secrets:
       AWS_SECRET_ACCESS_KEY: files-secret-access-key
+      MANDUO_MS_SHARED_CLIENT_SECRET: ms-shared-client-secret
+      MANDUO_MS_PERSONAL_CLIENT_SECRET: ms-personal-client-secret
+      MANDUO_MS_MAIL_SHARED_CLIENT_SECRET: ms-mail-shared-client-secret
+      MANDUO_MS_MAIL_PERSONAL_CLIENT_SECRET: ms-mail-personal-client-secret
+      MANDUO_MISTRAL_API_KEY: mistral-api-key
       MANDUO_DATABASE_URL: db-url
       # Als Eigentümer verbinden sich `migrate` (Release-Schritt) und der Mandantenumzug in den
       # Einstellungen (nur Inhaber).
@@ -90,8 +130,24 @@ components:
       S3_ENDPOINT: "${files-endpoint}"
       AWS_REGION: "${files-region}"
       AWS_ACCESS_KEY_ID: "${files-access-key-id}"
+      # Postfach-Abgleich, Benachrichtigungen per E-Mail und Organisationen in opngw
+      MANDUO_MS_SHARED_CLIENT_ID: "${MS_SHARED_CLIENT_ID}"
+      MANDUO_MS_PERSONAL_CLIENT_ID: "${MS_PERSONAL_CLIENT_ID}"
+      MANDUO_MS_MAIL_SHARED_CLIENT_ID: "${MS_MAIL_SHARED_CLIENT_ID}"
+      MANDUO_MS_MAIL_PERSONAL_CLIENT_ID: "${MS_MAIL_PERSONAL_CLIENT_ID}"
+      MANDUO_SEVDESK_ENABLED: "${SEVDESK_ENABLED}"
+      MANDUO_PRIVATE_INTEGRATION_HOSTS: "${PRIVATE_INTEGRATION_HOSTS}"
+      MANDUO_WEB_URL: "${WEB_URL}"
+      MANDUO_OPNGW_CONTROL_URL: "${MANAGEMENT_URL}"
+      MANDUO_OPNGW_TENANT_ID: "${MANAGEMENT_TENANT_ID}"
+      MANDUO_OPNGW_REALM_ID: "${MANAGEMENT_REALM_ID}"
     secrets:
       AWS_SECRET_ACCESS_KEY: files-secret-access-key
+      MANDUO_MS_SHARED_CLIENT_SECRET: ms-shared-client-secret
+      MANDUO_MS_PERSONAL_CLIENT_SECRET: ms-personal-client-secret
+      MANDUO_MS_MAIL_SHARED_CLIENT_SECRET: ms-mail-shared-client-secret
+      MANDUO_MS_MAIL_PERSONAL_CLIENT_SECRET: ms-mail-personal-client-secret
+      MANDUO_OPNGW_MANAGEMENT_TOKEN: opngw-management-token
       MANDUO_DATABASE_URL: db-url
       MANDUO_SECRET_KEY: secret-key
 
@@ -111,6 +167,8 @@ components:
       MANDUO_PUBLIC_API_URL: https://api.manduo.app
       OIDC_ISSUER: "${auth-issuer}"
       OIDC_CLIENT_ID: "${auth-client-id}"
+      MANDUO_GEOCODER_URL: "${GEOCODER_URL}"
+      MANDUO_DOWNLOAD_ORIGIN: "${DOWNLOAD_ORIGIN}"
     secrets:
       OIDC_CLIENT_SECRET: auth-client-secret
       SESSION_SECRET: session-secret
