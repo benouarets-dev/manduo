@@ -468,6 +468,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/bank-transactions/import": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Kontoauszug als CAMT (camt.052/053/054) oder CSV importieren
+         * @description Rohinhalt als Upload (Header X-Manduo-Filename), Angaben als JSON im Parameter data ({paymentAccountId, autoMatch}). Die IBAN aus der Datei bestimmt das Konto; fehlende Konten werden angelegt. paymentAccountId gilt nur für Umsätze ohne IBAN. Bereits importierte Umsätze werden übersprungen.
+         */
+        post: operations["importBankStatement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bank-transactions/auto-match": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Offene Umsätze eindeutig passenden Rechnungen und Belegen zuordnen */
+        post: operations["autoMatchBankTransactions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bank-transactions/{id}/kind": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Buchung als Privateinlage, Privatentnahme oder normale Zahlung markieren */
+        put: operations["setBankTransactionKind"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/bank-transactions/{id}/match": {
         parameters: {
             query?: never;
@@ -811,6 +876,29 @@ export interface paths {
         };
         get?: never;
         put: operations["updateStalwartDomain"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/stalwart/mailboxes/{id}/rules": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        /** Abwesenheitsnotiz und Weiterleitung eines Postfachs */
+        get: operations["getMailboxRules"];
+        /** Regeln als Sieve-Skript nach Stalwart schreiben (ohne aktive Regel wird es entfernt) */
+        put: operations["saveMailboxRules"];
         post?: never;
         delete?: never;
         options?: never;
@@ -4642,6 +4730,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/documents/{id}/terms": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        /** Laufzeit und Kündigungsfrist eines Vertrags (null, wenn keine hinterlegt ist) */
+        get: operations["getContractTerms"];
+        put: operations["saveContractTerms"];
+        post?: never;
+        delete: operations["deleteContractTerms"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/documents/{id}/terms/cancel": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Vertrag als gekündigt markieren; er endet mit der laufenden Periode */
+        post: operations["cancelContract"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/documents/{id}/terms/reinstate": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Kündigung zurücknehmen */
+        post: operations["reinstateContract"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/contract-terms": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** Laufende Verträge mit Laufzeit, nach Laufzeitende sortiert */
+        get: operations["listContractTerms"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/documents/{id}/access": {
         parameters: {
             query?: never;
@@ -5567,7 +5741,68 @@ export interface paths {
         get: operations["listNotifications"];
         put?: never;
         post?: never;
+        delete: operations["deleteAllNotifications"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/notifications/preferences": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** Benachrichtigungen je Kategorie (Glocke, E-Mail) des angemeldeten Mitarbeiters */
+        get: operations["listNotificationPreferences"];
+        put: operations["saveNotificationPreferences"];
+        post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/notifications/events": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** Server-Sent Events; "changed", sobald eine neue Benachrichtigung vorliegt */
+        get: operations["notificationEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/notifications/{id}": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteNotification"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5627,7 +5862,29 @@ export interface paths {
         get: operations["portalListNotifications"];
         put?: never;
         post?: never;
-        delete?: never;
+        delete: operations["portalDeleteAllNotifications"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/portal/notifications/{id}": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+                "X-Manduo-Customer": components["parameters"]["Customer"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["portalDeleteNotification"];
         options?: never;
         head?: never;
         patch?: never;
@@ -7114,6 +7371,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/integrations/outlook/mail/legal-footer": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Rechtliche Fußzeile (Inhaber, Impressum, Datenschutz, Vertraulichkeit) unter jeder E-Mail an Kunden; Benachrichtigungen an Mitarbeiter bekommen sie nicht. Leer oder unverändert gilt wieder die Standard-Fußzeile. */
+        put: operations["setOutlookMailLegalFooter"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/integrations/outlook/mail/senders/{purpose}/name": {
         parameters: {
             query?: never;
@@ -7363,6 +7640,26 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["createDocuSealSubmission"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/print/reports": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** Monatsauswertung des Briefversands je Kunde (format=csv liefert eine Datei) */
+        get: operations["getPrintReport"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -8046,6 +8343,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/print/gateways/{id}/dashboard-keys": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        /** Dashboard-Zugänge (TOTP) eines Gateways, ohne Geheimnis */
+        get: operations["listPrintGatewayDashboardKeys"];
+        put?: never;
+        /** Dashboard-Zugang erzeugen; Geheimnis und otpauth-Adresse nur in dieser Antwort */
+        post: operations["createPrintGatewayDashboardKey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/print/gateways/{id}/dashboard-keys/{keyId}": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+                keyId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Dashboard-Zugang entziehen; das Gateway beendet offene Sitzungen damit sofort */
+        delete: operations["deletePrintGatewayDashboardKey"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/print/printers/default": {
         parameters: {
             query?: never;
@@ -8714,6 +9057,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tenant/transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Umzugsarchiv des Mandanten samt Testbereich (nur Inhaber). Braucht MANDUO_OWNER_DATABASE_URL. */
+        get: operations["exportTenantTransfer"];
+        put?: never;
+        /** @description Ersetzt den noch leeren Mandanten durch ein Umzugsarchiv. Slug, Organisation und Mitglieder bleiben, der Aufrufer wird Inhaber. */
+        post: operations["importTenantTransfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/support-access": {
         parameters: {
             query?: never;
@@ -8921,6 +9282,67 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["deleteSSOGroupMapping"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/saved-views": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** Gespeicherte Ansichten des angemeldeten Mitarbeiters */
+        get: operations["listSavedViews"];
+        put?: never;
+        post: operations["createSavedView"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/saved-views/{id}": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteSavedView"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/audit/events": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** Protokoll seitenweise, neueste zuerst */
+        get: operations["listAuditEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -9704,6 +10126,47 @@ export interface paths {
         };
         get: operations["getPublicCMSEntry"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/analytics/monitors": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** Erreichbarkeit, SSL und Wochenbericht aller Websites */
+        get: operations["listWebsiteMonitors"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/analytics/sites/{id}/monitor": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        get: operations["getWebsiteMonitor"];
+        put: operations["saveWebsiteMonitor"];
         post?: never;
         delete?: never;
         options?: never;
@@ -11070,6 +11533,8 @@ export interface components {
             stats: components["schemas"]["SyncStats"];
         };
         Integration: {
+            /** @description Integration auf dieser Installation abgeschaltet (MANDUO_SEVDESK_ENABLED) */
+            disabled: boolean;
             connected: boolean;
             running: boolean;
             error: string | null;
@@ -11596,6 +12061,8 @@ export interface components {
             paperArticleId?: string | null;
             invoiceArticles?: components["schemas"]["PrintInvoiceArticles"];
             envelopes: components["schemas"]["PrintEnvelope"][];
+            /** @description Warnschwelle für das Druckguthaben der Kunden in Cent; 0 aus */
+            lowCreditCents?: number;
         };
         PrintSettings: components["schemas"]["PrintSettingsInput"] & {
             defaultEnvelopes: boolean;
@@ -11763,6 +12230,57 @@ export interface components {
             /** Format: date-time */
             cancelledAt: string | null;
             events: components["schemas"]["PrintJobEvent"][];
+            /** @description Nach drei Druckfehlern angehalten; mit Status queued wieder freigeben (Verwaltung) */
+            held: boolean;
+            /** @description Versuchsverlauf am Gateway (nur Verwaltung, im Portal leer) */
+            attempts: components["schemas"]["PrintJobAttempt"][];
+        };
+        PrintJobAttempt: {
+            gateway: string;
+            printer: string;
+            /** @enum {string} */
+            result: "failed" | "rejected" | "rebooked";
+            note: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        PrintGatewayDashboardKey: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            digits: number;
+            periodSeconds: number;
+            /** @enum {string} */
+            algorithm: "SHA1" | "SHA256" | "SHA512";
+        };
+        PrintGatewayDashboardKeyCreated: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+            /** @description Base32 ohne Padding; wird nur jetzt ausgegeben */
+            secret: string;
+            /** @description Für den QR-Code der Authenticator-App; wird nur jetzt ausgegeben */
+            otpauthUrl: string;
+        };
+        PrintCustomerMonth: {
+            /** Format: uuid */
+            customerId: string;
+            customer: string;
+            jobs: number;
+            pages: number;
+            sheets: number;
+            postageCents: number;
+            totalCents: number;
+            chargedCents: number;
+            balanceCents: number;
+        };
+        PrintMonthReport: {
+            month: string;
+            items: components["schemas"]["PrintCustomerMonth"][];
+            totals: components["schemas"]["PrintCustomerMonth"];
         };
         PrintPrinter: {
             /** Format: uuid */
@@ -11781,6 +12299,10 @@ export interface components {
             isDefault: boolean;
             /** Format: date-time */
             updatedAt: string;
+            /** @description Gedruckte Aufträge der letzten 30 Tage */
+            printed30d: number;
+            /** @description Fehlversuche der letzten 30 Tage */
+            failed30d: number;
         };
         PrintGateway: {
             /** Format: uuid */
@@ -11797,6 +12319,12 @@ export interface components {
             pairingExpiresAt: string | null;
             /** Format: date-time */
             createdAt: string;
+            /** @description Aufträge gleichzeitig, höchstens einer je Drucker (1 bei älteren Gateways) */
+            maxParallelJobs: number;
+            /** @description Aufträge */
+            activeJobs: number;
+            /** @description Gateway nimmt Dashboard-Zugänge (TOTP) an; sonst ist die Version zu alt */
+            dashboardTotp: boolean;
             printers: components["schemas"]["PrintPrinter"][];
         };
         PrintGatewayPairing: {
@@ -12444,6 +12972,10 @@ export interface components {
             personalAccounts: components["schemas"]["OutlookMailAccount"][];
             purposes: components["schemas"]["OutlookMailPurpose"][];
             senders: components["schemas"]["OutlookMailSender"][];
+            /** @description Eigene Fußzeile oder die Standard-Fußzeile aus den Firmendaten */
+            legalFooterHtml: string;
+            /** @description Eine eigene Fußzeile ist gespeichert; leer speichern stellt den Standard wieder her */
+            legalFooterCustom: boolean;
             canManage: boolean;
         };
         OutlookMailbox: {
@@ -13404,6 +13936,12 @@ export interface components {
             bannerEnabled?: boolean;
             bannerConfig?: components["schemas"]["AnalyticsBannerConfig"];
         };
+        TenantTransferResult: {
+            tenant: string;
+            tables: number;
+            /** Format: int64 */
+            rows: number;
+        };
         PublicAnalyticsSiteConfig: {
             siteName: string;
             domain: string;
@@ -13735,6 +14273,11 @@ export interface components {
             transferAccountName?: string;
             /** Format: date-time */
             createdAt: string;
+            /**
+             * Format: date-time
+             * @description Buchungszeitpunkt mit Uhrzeit
+             */
+            bookedAt?: string | null;
         };
         TransferInput: {
             /** Format: uuid */
@@ -13759,6 +14302,140 @@ export interface components {
              * @enum {string}
              */
             kind?: "regular" | "private_withdrawal" | "private_deposit";
+        };
+        ContractTermsInput: {
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate?: string | null;
+            /** @description Verlängerung ohne Kündigung in Monaten; 0 endet */
+            renewalMonths: number;
+            noticePeriod: number;
+            /** @enum {string} */
+            noticeUnit: "days" | "weeks" | "months";
+            reminderDays: number;
+            note: string;
+        };
+        ContractTerms: components["schemas"]["ContractTermsInput"] & {
+            /** Format: uuid */
+            documentId: string;
+            /** @enum {string} */
+            status: "active" | "cancelled" | "ended";
+            /** Format: date-time */
+            cancelledAt: string | null;
+            /**
+             * Format: date
+             * @description Letzter Tag für die Kündigung zum Laufzeitende
+             */
+            noticeDeadline: string | null;
+            document: string;
+            customer: string;
+        };
+        WebsiteMonitorInput: {
+            /** @description Erreichbarkeit und SSL alle fünf Minuten prüfen */
+            enabled: boolean;
+            /** @description Montags Analytics-Wochenbericht an die Empfänger */
+            weeklyReport: boolean;
+            reportRecipients: string[];
+        };
+        WebsiteMonitor: components["schemas"]["WebsiteMonitorInput"] & {
+            /** Format: uuid */
+            siteId: string;
+            /** @enum {string} */
+            status: "unknown" | "up" | "down";
+            httpStatus: number | null;
+            responseMs: number | null;
+            error: string;
+            /** Format: date-time */
+            sslExpiresAt: string | null;
+            /** Format: date-time */
+            checkedAt: string | null;
+            /** Format: date-time */
+            changedAt: string | null;
+        };
+        MailRules: {
+            vacation: {
+                enabled: boolean;
+                subject: string;
+                text: string;
+                /** @description YYYY-MM-DD oder leer */
+                fromDate: string;
+                /** @description YYYY-MM-DD oder leer */
+                toDate: string;
+            };
+            forward: {
+                enabled: boolean;
+                to: string[];
+                keepCopy: boolean;
+            };
+        };
+        SavedView: {
+            /** Format: uuid */
+            id: string;
+            list: string;
+            name: string;
+            /** @description Query-String ohne führendes Fragezeichen */
+            query: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AuditPage: {
+            items: {
+                seq: number;
+                /** Format: uuid */
+                id: string;
+                /** Format: date-time */
+                createdAt: string;
+                /** Format: uuid */
+                actorId: string | null;
+                actor: string;
+                action: string;
+                objectType: string;
+                /** Format: uuid */
+                objectId: string;
+            }[];
+            nextBefore: number;
+            actors: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            }[];
+        };
+        NotificationPreference: {
+            /** @enum {string} */
+            category: "billing" | "sales" | "contracts" | "tickets" | "mail" | "print" | "websites" | "requests" | "system";
+            inApp: boolean;
+            email: boolean;
+        };
+        NotificationPreferenceList: {
+            items: components["schemas"]["NotificationPreference"][];
+        };
+        BankImportResult: {
+            /** @enum {string} */
+            format: "camt" | "csv";
+            imported: number;
+            duplicates: number;
+            /** @description Vorgemerkte */
+            skipped: number;
+            /** @description Zeilen ohne lesbares Datum oder lesbaren Betrag */
+            invalid: number;
+            /** @description Umsätze in anderer Währung als Euro */
+            foreign: number;
+            /** @description Umsätze über 0 € */
+            zero: number;
+            /** @description Als Umbuchung zwischen eigenen Unterkonten erkannte Umsätze (etwa Finom-Wallets) */
+            transfers: number;
+            matched: number;
+            accounts: components["schemas"]["BankImportAccount"][];
+        };
+        BankImportAccount: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            iban: string;
+            /** @description Beim Import über die IBAN neu angelegt */
+            created: boolean;
+            imported: number;
         };
         BankTransactionMatchInput: {
             /** Format: uuid */
@@ -15685,6 +16362,95 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    importBankStatement: {
+        parameters: {
+            query?: {
+                data?: string;
+            };
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Ergebnis */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankImportResult"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    autoMatchBankTransactions: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Anzahl zugeordneter Umsätze */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        matched: number;
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    setBankTransactionKind: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    kind: "regular" | "private_deposit" | "private_withdrawal";
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankTransaction"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
     matchBankTransaction: {
         parameters: {
             query?: never;
@@ -16354,6 +17120,62 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMailboxRules: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailRules"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    saveMailboxRules: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailRules"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailRules"];
+                };
             };
             default: components["responses"]["Problem"];
         };
@@ -23038,6 +23860,164 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    getContractTerms: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractTerms"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    saveContractTerms: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContractTermsInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractTerms"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    deleteContractTerms: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Entfernt */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    cancelContract: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractTerms"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    reinstateContract: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractTerms"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listContractTerms: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["ContractTerms"][];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
     getDocumentAccess: {
         parameters: {
             query?: never;
@@ -24805,6 +25785,128 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    deleteAllNotifications: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Alle gelöscht */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listNotificationPreferences: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPreferenceList"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    saveNotificationPreferences: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationPreferenceList"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPreferenceList"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    notificationEvents: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ereignisstrom */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    deleteNotification: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Gelöscht */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
     markNotificationRead: {
         parameters: {
             query?: never;
@@ -24872,6 +25974,54 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["NotificationList"];
                 };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    portalDeleteAllNotifications: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+                "X-Manduo-Customer": components["parameters"]["Customer"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Alle gelöscht */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    portalDeleteNotification: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+                "X-Manduo-Customer": components["parameters"]["Customer"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Gelöscht */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: components["responses"]["Problem"];
         };
@@ -27193,6 +28343,34 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    setOutlookMailLegalFooter: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailSignature"];
+            };
+        };
+        responses: {
+            /** @description Bereinigt gespeichert */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailSignature"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
     setOutlookMailSenderName: {
         parameters: {
             query?: never;
@@ -27564,6 +28742,34 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DocuSealSubmission"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPrintReport: {
+        parameters: {
+            query?: {
+                month?: string;
+                format?: "csv";
+            };
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrintMonthReport"];
+                    "text/csv": string;
                 };
             };
             default: components["responses"]["Problem"];
@@ -28593,6 +29799,93 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    listPrintGatewayDashboardKeys: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["PrintGatewayDashboardKey"][];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    createPrintGatewayDashboardKey: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Ohne Angabe der Name des Admins */
+                    label?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Erstellt */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrintGatewayDashboardKeyCreated"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    deletePrintGatewayDashboardKey: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+                keyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Entzogen */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
     setDefaultPrinter: {
         parameters: {
             query?: never;
@@ -29514,6 +30807,58 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    exportTenantTransfer: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Umzugsarchiv (tar.gz) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/gzip": string;
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    importTenantTransfer: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/gzip": string;
+            };
+        };
+        responses: {
+            /** @description Eingespielt */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantTransferResult"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
     listSupportAccess: {
         parameters: {
             query?: never;
@@ -29924,6 +31269,122 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listSavedViews: {
+        parameters: {
+            query?: {
+                list?: string;
+            };
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["SavedView"][];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    createSavedView: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    list: string;
+                    name: string;
+                    query: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Angelegt */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedView"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    deleteSavedView: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Gelöscht */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listAuditEvents: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                /** @description Präfix der Aktion */
+                action?: string;
+                userId?: string;
+                before?: number;
+                limit?: number;
+            };
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditPage"];
+                };
             };
             default: components["responses"]["Problem"];
         };
@@ -31336,6 +32797,88 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listWebsiteMonitors: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["WebsiteMonitor"][];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getWebsiteMonitor: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebsiteMonitor"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    saveWebsiteMonitor: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebsiteMonitorInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebsiteMonitor"];
+                };
             };
             default: components["responses"]["Problem"];
         };

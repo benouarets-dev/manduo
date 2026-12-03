@@ -71,7 +71,10 @@ function TemplateFormFields({ template }: { template?: TextTemplate }) {
         required
       />
       <label className="flex items-center gap-2 text-sm">
-        <Checkbox name="isDefault" defaultChecked={template?.isDefault ?? false} />
+        <Checkbox
+          name="isDefault"
+          defaultChecked={template?.isDefault ?? false}
+        />
         <span>Als Standardvorlage für diesen Typ verwenden</span>
       </label>
     </>
@@ -91,7 +94,10 @@ export function TextTemplatesSection({
         <div className="flex items-center gap-2">
           <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
             Platzhalter
-            <InfoHint title="Verfügbare Platzhalter" content={placeholderHint} />
+            <InfoHint
+              title="Verfügbare Platzhalter"
+              content={placeholderHint}
+            />
           </span>
           <CreateDialog
             trigger="Textvorlage erstellen"

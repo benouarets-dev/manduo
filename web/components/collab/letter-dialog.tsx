@@ -83,6 +83,8 @@ export function LetterCreateDialog({
   defaultOurRef,
   nextLetterRef,
   letter,
+  open: controlledOpen,
+  onOpenChange,
 }: {
   customers: LetterCustomerOption[]
   members?: Member[]
@@ -94,9 +96,14 @@ export function LetterCreateDialog({
   nextLetterRef?: string | null
   /** Vorhandener Entwurf zum Bearbeiten (nur wenn status === "draft"). */
   letter?: BusinessLetter
+  /** Von außen gesteuert, etwa aus einem Zeilenmenü; dann ohne eigenen Knopf. */
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
 }) {
   const isEdit = Boolean(letter)
-  const [open, setOpen] = React.useState(false)
+  const [ownOpen, setOwnOpen] = React.useState(false)
+  const open = controlledOpen ?? ownOpen
+  const setOpen = onOpenChange ?? setOwnOpen
   const [kind, setKind] = React.useState<"single" | "bulk">(
     letter?.kind === "bulk" ? "bulk" : "single"
   )
@@ -337,20 +344,21 @@ export function LetterCreateDialog({
   const serializedBody = joinPagesToBody(pages)
   const totalPages = pages.length + (closingOnExtraPage ? 1 : 0)
 
-  const trigger = isEdit ? (
-    <IconTip label="Brief-Entwurf bearbeiten">
-      <DialogPrimitive.Trigger
-        render={<Button variant="ghost" size="icon-sm" type="button" />}
-      >
-        <PencilIcon />
+  const trigger =
+    controlledOpen !== undefined ? null : isEdit ? (
+      <IconTip label="Brief-Entwurf bearbeiten">
+        <DialogPrimitive.Trigger
+          render={<Button variant="ghost" size="icon-sm" type="button" />}
+        >
+          <PencilIcon />
+        </DialogPrimitive.Trigger>
+      </IconTip>
+    ) : (
+      <DialogPrimitive.Trigger render={<Button type="button" />}>
+        <PlusIcon />
+        Schreiben erstellen
       </DialogPrimitive.Trigger>
-    </IconTip>
-  ) : (
-    <DialogPrimitive.Trigger render={<Button type="button" />}>
-      <PlusIcon />
-      Schreiben erstellen
-    </DialogPrimitive.Trigger>
-  )
+    )
 
   const topBar = (
     <RichFormatToolbar

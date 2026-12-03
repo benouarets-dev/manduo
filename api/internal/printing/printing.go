@@ -87,6 +87,8 @@ type Settings struct {
 	DefaultEnvelopes bool          `json:"defaultEnvelopes"`
 	PostageRates     []PostageRate `json:"postageRates"`
 	DefaultPostage   bool          `json:"defaultPostage"`
+	// LowCreditCents: Fällt das Guthaben eines Kunden darunter, wird er einmal gewarnt (0: aus).
+	LowCreditCents int64 `json:"lowCreditCents"`
 }
 
 // SettingsInput ändert Papier, Artikelverknüpfungen und Umschläge (Umschläge werden ersetzt).
@@ -98,6 +100,7 @@ type SettingsInput struct {
 	PaperArticleID    *uuid.UUID      `json:"paperArticleId"`
 	InvoiceArticles   InvoiceArticles `json:"invoiceArticles"`
 	Envelopes         []Envelope      `json:"envelopes"`
+	LowCreditCents    int64           `json:"lowCreditCents"`
 }
 
 func ptr[T any](v T) *T { return &v }
@@ -140,10 +143,10 @@ func GetSettings(ctx context.Context, tx pgx.Tx, a database.Actor) (Settings, er
 	s := Settings{PaperGsm: 80, SheetThicknessUm: 100}
 	err := tx.QueryRow(ctx, `
 SELECT paper_gsm, sheet_thickness_um, ink_bw_article_id, ink_color_article_id, paper_article_id,
-       invoice_article_s_id, invoice_article_k_id, invoice_article_g_id, invoice_article_m_id
+       invoice_article_s_id, invoice_article_k_id, invoice_article_g_id, invoice_article_m_id, low_credit_cents
 FROM print_settings WHERE tenant_id = $1`, a.TenantID).Scan(
 		&s.PaperGsm, &s.SheetThicknessUm, &s.InkBwArticleID, &s.InkColorArticleID, &s.PaperArticleID,
-		&s.InvoiceArticles.S, &s.InvoiceArticles.K, &s.InvoiceArticles.G, &s.InvoiceArticles.M)
+		&s.InvoiceArticles.S, &s.InvoiceArticles.K, &s.InvoiceArticles.G, &s.InvoiceArticles.M, &s.LowCreditCents)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return Settings{}, err
 	}
@@ -217,6 +220,9 @@ func UpdateSettings(ctx context.Context, tx pgx.Tx, a database.Actor, in Setting
 	if in.SheetThicknessUm < 40 || in.SheetThicknessUm > 500 {
 		v["sheetThicknessUm"] = "Blattstärke zwischen 40 und 500 µm."
 	}
+	if in.LowCreditCents < 0 || in.LowCreditCents > 100000000 {
+		v["lowCreditCents"] = "Warnschwelle zwischen 0 und 1.000.000 €."
+	}
 	if len(in.Envelopes) == 0 || len(in.Envelopes) > 20 {
 		v["envelopes"] = "Mindestens ein und höchstens 20 Umschläge."
 	}
@@ -256,17 +262,17 @@ func UpdateSettings(ctx context.Context, tx pgx.Tx, a database.Actor, in Setting
 
 	if _, err := tx.Exec(ctx, `
 INSERT INTO print_settings (tenant_id, paper_gsm, sheet_thickness_um, ink_bw_article_id, ink_color_article_id,
-  paper_article_id, invoice_article_s_id, invoice_article_k_id, invoice_article_g_id, invoice_article_m_id)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+  paper_article_id, invoice_article_s_id, invoice_article_k_id, invoice_article_g_id, invoice_article_m_id, low_credit_cents)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 ON CONFLICT (tenant_id) DO UPDATE SET
   paper_gsm = EXCLUDED.paper_gsm, sheet_thickness_um = EXCLUDED.sheet_thickness_um,
   ink_bw_article_id = EXCLUDED.ink_bw_article_id, ink_color_article_id = EXCLUDED.ink_color_article_id,
   paper_article_id = EXCLUDED.paper_article_id,
   invoice_article_s_id = EXCLUDED.invoice_article_s_id, invoice_article_k_id = EXCLUDED.invoice_article_k_id,
   invoice_article_g_id = EXCLUDED.invoice_article_g_id, invoice_article_m_id = EXCLUDED.invoice_article_m_id,
-  updated_at = now()`,
+  low_credit_cents = EXCLUDED.low_credit_cents, updated_at = now()`,
 		a.TenantID, in.PaperGsm, in.SheetThicknessUm, in.InkBwArticleID, in.InkColorArticleID, in.PaperArticleID,
-		in.InvoiceArticles.S, in.InvoiceArticles.K, in.InvoiceArticles.G, in.InvoiceArticles.M); err != nil {
+		in.InvoiceArticles.S, in.InvoiceArticles.K, in.InvoiceArticles.G, in.InvoiceArticles.M, in.LowCreditCents); err != nil {
 		return Settings{}, err
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM print_envelopes WHERE tenant_id = $1`, a.TenantID); err != nil {

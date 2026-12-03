@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/benouarets-dev/manduo/api/internal/blobs"
 	"github.com/benouarets-dev/manduo/api/internal/customers"
 	"github.com/benouarets-dev/manduo/api/internal/database"
 	"github.com/benouarets-dev/manduo/api/internal/pdfstyle"
@@ -215,14 +216,15 @@ WHERE tenant_id = $1 AND invoice_id = $2`, a.TenantID, invoiceID).Scan(&maxLevel
 		return Reminder{}, err
 	}
 
+	pdfData, pdfKey := blobs.Offload(ctx, a.TenantID, "reminders", pdfBytes, "application/pdf")
 	err = tx.QueryRow(ctx, `
 INSERT INTO invoice_reminders (
   tenant_id, invoice_id, customer_id, level, number, reminder_date, due_date,
-  open_cents, fee_cents, default_charge_cents, interest_cents, note, pdf_content
-) VALUES ($1, $2, $3, $4, $5, $6::date, $7::date, $8, $9, $10, $11, $12, $13)
+  open_cents, fee_cents, default_charge_cents, interest_cents, note, pdf_content, pdf_key
+) VALUES ($1, $2, $3, $4, $5, $6::date, $7::date, $8, $9, $10, $11, $12, $13, $14)
 RETURNING id, created_at`,
 		a.TenantID, inv.ID, inv.CustomerID, nextLevel, number, in.Date, in.DueDate,
-		openCents, in.FeeCents, defaultChargeCents, interestCents, in.Note, pdfBytes).Scan(&r.ID, &r.CreatedAt)
+		openCents, in.FeeCents, defaultChargeCents, interestCents, in.Note, pdfData, pdfKey).Scan(&r.ID, &r.CreatedAt)
 	if err != nil {
 		return Reminder{}, err
 	}
@@ -236,17 +238,19 @@ RETURNING id, created_at`,
 func ReminderPDF(ctx context.Context, tx pgx.Tx, a database.Actor, invoiceID, reminderID uuid.UUID) (string, []byte, error) {
 	var number string
 	var pdf []byte
+	var key *string
 	err := tx.QueryRow(ctx, `
-SELECT number, pdf_content
+SELECT number, pdf_content, pdf_key
 FROM invoice_reminders
-WHERE tenant_id = $1 AND invoice_id = $2 AND id = $3`, a.TenantID, invoiceID, reminderID).Scan(&number, &pdf)
+WHERE tenant_id = $1 AND invoice_id = $2 AND id = $3`, a.TenantID, invoiceID, reminderID).Scan(&number, &pdf, &key)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", nil, customers.ErrNotFound
 	}
 	if err != nil {
 		return "", nil, err
 	}
-	return number + ".pdf", pdf, nil
+	pdf, err = blobs.Resolve(ctx, pdf, key)
+	return number + ".pdf", pdf, err
 }
 
 func renderReminderPDF(s pdfstyle.Stationery, cust customers.Customer, inv Invoice, r Reminder) ([]byte, error) {

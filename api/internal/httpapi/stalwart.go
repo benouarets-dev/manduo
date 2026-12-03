@@ -178,6 +178,20 @@ func (s *server) stalwartRoutes(mux *http.ServeMux) {
 		item, err := stalwart.AssignMailbox(c.ctx, c.tx, c.actor, id, in)
 		return result{status: http.StatusOK, body: item}, err
 	}))
+	// Abwesenheitsnotiz und Weiterleitung eines Postfachs.
+	mux.HandleFunc("GET /v1/stalwart/mailboxes/{id}/rules", s.staff(identity.Role.CanTrack, act(stalwart.GetMailRules)))
+	mux.HandleFunc("PUT /v1/stalwart/mailboxes/{id}/rules", s.staff(identity.Role.CanWriteSales, func(c call) (result, error) {
+		id, err := pathID(c, "id")
+		if err != nil {
+			return result{}, err
+		}
+		var in stalwart.MailRules
+		if err := decode(c, &in); err != nil {
+			return result{}, err
+		}
+		item, err := stalwart.SaveMailRules(c.ctx, c.tx, c.actor, s.box, id, in)
+		return result{status: http.StatusOK, body: item}, err
+	}))
 	mux.HandleFunc("DELETE /v1/stalwart/mailboxes/{id}", s.staff(identity.Role.CanWriteSales, func(c call) (result, error) {
 		id, err := pathID(c, "id")
 		if err != nil {

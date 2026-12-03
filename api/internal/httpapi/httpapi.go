@@ -12,6 +12,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/mail"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -46,6 +47,7 @@ type server struct {
 	webhookSender    *webhooks.Sender
 	paymentTransport http.RoundTripper
 	printHub         *printHub
+	notifications    *notificationBus
 }
 
 type result struct {
@@ -96,7 +98,7 @@ func NewWithPrintGateway(pool *pgxpool.Pool, auth identity.Authenticator, box *s
 }
 
 func newHandlerWithServer(pool *pgxpool.Pool, auth identity.Authenticator, box *secrets.Box, log *slog.Logger, webhookSender *webhooks.Sender, paymentTransport http.RoundTripper) (http.Handler, *server) {
-	s := &server{pool, auth, box, log, realtime.NewHub(), webhookSender, paymentTransport, newPrintHub()}
+	s := &server{pool, auth, box, log, realtime.NewHub(), webhookSender, paymentTransport, newPrintHub(), &notificationBus{pool: pool}}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
 	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, r *http.Request) {
@@ -134,6 +136,7 @@ func newHandlerWithServer(pool *pgxpool.Pool, auth identity.Authenticator, box *
 	s.projectRoutes(mux)
 	s.collabRoutes(mux)
 	s.realtimeRoutes(mux)
+	s.savedViewRoutes(mux)
 	s.m2Routes(mux)
 	s.webhookRoutes(mux)
 	s.signatureRoutes(mux)
@@ -143,6 +146,7 @@ func newHandlerWithServer(pool *pgxpool.Pool, auth identity.Authenticator, box *
 	s.gdprRoutes(mux)
 	s.portalLegalRoutes(mux)
 	s.saasRoutes(mux)
+	s.transferRoutes(mux)
 	s.enterpriseRoutes(mux)
 	s.bookingRoutes(mux)
 	s.outlookRoutes(mux)
@@ -351,6 +355,9 @@ func (s *server) prepare(w http.ResponseWriter, r *http.Request) (identity.Princ
 	if principal.Sandbox && r.Method != http.MethodGet && sandboxBlocked(r.URL.Path) {
 		return principal, uuid.Nil, nil, fail(http.StatusForbidden, "sandbox_unavailable")
 	}
+	if !SevdeskEnabled() && r.Method != http.MethodGet && (r.URL.Path == "/v1/integrations/sevdesk" || strings.HasPrefix(r.URL.Path, "/v1/integrations/sevdesk/")) {
+		return principal, uuid.Nil, nil, fail(http.StatusConflict, "sevdesk_disabled")
+	}
 	tenant, err := s.requestTenant(r, principal)
 	if err != nil {
 		return principal, uuid.Nil, nil, err
@@ -368,6 +375,17 @@ var sandboxBlockedPrefixes = []string{
 	"/v1/integrations", "/v1/stalwart", "/v1/domains", "/v1/subscription", "/v1/support-access",
 	"/v1/tenant-links", "/v1/tenant/", "/v1/enterprise", "/v1/members", "/v1/roles", "/v1/invitations",
 	"/v1/payment-accounts", "/v1/payment-methods", "/v1/print-gateway", "/v1/api-keys", "/v1/operator",
+}
+
+// SevdeskEnabled schaltet die sevDesk-Integration ein (MANDUO_SEVDESK_ENABLED=1). Ohne den
+// Schalter ist sie deaktiviert: Verbindung, Abgleich und Übertragung ruhen, gespeicherte
+// Verbindungen und Daten bleiben erhalten und lassen sich weiter ansehen.
+func SevdeskEnabled() bool {
+	switch strings.ToLower(os.Getenv("MANDUO_SEVDESK_ENABLED")) {
+	case "1", "true", "on", "yes":
+		return true
+	}
+	return false
 }
 
 func sandboxBlocked(path string) bool {

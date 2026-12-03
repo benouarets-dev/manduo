@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/benouarets-dev/manduo/api/internal/blobs"
 	"github.com/benouarets-dev/manduo/api/internal/customers"
 	"github.com/benouarets-dev/manduo/api/internal/database"
 	"github.com/benouarets-dev/manduo/api/internal/pdfstyle"
@@ -350,15 +351,16 @@ ORDER BY c.display_name ASC, c.id ASC`, a.TenantID, targetIDs)
 			return CreateLettersResult{}, err
 		}
 
+		pdfData, pdfKey := blobs.Offload(ctx, a.TenantID, "letters", pdfBytes, "application/pdf")
 		var id uuid.UUID
 		if err := tx.QueryRow(ctx, `
 INSERT INTO business_letters (
   tenant_id, batch_id, batch_title, customer_id, recipient_contact, number, kind, status, subject, salutation, body,
-  closing, sender_name, letter_date, our_ref, visibility, pdf_content, created_by
-) VALUES ($1, $2, $3, $4, $5, $6, $7, 'draft', $8, $9, $10, $11, $12, $13::date, $14, $15, $16, $17)
+  closing, sender_name, letter_date, our_ref, visibility, pdf_content, pdf_key, created_by
+) VALUES ($1, $2, $3, $4, $5, $6, $7, 'draft', $8, $9, $10, $11, $12, $13::date, $14, $15, $16, $17, $18)
 RETURNING id`,
 			a.TenantID, batchID, in.BatchTitle, rec.ID, contactName, number, kind, subject, salutation, body,
-			in.Closing, senderName, letterDate, in.OurRef, vis, pdfBytes, a.UserID).Scan(&id); err != nil {
+			in.Closing, senderName, letterDate, in.OurRef, vis, pdfData, pdfKey, a.UserID).Scan(&id); err != nil {
 			return CreateLettersResult{}, err
 		}
 		rows, err := tx.Query(ctx, selectBusinessLetter+` AND l.id = $2`, a.TenantID, id)
@@ -441,16 +443,20 @@ func GetBusinessLetterPDF(ctx context.Context, tx pgx.Tx, a database.Actor, id u
 	var (
 		number string
 		pdf    []byte
+		key    *string
 	)
 	err := tx.QueryRow(ctx, `
-SELECT l.number, l.pdf_content
+SELECT l.number, l.pdf_content, l.pdf_key
 FROM business_letters l
 JOIN customers c ON c.tenant_id = l.tenant_id AND c.id = l.customer_id
-WHERE l.tenant_id = $1 AND l.id = $2 AND `+visible, a.TenantID, id).Scan(&number, &pdf)
-	if errors.Is(err, pgx.ErrNoRows) || len(pdf) == 0 {
+WHERE l.tenant_id = $1 AND l.id = $2 AND `+visible, a.TenantID, id).Scan(&number, &pdf, &key)
+	if errors.Is(err, pgx.ErrNoRows) || (len(pdf) == 0 && key == nil) {
 		return File{}, customers.ErrNotFound
 	}
 	if err != nil {
+		return File{}, err
+	}
+	if pdf, err = blobs.Resolve(ctx, pdf, key); err != nil {
 		return File{}, err
 	}
 	return File{Name: number + ".pdf", Mime: "application/pdf", Content: pdf}, nil
@@ -610,6 +616,7 @@ WHERE c.tenant_id = $1 AND c.id = $2`, a.TenantID, targetCustomer).Scan(
 	if err != nil {
 		return BusinessLetter{}, err
 	}
+	pdfData, pdfKey := blobs.Offload(ctx, a.TenantID, "letters", pdfBytes, "application/pdf")
 
 	if _, err := tx.Exec(ctx, `
 UPDATE business_letters
@@ -624,9 +631,10 @@ SET customer_id = $3,
     our_ref = $11,
     visibility = $12,
     pdf_content = $13,
+    pdf_key = $14,
     updated_at = now()
 WHERE tenant_id = $1 AND id = $2`,
-		a.TenantID, id, rec.ID, rec.ContactName, subject, salutation, body, in.Closing, senderName, letterDate, in.OurRef, vis, pdfBytes); err != nil {
+		a.TenantID, id, rec.ID, rec.ContactName, subject, salutation, body, in.Closing, senderName, letterDate, in.OurRef, vis, pdfData, pdfKey); err != nil {
 		return BusinessLetter{}, err
 	}
 	if err := database.Audit(ctx, tx, a, "letter.updated", "business_letter", id); err != nil {

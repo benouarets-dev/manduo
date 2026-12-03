@@ -1,3 +1,4 @@
+import { AuditLogSection } from "@/components/settings/audit-log-section"
 import { redirect } from "next/navigation"
 
 import { RateSection } from "@/components/projects/rate-section"
@@ -22,6 +23,11 @@ import { CardLegalSection } from "@/components/settings/card-legal-section"
 import { CompanySection } from "@/components/settings/company-section"
 import { EnterpriseSection } from "@/components/settings/enterprise-section"
 import { GDPRSection } from "@/components/settings/gdpr-section"
+import { MailLegalSection } from "@/components/settings/mail-legal-section"
+import {
+  TenantTransferDownload,
+  TenantTransferImport,
+} from "@/components/settings/tenant-transfer"
 import { PortalLegalSection } from "@/components/settings/portal-legal-section"
 import { NumberRangesSection } from "@/components/settings/number-ranges-section"
 import {
@@ -86,14 +92,18 @@ const TITLES: Record<SettingsNavKey, string> = {
   privacy: "Datenschutz & DSGVO",
   api: "API & Sicherheit",
   webhooks: "Webhooks",
+  audit: "Protokoll",
 }
 
 export async function SettingsPageContent({
   tabParam,
   isModal,
+  query = {},
 }: {
   tabParam?: string | string[]
   isModal: boolean
+  /** Weitere Parameter der Adresse, etwa die Filter des Protokolls. */
+  query?: Record<string, string | string[] | undefined>
 }) {
   const [
     me,
@@ -283,6 +293,11 @@ export async function SettingsPageContent({
                 label: "Datenschutz & DSGVO",
                 icon: "privacy" as const,
               },
+              {
+                key: "audit" as const,
+                label: "Protokoll",
+                icon: "audit" as const,
+              },
             ],
           },
         ]
@@ -365,6 +380,22 @@ export async function SettingsPageContent({
                     Herunterladen
                   </Button>
                 </SettingsRow>
+                {me.role === "owner" && (
+                  <>
+                    <SettingsRow
+                      label="Umzugsarchiv herunterladen"
+                      description="Der ganze Mandant samt Testbereich, Belegen und Audit-Protokoll, zum Übertragen in einen neuen Mandanten."
+                    >
+                      <TenantTransferDownload />
+                    </SettingsRow>
+                    <SettingsRow
+                      label="Aus Umzugsarchiv übernehmen"
+                      description="Überträgt alles außer den Nutzern in diesen noch leeren Mandanten, etwa aus der Entwicklung. Anmeldung und Mitglieder bleiben."
+                    >
+                      <TenantTransferImport />
+                    </SettingsRow>
+                  </>
+                )}
                 <SettingsRow
                   label="GoBD-Prüferexport"
                   description="Vollständiger GDPdU/GoBD-Export inkl. index.xml, CSV-Tabellen und Beleg-Archiv."
@@ -411,6 +442,7 @@ export async function SettingsPageContent({
       {activeKey === "legal-texts" && manage && (
         <>
           <PortalLegalSection />
+          <MailLegalSection />
           <CardLegalSection />
         </>
       )}
@@ -482,6 +514,8 @@ export async function SettingsPageContent({
           mappings={ssoMappings?.items ?? []}
         />
       )}
+
+      {activeKey === "audit" && manage && <AuditLogSection query={query} />}
 
       {activeKey === "privacy" && manage && (
         <GDPRSection requests={gdprRequests?.items ?? []} />

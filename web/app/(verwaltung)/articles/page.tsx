@@ -1,10 +1,4 @@
-import {
-  ArchiveIcon,
-  ArchiveRestoreIcon,
-  PackageIcon,
-  PencilIcon,
-  Trash2Icon,
-} from "lucide-react"
+import { PackageIcon, PencilIcon, Trash2Icon } from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { redirect } from "next/navigation"
@@ -18,19 +12,21 @@ import { ListView } from "@/components/list-view"
 import { PageHeader } from "@/components/page-header"
 import { Pager } from "@/components/pager"
 import {
-  archiveArticle,
   deleteArticleCategory,
   updateArticleCategory,
 } from "@/components/sales/article-actions"
 import { ArticleCreateGroup } from "@/components/sales/article-create-group"
-import { ArticleDialog } from "@/components/sales/article-dialog"
-import { InventoryMovementDialog } from "@/components/sales/inventory-dialogs"
+import { ArticleRowMenu } from "@/components/sales/article-row-menu"
 import { Badge } from "@/components/ui/badge"
 import { TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 import { UrlTabs } from "@/components/url-tabs"
 import {
   api,
-  type Article,
   type ArticleCategory,
   type ArticlePage,
   type Me,
@@ -159,9 +155,8 @@ export default async function Page({ searchParams }: PageProps<"/articles">) {
                 "Einheit & Varianten",
                 "Bestand",
                 "Preis netto",
-                "USt.",
                 "Status",
-                ...(canEdit || canManageInventory ? ["Aktionen"] : []),
+                ...(canEdit || canManageInventory ? [""] : []),
               ]}
               empty="Keine Artikel gefunden."
               rows={page.items.map((article) => [
@@ -183,24 +178,35 @@ export default async function Page({ searchParams }: PageProps<"/articles">) {
                     –
                   </span>
                 ),
-                <div key="units" className="flex flex-col gap-1">
-                  <span>{article.unit || "–"}</span>
+                <span key="units" className="flex items-center gap-1.5">
+                  {article.unit || "–"}
                   {article.unitVariants && article.unitVariants.length > 0 && (
-                    <div className="flex flex-wrap gap-1">
-                      {article.unitVariants.map((v, i) => (
-                        <Badge
-                          key={`${v.unit}-${i}`}
-                          variant="secondary"
-                          className="text-[11px] font-normal tabular-nums"
-                        >
-                          {v.label ? `${v.label}: ` : ""}
-                          {v.unit} ({formatQuantity(v.multiplierMilli)}×) ·{" "}
-                          {formatCents(v.priceCents ?? 0)}
-                        </Badge>
-                      ))}
-                    </div>
+                    <Tooltip>
+                      <TooltipTrigger
+                        render={
+                          <Badge
+                            variant="secondary"
+                            className="cursor-default text-[11px] font-normal tabular-nums"
+                          />
+                        }
+                      >
+                        +{article.unitVariants.length}{" "}
+                        {article.unitVariants.length === 1
+                          ? "Variante"
+                          : "Varianten"}
+                      </TooltipTrigger>
+                      <TooltipContent className="flex flex-col gap-0.5 tabular-nums">
+                        {article.unitVariants.map((v, i) => (
+                          <span key={`${v.unit}-${i}`}>
+                            {v.label ? `${v.label}: ` : ""}
+                            {v.unit} ({formatQuantity(v.multiplierMilli)}×) ·{" "}
+                            {formatCents(v.priceCents ?? 0)}
+                          </span>
+                        ))}
+                      </TooltipContent>
+                    </Tooltip>
                   )}
-                </div>,
+                </span>,
                 <span
                   key="stock"
                   className="font-mono text-xs whitespace-nowrap tabular-nums"
@@ -217,7 +223,6 @@ export default async function Page({ searchParams }: PageProps<"/articles">) {
                 <span key="price" className="whitespace-nowrap tabular-nums">
                   {formatCents(article.priceCents)}
                 </span>,
-                `${article.taxRate / 100} %`,
                 <Badge
                   key="status"
                   variant={article.archivedAt ? "secondary" : "success"}
@@ -226,7 +231,7 @@ export default async function Page({ searchParams }: PageProps<"/articles">) {
                 </Badge>,
                 ...(canEdit || canManageInventory
                   ? [
-                      <ArticleActions
+                      <ArticleRowMenu
                         key={article.id}
                         article={article}
                         allArticles={allArticles}
@@ -323,67 +328,5 @@ function CategoryDialog({ category }: { category: ArticleCategory }) {
         maxLength={500}
       />
     </CreateDialog>
-  )
-}
-
-function ArticleActions({
-  article,
-  allArticles,
-  categories,
-  warehouses,
-  canEdit,
-  canBookStock,
-}: {
-  article: Article
-  allArticles: Article[]
-  categories: ArticleCategory[]
-  warehouses: Warehouse[]
-  canEdit: boolean
-  canBookStock: boolean
-}) {
-  const archived = !!article.archivedAt
-  return (
-    <div className="flex items-center justify-end gap-1">
-      {!archived && canBookStock && warehouses.length > 0 && (
-        <>
-          <InventoryMovementDialog
-            articles={allArticles}
-            warehouses={warehouses}
-            initialKind="in"
-            initialArticleId={article.id}
-            triggerLabel="Wareneingang buchen"
-            compactIcon
-          />
-          <InventoryMovementDialog
-            articles={allArticles}
-            warehouses={warehouses}
-            initialKind="out"
-            initialArticleId={article.id}
-            triggerLabel="Warenausgang buchen"
-            compactIcon
-          />
-        </>
-      )}
-      {canEdit && !archived && (
-        <ArticleDialog article={article} categories={categories} />
-      )}
-      {canEdit && (
-        <ActionForm
-          action={archiveArticle.bind(
-            null,
-            article.id,
-            article.version,
-            !archived
-          )}
-          submit={archived ? "Wiederherstellen" : "Archivieren"}
-          icon={archived ? <ArchiveRestoreIcon /> : <ArchiveIcon />}
-          confirm={
-            archived
-              ? undefined
-              : "Dieser Artikel wird aus der Angebotsauswahl entfernt."
-          }
-        />
-      )}
-    </div>
   )
 }

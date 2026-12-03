@@ -104,3 +104,16 @@ export async function deleteAnalyticsFunnel(
     )
   )
 }
+
+/** Überwachung und Wochenbericht einer Website speichern. */
+export async function saveWebsiteMonitor(
+  siteId: string,
+  input: { enabled: boolean; weeklyReport: boolean; reportRecipients: string[] }
+): Promise<FormState> {
+  return submit({}, () =>
+    api(`/v1/analytics/sites/${encodeURIComponent(siteId)}/monitor`, {
+      method: "PUT",
+      body: input,
+    })
+  )
+}

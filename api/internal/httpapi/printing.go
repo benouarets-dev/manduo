@@ -2,7 +2,10 @@ package httpapi
 
 import (
 	"errors"
+	"mime"
 	"net/http"
+	"strconv"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -13,6 +16,24 @@ import (
 
 // printingRoutes bedient den Managed Service Druckservice: Einstellungen, Porto und Preisberechnung.
 func (s *server) printingRoutes(mux *http.ServeMux) {
+	// Monatsauswertung je Kunde, als JSON oder mit format=csv als Datei.
+	mux.HandleFunc("GET /v1/print/reports", s.staff(identity.Role.CanManage, func(c call) (result, error) {
+		month := c.req.URL.Query().Get("month")
+		if month == "" {
+			month = time.Now().Format("2006-01")
+		}
+		report, err := printing.Report(c.ctx, c.tx, c.actor, month)
+		if err != nil || c.req.URL.Query().Get("format") != "csv" {
+			return result{status: http.StatusOK, body: report}, err
+		}
+		data := printing.ReportCSV(report)
+		return result{status: http.StatusOK, body: data, header: map[string]string{
+			"Content-Type":           "text/csv; charset=utf-8",
+			"Content-Length":         strconv.Itoa(len(data)),
+			"Content-Disposition":    mime.FormatMediaType("attachment", map[string]string{"filename": "briefversand-" + month + ".csv"}),
+			"X-Content-Type-Options": "nosniff",
+		}}, nil
+	}))
 	mux.HandleFunc("GET /v1/print/settings", s.staff(identity.Role.CanManage, func(c call) (result, error) {
 		settings, err := printing.GetSettings(c.ctx, c.tx, c.actor)
 		return result{status: http.StatusOK, body: settings}, err

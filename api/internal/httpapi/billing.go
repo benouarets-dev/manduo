@@ -3,6 +3,7 @@ package httpapi
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"io"
 	"mime"
 	"mime/multipart"
@@ -326,6 +327,25 @@ func (s *server) billingRoutes(mux *http.ServeMux) {
 		items, err := billing.CreateTransfer(c.ctx, c.tx, c.actor, in)
 		return result{status: http.StatusCreated, body: map[string]any{"items": items}}, err
 	}))
+	// Kontoauszug als CAMT-Datei; der Rohinhalt kommt als Upload (X-Manduo-Filename).
+	mux.HandleFunc("POST /v1/bank-transactions/import", s.staff(identity.Role.CanBill, func(c call) (result, error) {
+		var in billing.BankImportInput
+		if raw := c.req.URL.Query().Get("data"); raw != "" {
+			if err := json.Unmarshal([]byte(raw), &in); err != nil {
+				return result{}, fail(http.StatusBadRequest, "invalid_json")
+			}
+		} else if id, err := uuid.Parse(c.req.URL.Query().Get("accountId")); err == nil {
+			in.PaymentAccountID = id
+		}
+		in.Content = string(c.body)
+		res, err := billing.ImportBankStatement(c.ctx, c.tx, c.actor, in)
+		return result{status: http.StatusOK, body: res}, err
+	}))
+	mux.HandleFunc("POST /v1/bank-transactions/auto-match", s.staff(identity.Role.CanBill, func(c call) (result, error) {
+		n, err := billing.AutoMatchBankTransactions(c.ctx, c.tx, c.actor, nil)
+		return result{status: http.StatusOK, body: map[string]any{"matched": n}}, err
+	}))
+	mux.HandleFunc("PUT /v1/bank-transactions/{id}/kind", s.staff(identity.Role.CanBill, choose(billing.SetBankTransactionKind)))
 	mux.HandleFunc("POST /v1/bank-transactions/{id}/match", s.staff(identity.Role.CanBill, func(c call) (result, error) {
 		id, err := pathID(c, "id")
 		if err != nil {
@@ -532,6 +552,7 @@ func (s *server) billingRoutes(mux *http.ServeMux) {
 	}
 	manage("GET /v1/integrations/sevdesk", func(c call) (result, error) {
 		i, err := billing.GetIntegration(c.ctx, c.tx, c.actor)
+		i.Disabled = !SevdeskEnabled()
 		return result{status: http.StatusOK, body: i}, err
 	})
 	manage("GET /v1/integrations/sevdesk/impact", func(c call) (result, error) {

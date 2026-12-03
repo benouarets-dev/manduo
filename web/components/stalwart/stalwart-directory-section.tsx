@@ -1,5 +1,12 @@
 "use client"
 
+import { MailboxRulesDialog } from "@/components/stalwart/mailbox-rules"
+import {
+  RowDialogItem,
+  RowDialogMenu,
+  RowDialogs,
+} from "@/components/row-dialogs"
+
 import { DomainEditDialog } from "@/components/stalwart/directory-edit-dialog"
 
 import {
@@ -9,6 +16,9 @@ import {
   Link2Icon,
   MailIcon,
   PackageIcon,
+  PanelRightIcon,
+  PencilIcon,
+  PlaneIcon,
   RefreshCwIcon,
   ServerIcon,
   Trash2Icon,
@@ -447,11 +457,15 @@ export function StalwartDirectorySection({
                     </span>
                   ),
                   <MailStatus key="status" status={mb.status} />,
-                  <div key={mb.id} className="flex items-center gap-1">
+                  <RowDialogs key={mb.id}>
                     <MailboxDetails mailbox={mb} customer={customer} />
                     {canManage && (
+                      <MailboxRulesDialog id={mb.id} email={mb.email} />
+                    )}
+                    {canManage ? (
                       <DirectoryActions
                         label={mb.email}
+                        rules
                         assigned={Boolean(mb.customerId)}
                         onAssign={() => openAssignMailbox(mb)}
                         onPackage={
@@ -461,8 +475,12 @@ export function StalwartDirectorySection({
                         }
                         onDelete={() => removeEntry("mailbox", mb.id)}
                       />
+                    ) : (
+                      <RowDialogMenu label={mb.email}>
+                        <DetailsItem />
+                      </RowDialogMenu>
                     )}
-                  </div>,
+                  </RowDialogs>,
                 ]
               })}
           />
@@ -517,7 +535,7 @@ export function StalwartDirectorySection({
                     quota={dom.quotaStorageMb}
                   />,
                   <MailStatus key="status" status={dom.status} />,
-                  <div key={dom.id} className="flex items-center gap-1">
+                  <RowDialogs key={dom.id}>
                     <DomainDetails
                       domain={dom}
                       customer={customer}
@@ -526,15 +544,21 @@ export function StalwartDirectorySection({
                     {canEditDomains && (
                       <DomainEditDialog domain={dom} tenants={tenants} />
                     )}
-                    {canManage && (
+                    {canManage ? (
                       <DirectoryActions
                         label={dom.name}
                         assigned={Boolean(dom.customerId)}
+                        edit={canEditDomains}
                         onAssign={() => openAssignDomain(dom)}
                         onDelete={() => removeEntry("domain", dom.id)}
                       />
+                    ) : (
+                      <RowDialogMenu label={dom.name}>
+                        <DetailsItem />
+                        {canEditDomains && <EditItem />}
+                      </RowDialogMenu>
                     )}
-                  </div>,
+                  </RowDialogs>,
                 ]
               })}
           />
@@ -701,21 +725,54 @@ function CustomerAssignment({
   )
 }
 
+function DetailsItem() {
+  return (
+    <RowDialogItem name="details">
+      <PanelRightIcon aria-hidden />
+      Details
+    </RowDialogItem>
+  )
+}
+
+function EditItem() {
+  return (
+    <RowDialogItem name="edit">
+      <PencilIcon aria-hidden />
+      Bearbeiten
+    </RowDialogItem>
+  )
+}
+
 function DirectoryActions({
   label,
   assigned,
+  edit = false,
+  rules = false,
   onAssign,
   onPackage,
   onDelete,
 }: {
   label: string
   assigned: boolean
+  /** Eintrag „Abwesenheit und Weiterleitung“ (nur Postfächer). */
+  rules?: boolean
+  /** Eintrag „Bearbeiten“ für den Bearbeiten-Dialog der Zeile. */
+  edit?: boolean
   onAssign: () => void
   onPackage?: () => void
   onDelete: () => Promise<void>
 }) {
   return (
     <MailRowActions label={label}>
+      <DetailsItem />
+      {edit && <EditItem />}
+      {rules && (
+        <RowDialogItem name="rules">
+          <PlaneIcon aria-hidden />
+          Abwesenheit und Weiterleitung
+        </RowDialogItem>
+      )}
+      <DropdownMenuSeparator />
       <MailRowAction onClick={onAssign}>
         <Link2Icon aria-hidden />
         {assigned ? "Kundenzuordnung ändern" : "Kunden zuordnen"}

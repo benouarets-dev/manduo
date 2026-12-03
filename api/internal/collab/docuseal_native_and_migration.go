@@ -19,6 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/benouarets-dev/manduo/api/internal/blobs"
 	"github.com/benouarets-dev/manduo/api/internal/customers"
 	"github.com/benouarets-dev/manduo/api/internal/database"
 	"github.com/benouarets-dev/manduo/api/internal/pdfstyle"
@@ -294,12 +295,13 @@ FOR UPDATE OF s`, a.TenantID, submissionID).
 		if a.IsPortal() {
 			side = "customer"
 		}
+		data, key := blobs.Offload(ctx, a.TenantID, "documents", signedCertPDF, "application/pdf")
 		var ver int
 		if err := tx.QueryRow(ctx, `
-INSERT INTO document_versions (tenant_id, customer_id, document_id, version, filename, mime, size, sha256, content, side, author)
-VALUES ($1, $2, $3, (SELECT coalesce(max(version), 0) + 1 FROM document_versions WHERE tenant_id = $1 AND document_id = $3), $4, 'application/pdf', $5, $6, $7, $8, 'Manduo Signatur')
+INSERT INTO document_versions (tenant_id, customer_id, document_id, version, filename, mime, size, sha256, content, content_key, side, author)
+VALUES ($1, $2, $3, (SELECT coalesce(max(version), 0) + 1 FROM document_versions WHERE tenant_id = $1 AND document_id = $3), $4, 'application/pdf', $5, $6, $7, $8, $9, 'Manduo Signatur')
 RETURNING version`,
-			a.TenantID, customerID, documentID, signedFilename(origFilename), len(signedCertPDF), sum[:], signedCertPDF, side).Scan(&ver); err != nil {
+			a.TenantID, customerID, documentID, signedFilename(origFilename), len(signedCertPDF), sum[:], data, key, side).Scan(&ver); err != nil {
 			return DocuSealSubmission{}, err
 		}
 		newVersion = &ver
@@ -648,10 +650,11 @@ RETURNING id`, a.TenantID, targetCustomer, title).Scan(&docID); err != nil {
 				return err
 			}
 			docSum := sha256.Sum256(docPDF)
+			docData, docKey := blobs.Offload(ctx, a.TenantID, "documents", docPDF, "application/pdf")
 			if _, err := tx.Exec(ctx, `
-INSERT INTO document_versions (tenant_id, customer_id, document_id, version, filename, mime, size, sha256, content, side, author)
-VALUES ($1, $2, $3, 1, $4, 'application/pdf', $5, $6, $7, 'staff', 'DocuSeal Migration')`,
-				a.TenantID, targetCustomer, docID, docName, len(docPDF), docSum[:], docPDF); err != nil {
+INSERT INTO document_versions (tenant_id, customer_id, document_id, version, filename, mime, size, sha256, content, content_key, side, author)
+VALUES ($1, $2, $3, 1, $4, 'application/pdf', $5, $6, $7, $8, 'staff', 'DocuSeal Migration')`,
+				a.TenantID, targetCustomer, docID, docName, len(docPDF), docSum[:], docData, docKey); err != nil {
 				return err
 			}
 

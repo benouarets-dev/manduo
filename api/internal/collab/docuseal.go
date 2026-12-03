@@ -22,6 +22,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/benouarets-dev/manduo/api/internal/blobs"
 	"github.com/benouarets-dev/manduo/api/internal/customers"
 	"github.com/benouarets-dev/manduo/api/internal/database"
 	"github.com/benouarets-dev/manduo/api/internal/secrets"
@@ -851,12 +852,13 @@ FOR UPDATE`, tenantID, submissionID).Scan(&lockedStatus, &lockedSignedVersion, &
 				return err
 			}
 			sum := sha256.Sum256(signedPDF)
+			data, key := blobs.Offload(ctx, tenantID, "documents", signedPDF, "application/pdf")
 			var ver int
 			if err := tx.QueryRow(ctx, `
-INSERT INTO document_versions (tenant_id, customer_id, document_id, version, filename, mime, size, sha256, content, side, author)
-VALUES ($1, $2, $3, (SELECT coalesce(max(version), 0) + 1 FROM document_versions WHERE tenant_id = $1 AND document_id = $3), $4, $5, $6, $7, $8, 'staff', 'DocuSeal')
+INSERT INTO document_versions (tenant_id, customer_id, document_id, version, filename, mime, size, sha256, content, content_key, side, author)
+VALUES ($1, $2, $3, (SELECT coalesce(max(version), 0) + 1 FROM document_versions WHERE tenant_id = $1 AND document_id = $3), $4, $5, $6, $7, $8, $9, 'staff', 'DocuSeal')
 RETURNING version`,
-				tenantID, customerID, documentID, signedFilename(origFilename), sniff(signedFilename(origFilename), signedPDF), len(signedPDF), sum[:], signedPDF).
+				tenantID, customerID, documentID, signedFilename(origFilename), sniff(signedFilename(origFilename), signedPDF), len(signedPDF), sum[:], data, key).
 				Scan(&ver); err != nil {
 				return err
 			}

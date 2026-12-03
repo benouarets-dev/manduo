@@ -248,7 +248,9 @@ export default async function Page({
   const pending = sevdesk.running || queued
   const watchingSetup = sevdesk.wipePending && sevdesk.nextRunAt !== null
 
-  const sevdeskBadge = !sevdesk.connected ? (
+  const sevdeskBadge = sevdesk.disabled ? (
+    <Badge variant="secondary">Deaktiviert</Badge>
+  ) : !sevdesk.connected ? (
     <Badge variant="outline">Nicht verbunden</Badge>
   ) : sevdesk.running ? (
     <Badge variant="default">Sync läuft</Badge>
@@ -328,7 +330,7 @@ export default async function Page({
                   {sevdeskBadge}
                 </AccordionTrigger>
                 <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-                  {sevdesk.connected && (
+                  {sevdesk.connected && !sevdesk.disabled && (
                     <ActionForm
                       action={syncNow}
                       submit={
@@ -367,71 +369,86 @@ export default async function Page({
                       <Pager total={runs.total} />
                     </ListView>
                   </SyncRunsDialog>
-                  <CreateDialog
-                    compact
-                    trigger="Migrieren"
-                    title="Inhalte aus sevDesk nach Manduo migrieren"
-                    description={
-                      sevdesk.connected
-                        ? "Übernimmt die Führung vollständig zurück nach Manduo. Alle synchronisierten Kunden, Artikel, Angebote, Rechnungen und PDFs bleiben erhalten; ab dem Stichtag erzeugt Manduo eigene Rechnungen mit neuem Nummernkreis."
-                        : "Importiert bestehende Kunden, Kontakte, Artikel, Angebote, Rechnungen und PDFs einmalig aus sevDesk nach Manduo – ohne sevDesk dauerhaft zu verbinden und ohne bestehende Manduo-Daten zu löschen. Der API-Token wird nicht gespeichert."
-                    }
-                    action={migrateSevdeskToManduo}
-                    submit="Migration starten"
-                  >
-                    {sevdesk.connected && cutover && !cutover.ready && (
-                      <Alert variant="destructive">
-                        <AlertTitle>
-                          {blockerCount} offene Blocker vor der Migration
-                        </AlertTitle>
-                        <AlertDescription>
-                          Bitte zuerst alle offenen Entwürfe, ausstehenden
-                          sevDesk-Aufträge, Angebotsentscheidungen und
-                          Online-Zahlungsrückmeldungen abschließen.
-                        </AlertDescription>
-                      </Alert>
-                    )}
-                    {!sevdesk.connected && (
-                      <TextField
-                        name="token"
-                        label="Einmaliger sevDesk API-Token (wird nicht gespeichert)"
-                        type="password"
-                        autoComplete="off"
-                        required
+                  {!sevdesk.disabled && (
+                    <>
+                      <CreateDialog
+                        compact
+                        trigger="Migrieren"
+                        title="Inhalte aus sevDesk nach Manduo migrieren"
+                        description={
+                          sevdesk.connected
+                            ? "Übernimmt die Führung vollständig zurück nach Manduo. Alle synchronisierten Kunden, Artikel, Angebote, Rechnungen und PDFs bleiben erhalten; ab dem Stichtag erzeugt Manduo eigene Rechnungen mit neuem Nummernkreis."
+                            : "Importiert bestehende Kunden, Kontakte, Artikel, Angebote, Rechnungen und PDFs einmalig aus sevDesk nach Manduo – ohne sevDesk dauerhaft zu verbinden und ohne bestehende Manduo-Daten zu löschen. Der API-Token wird nicht gespeichert."
+                        }
+                        action={migrateSevdeskToManduo}
+                        submit="Migration starten"
+                      >
+                        {sevdesk.connected && cutover && !cutover.ready && (
+                          <Alert variant="destructive">
+                            <AlertTitle>
+                              {blockerCount} offene Blocker vor der Migration
+                            </AlertTitle>
+                            <AlertDescription>
+                              Bitte zuerst alle offenen Entwürfe, ausstehenden
+                              sevDesk-Aufträge, Angebotsentscheidungen und
+                              Online-Zahlungsrückmeldungen abschließen.
+                            </AlertDescription>
+                          </Alert>
+                        )}
+                        {!sevdesk.connected && (
+                          <TextField
+                            name="token"
+                            label="Einmaliger sevDesk API-Token (wird nicht gespeichert)"
+                            type="password"
+                            autoComplete="off"
+                            required
+                          />
+                        )}
+                        <DateField
+                          name="cutoverDate"
+                          label="Stichtag"
+                          defaultValue={today}
+                          required
+                        />
+                        <TextField
+                          name="numberPrefix"
+                          label="Manduo-Nummernkreis-Präfix"
+                          defaultValue={cutover?.invoicePrefix || "RE"}
+                          placeholder="z. B. MRE"
+                          maxLength={8}
+                          hint="Verhindert Nummernüberschneidungen mit importierten sevDesk-Rechnungen."
+                          required
+                        />
+                      </CreateDialog>
+                      <ConnectDialog
+                        impact={sevdesk.connected ? undefined : impact}
                       />
-                    )}
-                    <DateField
-                      name="cutoverDate"
-                      label="Stichtag"
-                      defaultValue={today}
-                      required
-                    />
-                    <TextField
-                      name="numberPrefix"
-                      label="Manduo-Nummernkreis-Präfix"
-                      defaultValue={cutover?.invoicePrefix || "RE"}
-                      placeholder="z. B. MRE"
-                      maxLength={8}
-                      hint="Verhindert Nummernüberschneidungen mit importierten sevDesk-Rechnungen."
-                      required
-                    />
-                  </CreateDialog>
-                  <ConnectDialog
-                    impact={sevdesk.connected ? undefined : impact}
-                  />
-                  {sevdesk.connected && (
-                    <ActionForm
-                      action={disconnect}
-                      submit="Trennen"
-                      variant="destructive"
-                      size="sm"
-                      confirm="Der Token wird gelöscht und der Sync endet. Übernommene Daten bleiben erhalten und werden wieder in Manduo geführt. Beim erneuten Einrichten werden sie gelöscht."
-                    />
+                      {sevdesk.connected && (
+                        <ActionForm
+                          action={disconnect}
+                          submit="Trennen"
+                          variant="destructive"
+                          size="sm"
+                          confirm="Der Token wird gelöscht und der Sync endet. Übernommene Daten bleiben erhalten und werden wieder in Manduo geführt. Beim erneuten Einrichten werden sie gelöscht."
+                        />
+                      )}
+                    </>
                   )}
                 </div>
               </div>
               <AccordionContent>
                 <div className="flex flex-col gap-4 px-2">
+                  {sevdesk.disabled && (
+                    <Alert>
+                      <AlertTitle>sevDesk ist derzeit deaktiviert</AlertTitle>
+                      <AlertDescription>
+                        Abgleich und Übertragung ruhen; Rechnungen, Kunden und
+                        Zahlungen werden in Manduo gepflegt. Eine gespeicherte
+                        Verbindung bleibt erhalten und lässt sich später wieder
+                        einschalten.
+                      </AlertDescription>
+                    </Alert>
+                  )}
                   {sevdesk.error && (
                     <Alert variant="destructive">
                       <AlertTitle>Letzter Sync fehlgeschlagen</AlertTitle>

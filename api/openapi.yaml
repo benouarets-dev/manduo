@@ -360,6 +360,34 @@ paths:
       responses:
         "201": { description: Abgang und Zugang, content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/BankTransaction" } } } } } } }
         default: { $ref: "#/components/responses/Problem" }
+  /v1/bank-transactions/import:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }]
+    post:
+      operationId: importBankStatement
+      summary: Kontoauszug als CAMT (camt.052/053/054) oder CSV importieren
+      description: Rohinhalt als Upload (Header X-Manduo-Filename), Angaben als JSON im Parameter data ({paymentAccountId, autoMatch}). Die IBAN aus der Datei bestimmt das Konto; fehlende Konten werden angelegt. paymentAccountId gilt nur für Umsätze ohne IBAN. Bereits importierte Umsätze werden übersprungen.
+      parameters: [{ name: data, in: query, schema: { type: string } }]
+      requestBody: { required: true, content: { application/octet-stream: { schema: { type: string, format: binary } } } }
+      responses:
+        "200": { description: Ergebnis, content: { application/json: { schema: { $ref: "#/components/schemas/BankImportResult" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/bank-transactions/auto-match:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }]
+    post:
+      operationId: autoMatchBankTransactions
+      summary: Offene Umsätze eindeutig passenden Rechnungen und Belegen zuordnen
+      responses:
+        "200": { description: Anzahl zugeordneter Umsätze, content: { application/json: { schema: { type: object, required: [matched], properties: { matched: { type: integer } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/bank-transactions/{id}/kind:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }, { $ref: "#/components/parameters/ID" }]
+    put:
+      operationId: setBankTransactionKind
+      summary: Buchung als Privateinlage, Privatentnahme oder normale Zahlung markieren
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [kind], properties: { kind: { type: string, enum: [regular, private_deposit, private_withdrawal] } } } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/BankTransaction" } } } }
+        default: { $ref: "#/components/responses/Problem" }
   /v1/bank-transactions/{id}/match:
     parameters: [{ $ref: "#/components/parameters/Tenant" }, { $ref: "#/components/parameters/ID" }]
     post:
@@ -569,6 +597,21 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [description, status, memberTenantId], properties: { description: { type: string }, status: { type: string, enum: [active, suspended] }, memberTenantId: { type: [string, "null"] } } } } } }
       responses:
         "204": { description: Domain aktualisiert }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/stalwart/mailboxes/{id}/rules:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }, { $ref: "#/components/parameters/ID" }]
+    get:
+      operationId: getMailboxRules
+      summary: Abwesenheitsnotiz und Weiterleitung eines Postfachs
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/MailRules" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    put:
+      operationId: saveMailboxRules
+      summary: Regeln als Sieve-Skript nach Stalwart schreiben (ohne aktive Regel wird es entfernt)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/MailRules" } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/MailRules" } } } }
         default: { $ref: "#/components/responses/Problem" }
   /v1/stalwart/mailboxes/{id}/package:
     parameters: [{ $ref: "#/components/parameters/Tenant" }, { $ref: "#/components/parameters/ID" }]
@@ -2478,6 +2521,49 @@ paths:
       responses:
         "200": { description: OK, content: { application/json: { schema: { type: object } } } }
         default: { $ref: "#/components/responses/Problem" }
+  /v1/documents/{id}/terms:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }, { $ref: "#/components/parameters/ID" }]
+    get:
+      operationId: getContractTerms
+      summary: Laufzeit und Kündigungsfrist eines Vertrags (null, wenn keine hinterlegt ist)
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/ContractTerms" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    put:
+      operationId: saveContractTerms
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ContractTermsInput" } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/ContractTerms" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    delete:
+      operationId: deleteContractTerms
+      responses:
+        "200": { description: Entfernt }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/documents/{id}/terms/cancel:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }, { $ref: "#/components/parameters/ID" }]
+    post:
+      operationId: cancelContract
+      summary: Vertrag als gekündigt markieren; er endet mit der laufenden Periode
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/ContractTerms" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/documents/{id}/terms/reinstate:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }, { $ref: "#/components/parameters/ID" }]
+    post:
+      operationId: reinstateContract
+      summary: Kündigung zurücknehmen
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/ContractTerms" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/contract-terms:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }]
+    get:
+      operationId: listContractTerms
+      summary: Laufende Verträge mit Laufzeit, nach Laufzeitende sortiert
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/ContractTerms" } } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
   /v1/documents/{id}/access:
     parameters: [{ $ref: "#/components/parameters/Tenant" }, { $ref: "#/components/parameters/ID" }]
     get:
@@ -2955,6 +3041,40 @@ paths:
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/NotificationList" } } } }
         default: { $ref: "#/components/responses/Problem" }
+    delete:
+      operationId: deleteAllNotifications
+      responses:
+        "204": { description: Alle gelöscht }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/notifications/preferences:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }]
+    get:
+      operationId: listNotificationPreferences
+      summary: Benachrichtigungen je Kategorie (Glocke, E-Mail) des angemeldeten Mitarbeiters
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/NotificationPreferenceList" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    put:
+      operationId: saveNotificationPreferences
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/NotificationPreferenceList" } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/NotificationPreferenceList" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/notifications/events:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }]
+    get:
+      operationId: notificationEvents
+      summary: Server-Sent Events; "changed", sobald eine neue Benachrichtigung vorliegt
+      responses:
+        "200": { description: Ereignisstrom, content: { text/event-stream: { schema: { type: string } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/notifications/{id}:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }, { $ref: "#/components/parameters/ID" }]
+    delete:
+      operationId: deleteNotification
+      responses:
+        "204": { description: Gelöscht }
+        default: { $ref: "#/components/responses/Problem" }
   /v1/notifications/{id}/read:
     parameters: [{ $ref: "#/components/parameters/Tenant" }, { $ref: "#/components/parameters/ID" }]
     post:
@@ -2975,6 +3095,18 @@ paths:
       operationId: portalListNotifications
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/NotificationList" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    delete:
+      operationId: portalDeleteAllNotifications
+      responses:
+        "204": { description: Alle gelöscht }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/portal/notifications/{id}:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }, { $ref: "#/components/parameters/Customer" }, { $ref: "#/components/parameters/ID" }]
+    delete:
+      operationId: portalDeleteNotification
+      responses:
+        "204": { description: Gelöscht }
         default: { $ref: "#/components/responses/Problem" }
   /v1/portal/notifications/{id}/read:
     parameters: [{ $ref: "#/components/parameters/Tenant" }, { $ref: "#/components/parameters/Customer" }, { $ref: "#/components/parameters/ID" }]
@@ -3693,6 +3825,15 @@ paths:
       responses:
         "200": { description: Bereinigt gespeichert, content: { application/json: { schema: { $ref: "#/components/schemas/MailSignature" } } } }
         default: { $ref: "#/components/responses/Problem" }
+  /v1/integrations/outlook/mail/legal-footer:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }]
+    put:
+      operationId: setOutlookMailLegalFooter
+      description: Rechtliche Fußzeile (Inhaber, Impressum, Datenschutz, Vertraulichkeit) unter jeder E-Mail an Kunden; Benachrichtigungen an Mitarbeiter bekommen sie nicht. Leer oder unverändert gilt wieder die Standard-Fußzeile.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/MailSignature" } } } }
+      responses:
+        "200": { description: Bereinigt gespeichert, content: { application/json: { schema: { $ref: "#/components/schemas/MailSignature" } } } }
+        default: { $ref: "#/components/responses/Problem" }
   /v1/integrations/outlook/mail/senders/{purpose}/name:
     parameters:
       - { $ref: "#/components/parameters/Tenant" }
@@ -3812,6 +3953,21 @@ paths:
       operationId: createDocuSealSubmission
       responses:
         "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/DocuSealSubmission" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/print/reports:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }]
+    get:
+      operationId: getPrintReport
+      summary: Monatsauswertung des Briefversands je Kunde (format=csv liefert eine Datei)
+      parameters:
+        - { name: month, in: query, schema: { type: string, pattern: "^[0-9]{4}-[0-9]{2}$" } }
+        - { name: format, in: query, schema: { type: string, enum: [csv] } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json: { schema: { $ref: "#/components/schemas/PrintMonthReport" } }
+            text/csv: { schema: { type: string } }
         default: { $ref: "#/components/responses/Problem" }
   /v1/print/settings:
     parameters: [{ $ref: "#/components/parameters/Tenant" }]
@@ -4118,6 +4274,33 @@ paths:
       parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
       responses:
         "204": { description: Gesperrt }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/print/gateways/{id}/dashboard-keys:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }, { $ref: "#/components/parameters/ID" }]
+    get:
+      operationId: listPrintGatewayDashboardKeys
+      summary: Dashboard-Zugänge (TOTP) eines Gateways, ohne Geheimnis
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/PrintGatewayDashboardKey" } } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: createPrintGatewayDashboardKey
+      summary: Dashboard-Zugang erzeugen; Geheimnis und otpauth-Adresse nur in dieser Antwort
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { label: { type: string, maxLength: 80, description: "Ohne Angabe der Name des Admins" } } } } } }
+      responses:
+        "201": { description: Erstellt, content: { application/json: { schema: { $ref: "#/components/schemas/PrintGatewayDashboardKeyCreated" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/print/gateways/{id}/dashboard-keys/{keyId}:
+    parameters:
+      - { $ref: "#/components/parameters/Tenant" }
+      - { $ref: "#/components/parameters/ID" }
+      - { name: keyId, in: path, required: true, schema: { type: string, format: uuid } }
+    delete:
+      operationId: deletePrintGatewayDashboardKey
+      summary: Dashboard-Zugang entziehen; das Gateway beendet offene Sitzungen damit sofort
+      responses:
+        "204": { description: Entzogen }
         default: { $ref: "#/components/responses/Problem" }
   /v1/print/printers/default:
     parameters: [{ $ref: "#/components/parameters/Tenant" }]
@@ -4440,6 +4623,22 @@ paths:
       responses:
         "200": { description: Mandanten-Komplettexport (ZIP), content: { application/zip: { schema: { type: string, format: binary } } } }
         default: { $ref: "#/components/responses/Problem" }
+  /v1/tenant/transfer:
+    get:
+      operationId: exportTenantTransfer
+      description: Umzugsarchiv des Mandanten samt Testbereich (nur Inhaber). Braucht MANDUO_OWNER_DATABASE_URL.
+      parameters: [{ $ref: "#/components/parameters/Tenant" }]
+      responses:
+        "200": { description: Umzugsarchiv (tar.gz), content: { application/gzip: { schema: { type: string, format: binary } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: importTenantTransfer
+      description: Ersetzt den noch leeren Mandanten durch ein Umzugsarchiv. Slug, Organisation und Mitglieder bleiben, der Aufrufer wird Inhaber.
+      parameters: [{ $ref: "#/components/parameters/Tenant" }]
+      requestBody: { required: true, content: { application/gzip: { schema: { type: string, format: binary } } } }
+      responses:
+        "200": { description: Eingespielt, content: { application/json: { schema: { $ref: "#/components/schemas/TenantTransferResult" } } } }
+        default: { $ref: "#/components/responses/Problem" }
   /v1/support-access:
     parameters: [{ $ref: "#/components/parameters/Tenant" }]
     get:
@@ -4580,6 +4779,43 @@ paths:
       operationId: deleteSSOGroupMapping
       responses:
         "200": { description: Gelöscht }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/saved-views:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }]
+    get:
+      operationId: listSavedViews
+      summary: Gespeicherte Ansichten des angemeldeten Mitarbeiters
+      parameters: [{ name: list, in: query, schema: { type: string } }]
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/SavedView" } } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: createSavedView
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [list, name, query], properties: { list: { type: string }, name: { type: string }, query: { type: string } } } } } }
+      responses:
+        "201": { description: Angelegt, content: { application/json: { schema: { $ref: "#/components/schemas/SavedView" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/saved-views/{id}:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }, { $ref: "#/components/parameters/ID" }]
+    delete:
+      operationId: deleteSavedView
+      responses:
+        "204": { description: Gelöscht }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/audit/events:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }]
+    get:
+      operationId: listAuditEvents
+      summary: Protokoll seitenweise, neueste zuerst
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: action, in: query, schema: { type: string }, description: Präfix der Aktion, z. B. invoice. }
+        - { name: userId, in: query, schema: { type: string, format: uuid } }
+        - { name: before, in: query, schema: { type: integer } }
+        - { name: limit, in: query, schema: { type: integer, maximum: 200 } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/AuditPage" } } } }
         default: { $ref: "#/components/responses/Problem" }
   /v1/audit/export:
     get:
@@ -5125,6 +5361,27 @@ paths:
       responses:
         "200": { description: Veröffentlichter Beitrag, content: { application/json: { schema: { $ref: "#/components/schemas/PublicCMSEntry" } } } }
         "304": { description: Nicht verändert }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/analytics/monitors:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }]
+    get:
+      operationId: listWebsiteMonitors
+      summary: Erreichbarkeit, SSL und Wochenbericht aller Websites
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/WebsiteMonitor" } } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/analytics/sites/{id}/monitor:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }, { $ref: "#/components/parameters/ID" }]
+    get:
+      operationId: getWebsiteMonitor
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/WebsiteMonitor" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    put:
+      operationId: saveWebsiteMonitor
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/WebsiteMonitorInput" } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/WebsiteMonitor" } } } }
         default: { $ref: "#/components/responses/Problem" }
   /v1/analytics/sites:
     parameters: [{ $ref: "#/components/parameters/Tenant" }]
@@ -6351,8 +6608,9 @@ components:
         stats: { $ref: "#/components/schemas/SyncStats" }
     Integration:
       type: object
-      required: [connected, running, error, nextRunAt, lastSuccessAt, wipePending, pending, failed, pushError]
+      required: [connected, running, error, nextRunAt, lastSuccessAt, wipePending, pending, failed, pushError, disabled]
       properties:
+        disabled: { type: boolean, description: Integration auf dieser Installation abgeschaltet (MANDUO_SEVDESK_ENABLED) }
         connected: { type: boolean }
         running: { type: boolean }
         error: { type: [string, "null"] }
@@ -6855,11 +7113,12 @@ components:
         paperArticleId: { type: [string, "null"], format: uuid }
         invoiceArticles: { $ref: "#/components/schemas/PrintInvoiceArticles" }
         envelopes: { type: array, items: { $ref: "#/components/schemas/PrintEnvelope" } }
+        lowCreditCents: { type: integer, description: Warnschwelle für das Druckguthaben der Kunden in Cent; 0 aus }
     PrintSettings:
       allOf:
         - $ref: "#/components/schemas/PrintSettingsInput"
         - type: object
-          required: [invoiceArticles, defaultEnvelopes, postageRates, defaultPostage]
+          required: [invoiceArticles, defaultEnvelopes, postageRates, defaultPostage, lowCreditCents]
           properties:
             defaultEnvelopes: { type: boolean }
             postageRates: { type: array, items: { $ref: "#/components/schemas/PostageRate" } }
@@ -6987,7 +7246,7 @@ components:
         createdAt: { type: string, format: date-time }
     PrintJob:
       type: object
-      required: [id, customerId, customer, title, filename, sizeBytes, hasFile, recipient, pages, sheets, duplex, color, service, envelope, postalFormat, size, weightG, totalCents, bookingName, bookingText, status, statusNote, canCancel, canDecide, requestedBy, createdAt, printedAt, postedAt, cancelledAt, events]
+      required: [id, customerId, customer, title, filename, sizeBytes, hasFile, recipient, pages, sheets, duplex, color, service, envelope, postalFormat, size, weightG, totalCents, bookingName, bookingText, status, statusNote, canCancel, canDecide, requestedBy, createdAt, printedAt, postedAt, cancelledAt, events, held, attempts]
       properties:
         id: { type: string, format: uuid }
         customerId: { type: string, format: uuid }
@@ -7019,9 +7278,59 @@ components:
         postedAt: { type: [string, "null"], format: date-time }
         cancelledAt: { type: [string, "null"], format: date-time }
         events: { type: array, items: { $ref: "#/components/schemas/PrintJobEvent" } }
+        held: { type: boolean, description: "Nach drei Druckfehlern angehalten; mit Status queued wieder freigeben (Verwaltung)" }
+        attempts: { type: array, items: { $ref: "#/components/schemas/PrintJobAttempt" }, description: "Versuchsverlauf am Gateway (nur Verwaltung, im Portal leer)" }
+    PrintJobAttempt:
+      type: object
+      required: [gateway, printer, result, note, createdAt]
+      properties:
+        gateway: { type: string }
+        printer: { type: string }
+        result: { type: string, enum: [failed, rejected, rebooked] }
+        note: { type: string }
+        createdAt: { type: string, format: date-time }
+    PrintGatewayDashboardKey:
+      type: object
+      required: [id, label, createdBy, createdAt, digits, periodSeconds, algorithm]
+      properties:
+        id: { type: string, format: uuid }
+        label: { type: string }
+        createdBy: { type: string }
+        createdAt: { type: string, format: date-time }
+        digits: { type: integer }
+        periodSeconds: { type: integer }
+        algorithm: { type: string, enum: [SHA1, SHA256, SHA512] }
+    PrintGatewayDashboardKeyCreated:
+      type: object
+      required: [id, label, secret, otpauthUrl]
+      properties:
+        id: { type: string, format: uuid }
+        label: { type: string }
+        secret: { type: string, description: "Base32 ohne Padding; wird nur jetzt ausgegeben" }
+        otpauthUrl: { type: string, description: "Für den QR-Code der Authenticator-App; wird nur jetzt ausgegeben" }
+    PrintCustomerMonth:
+      type: object
+      required: [customerId, customer, jobs, pages, sheets, postageCents, totalCents, chargedCents, balanceCents]
+      properties:
+        customerId: { type: string, format: uuid }
+        customer: { type: string }
+        jobs: { type: integer }
+        pages: { type: integer }
+        sheets: { type: integer }
+        postageCents: { type: integer }
+        totalCents: { type: integer }
+        chargedCents: { type: integer }
+        balanceCents: { type: integer }
+    PrintMonthReport:
+      type: object
+      required: [month, items, totals]
+      properties:
+        month: { type: string }
+        items: { type: array, items: { $ref: "#/components/schemas/PrintCustomerMonth" } }
+        totals: { $ref: "#/components/schemas/PrintCustomerMonth" }
     PrintPrinter:
       type: object
-      required: [gatewayId, printerId, name, uri, color, duplex, state, stateMessage, supplies, isDefault, updatedAt]
+      required: [gatewayId, printerId, name, uri, color, duplex, state, stateMessage, supplies, isDefault, updatedAt, printed30d, failed30d]
       properties:
         gatewayId: { type: string, format: uuid }
         printerId: { type: string }
@@ -7034,9 +7343,11 @@ components:
         supplies: { type: object, additionalProperties: { type: integer } }
         isDefault: { type: boolean }
         updatedAt: { type: string, format: date-time }
+        printed30d: { type: integer, description: Gedruckte Aufträge der letzten 30 Tage }
+        failed30d: { type: integer, description: Fehlversuche der letzten 30 Tage }
     PrintGateway:
       type: object
-      required: [id, name, status, version, hostname, lastSeenAt, online, pairingExpiresAt, createdAt, printers]
+      required: [id, name, status, version, hostname, lastSeenAt, online, pairingExpiresAt, createdAt, maxParallelJobs, activeJobs, dashboardTotp, printers]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
@@ -7047,6 +7358,9 @@ components:
         online: { type: boolean }
         pairingExpiresAt: { type: [string, "null"], format: date-time }
         createdAt: { type: string, format: date-time }
+        maxParallelJobs: { type: integer, description: "Aufträge gleichzeitig, höchstens einer je Drucker (1 bei älteren Gateways)" }
+        activeJobs: { type: integer, description: Aufträge, die gerade an diesem Gateway gedruckt werden }
+        dashboardTotp: { type: boolean, description: "Gateway nimmt Dashboard-Zugänge (TOTP) an; sonst ist die Version zu alt" }
         printers: { type: array, items: { $ref: "#/components/schemas/PrintPrinter" } }
     PrintGatewayPairing:
       type: object
@@ -7659,7 +7973,7 @@ components:
         graphId: { type: string, maxLength: 100 }
     OutlookMailOverview:
       type: object
-      required: [sharedAvailable, personalAvailable, personalAccounts, purposes, senders, canManage]
+      required: [sharedAvailable, personalAvailable, personalAccounts, purposes, senders, legalFooterHtml, legalFooterCustom, canManage]
       properties:
         sharedAvailable: { type: boolean, description: Entra-App für Shared Mailboxes ist auf dem Server hinterlegt }
         personalAvailable: { type: boolean }
@@ -7668,6 +7982,8 @@ components:
         personalAccounts: { type: array, items: { $ref: "#/components/schemas/OutlookMailAccount" }, description: Nur für Admins }
         purposes: { type: array, items: { $ref: "#/components/schemas/OutlookMailPurpose" } }
         senders: { type: array, items: { $ref: "#/components/schemas/OutlookMailSender" } }
+        legalFooterHtml: { type: string, description: Eigene Fußzeile oder die Standard-Fußzeile aus den Firmendaten }
+        legalFooterCustom: { type: boolean, description: Eine eigene Fußzeile ist gespeichert; leer speichern stellt den Standard wieder her }
         canManage: { type: boolean }
     OutlookMailbox:
       type: object
@@ -8587,6 +8903,13 @@ components:
         replayMaskInputs: { type: boolean }
         bannerEnabled: { type: boolean }
         bannerConfig: { $ref: "#/components/schemas/AnalyticsBannerConfig" }
+    TenantTransferResult:
+      type: object
+      required: [tenant, tables, rows]
+      properties:
+        tenant: { type: string }
+        tables: { type: integer }
+        rows: { type: integer, format: int64 }
     PublicAnalyticsSiteConfig:
       type: object
       required: [siteName, domain, cookielessDefault, respectDnt, replayEnabled, replaySampleRate, replayMaskInputs, bannerEnabled, bannerConfig, bannerVersion, etag]
@@ -8917,6 +9240,7 @@ components:
         transferId: { type: [string, "null"], format: uuid }
         transferAccountName: { type: string, description: Gegenkonto einer Umbuchung }
         createdAt: { type: string, format: date-time }
+        bookedAt: { type: [string, "null"], format: date-time, description: Buchungszeitpunkt mit Uhrzeit, wenn der Kontoauszug ihn nennt }
     TransferInput:
       type: object
       required: [fromAccountId, toAccountId, amountCents]
@@ -8936,6 +9260,136 @@ components:
         purpose: { type: string }
         amountCents: { type: integer }
         kind: { type: string, enum: [regular, private_withdrawal, private_deposit], description: Privatentnahme negativ, Privateinlage positiv }
+    ContractTermsInput:
+      type: object
+      required: [startDate, renewalMonths, noticePeriod, noticeUnit, reminderDays, note]
+      properties:
+        startDate: { type: string, format: date }
+        endDate: { type: [string, "null"], format: date }
+        renewalMonths: { type: integer, description: Verlängerung ohne Kündigung in Monaten; 0 endet }
+        noticePeriod: { type: integer }
+        noticeUnit: { type: string, enum: [days, weeks, months] }
+        reminderDays: { type: integer }
+        note: { type: string }
+    ContractTerms:
+      allOf:
+        - { $ref: "#/components/schemas/ContractTermsInput" }
+        - type: object
+          required: [documentId, status, cancelledAt, noticeDeadline, document, customer]
+          properties:
+            documentId: { type: string, format: uuid }
+            status: { type: string, enum: [active, cancelled, ended] }
+            cancelledAt: { type: [string, "null"], format: date-time }
+            noticeDeadline: { type: [string, "null"], format: date, description: Letzter Tag für die Kündigung zum Laufzeitende }
+            document: { type: string }
+            customer: { type: string }
+    WebsiteMonitorInput:
+      type: object
+      required: [enabled, weeklyReport, reportRecipients]
+      properties:
+        enabled: { type: boolean, description: Erreichbarkeit und SSL alle fünf Minuten prüfen }
+        weeklyReport: { type: boolean, description: Montags Analytics-Wochenbericht an die Empfänger }
+        reportRecipients: { type: array, items: { type: string, format: email }, maxItems: 10 }
+    WebsiteMonitor:
+      allOf:
+        - { $ref: "#/components/schemas/WebsiteMonitorInput" }
+        - type: object
+          required: [siteId, status, httpStatus, responseMs, error, sslExpiresAt, checkedAt, changedAt]
+          properties:
+            siteId: { type: string, format: uuid }
+            status: { type: string, enum: [unknown, up, down] }
+            httpStatus: { type: [integer, "null"] }
+            responseMs: { type: [integer, "null"] }
+            error: { type: string }
+            sslExpiresAt: { type: [string, "null"], format: date-time }
+            checkedAt: { type: [string, "null"], format: date-time }
+            changedAt: { type: [string, "null"], format: date-time }
+    MailRules:
+      type: object
+      required: [vacation, forward]
+      properties:
+        vacation:
+          type: object
+          required: [enabled, subject, text, fromDate, toDate]
+          properties:
+            enabled: { type: boolean }
+            subject: { type: string }
+            text: { type: string }
+            fromDate: { type: string, description: YYYY-MM-DD oder leer }
+            toDate: { type: string, description: YYYY-MM-DD oder leer }
+        forward:
+          type: object
+          required: [enabled, to, keepCopy]
+          properties:
+            enabled: { type: boolean }
+            to: { type: array, items: { type: string, format: email }, maxItems: 5 }
+            keepCopy: { type: boolean }
+    SavedView:
+      type: object
+      required: [id, list, name, query, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        list: { type: string }
+        name: { type: string }
+        query: { type: string, description: Query-String ohne führendes Fragezeichen }
+        createdAt: { type: string, format: date-time }
+    AuditPage:
+      type: object
+      required: [items, nextBefore, actors]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [seq, id, createdAt, actorId, actor, action, objectType, objectId]
+            properties:
+              seq: { type: integer }
+              id: { type: string, format: uuid }
+              createdAt: { type: string, format: date-time }
+              actorId: { type: [string, "null"], format: uuid }
+              actor: { type: string }
+              action: { type: string }
+              objectType: { type: string }
+              objectId: { type: string, format: uuid }
+        nextBefore: { type: integer }
+        actors:
+          type: array
+          items: { type: object, required: [id, name], properties: { id: { type: string, format: uuid }, name: { type: string } } }
+    NotificationPreference:
+      type: object
+      required: [category, inApp, email]
+      properties:
+        category: { type: string, enum: [billing, sales, contracts, tickets, mail, print, websites, requests, system] }
+        inApp: { type: boolean }
+        email: { type: boolean }
+    NotificationPreferenceList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/NotificationPreference" } }
+    BankImportResult:
+      type: object
+      required: [format, imported, duplicates, skipped, invalid, foreign, zero, transfers, matched, accounts]
+      properties:
+        format: { type: string, enum: [camt, csv] }
+        imported: { type: integer }
+        duplicates: { type: integer }
+        skipped: { type: integer, description: Vorgemerkte, noch nicht gebuchte Umsätze }
+        invalid: { type: integer, description: Zeilen ohne lesbares Datum oder lesbaren Betrag }
+        foreign: { type: integer, description: Umsätze in anderer Währung als Euro }
+        zero: { type: integer, description: Umsätze über 0 € }
+        transfers: { type: integer, description: Als Umbuchung zwischen eigenen Unterkonten erkannte Umsätze (etwa Finom-Wallets) }
+        matched: { type: integer }
+        accounts: { type: array, items: { $ref: "#/components/schemas/BankImportAccount" } }
+    BankImportAccount:
+      type: object
+      required: [id, name, iban, created, imported]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        iban: { type: string }
+        created: { type: boolean, description: Beim Import über die IBAN neu angelegt }
+        imported: { type: integer }
     BankTransactionMatchInput:
       type: object
       properties:

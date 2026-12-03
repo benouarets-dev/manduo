@@ -199,22 +199,39 @@ export async function removeOutlookMailAccount(id: string): Promise<FormState> {
 }
 
 /** Speichert die HTML-Signatur eines Bereichs-Postfachs oder des eigenen Postfachs. */
+/** Wofür der Signatur-Editor speichert: Bereichs-Postfach, eigenes Postfach oder rechtliche Fußzeile. */
+export type MailSignatureTarget =
+  | { purpose: OutlookMailPurposeKey }
+  | { account: string }
+  | { legalFooter: true }
+
 export async function saveMailSignature(
-  target: { purpose: OutlookMailPurposeKey } | { account: string },
+  target: MailSignatureTarget,
   html: string
 ): Promise<FormState> {
   const path =
-    "purpose" in target
-      ? `/v1/integrations/outlook/mail/senders/${allowed(target.purpose, MAIL_PURPOSES)}/signature`
-      : `/v1/integrations/outlook/mail/accounts/${encodeURIComponent(target.account)}/signature`
+    "legalFooter" in target
+      ? "/v1/integrations/outlook/mail/legal-footer"
+      : "purpose" in target
+        ? `/v1/integrations/outlook/mail/senders/${allowed(target.purpose, MAIL_PURPOSES)}/signature`
+        : `/v1/integrations/outlook/mail/accounts/${encodeURIComponent(target.account)}/signature`
   return submit({}, () => api(path, { method: "PUT", body: { html } }))
 }
 
-/** Testmail mit Signatur; ohne Adresse an den angemeldeten Mitarbeiter. */
+/** Verwirft die eigene rechtliche Fußzeile; danach gilt wieder die Standard-Fußzeile. */
+export async function resetMailLegalFooter(): Promise<FormState> {
+  return saveMailSignature({ legalFooter: true }, "")
+}
+
+/**
+ * Testmail mit Signatur; ohne Adresse an den angemeldeten Mitarbeiter. Die rechtliche Fußzeile
+ * prüft eine Testmail aus dem allgemeinen Postfach.
+ */
 export async function sendMailTest(
-  target: { purpose: OutlookMailPurposeKey } | { account: string },
+  target: MailSignatureTarget,
   to: string
 ): Promise<FormState> {
+  if ("legalFooter" in target) target = { purpose: "default" }
   const path =
     "purpose" in target
       ? `/v1/integrations/outlook/mail/senders/${allowed(target.purpose, MAIL_PURPOSES)}/test`

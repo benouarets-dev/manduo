@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -55,13 +56,17 @@ func (h *printHub) notify(tenant uuid.UUID) {
 }
 
 // Nachrichten im Protobuf-JSON-Format (proto/manduo/printgateway/v1/gateway.proto).
+type gatewayHello struct {
+	Version         string                    `json:"version"`
+	Hostname        string                    `json:"hostname"`
+	Printers        []printing.GatewayPrinter `json:"printers"`
+	ActiveJobIDs    []string                  `json:"activeJobIds"`
+	MaxParallelJobs int32                     `json:"maxParallelJobs"`
+	Capabilities    []string                  `json:"capabilities"`
+}
+
 type gatewayMessage struct {
-	Hello *struct {
-		Version      string                    `json:"version"`
-		Hostname     string                    `json:"hostname"`
-		Printers     []printing.GatewayPrinter `json:"printers"`
-		ActiveJobIDs []string                  `json:"activeJobIds"`
-	} `json:"hello,omitempty"`
+	Hello     *gatewayHello `json:"hello,omitempty"`
 	Heartbeat *struct {
 		Printers []printing.GatewayPrinter `json:"printers"`
 	} `json:"heartbeat,omitempty"`
@@ -87,6 +92,12 @@ type serverMessage struct {
 		Code    string `json:"code"`
 		Message string `json:"message"`
 	} `json:"error,omitempty"`
+	DashboardAccess *dashboardAccess `json:"dashboardAccess,omitempty"`
+}
+
+// dashboardAccess ersetzt beim Gateway die Liste der Dashboard-Zugänge (leer = alle entzogen).
+type dashboardAccess struct {
+	Keys []printing.TotpKey `json:"keys"`
 }
 
 func errorMessage(code, message string) serverMessage {
@@ -189,6 +200,44 @@ func (s *server) printGatewayRoutes(mux *http.ServeMux) {
 		return result{status: http.StatusNoContent, afterCommit: func() { s.printHub.notify(tenant) }},
 			printing.RevokeGateway(c.ctx, c.tx, c.actor, id)
 	}))
+	// Dashboard-Zugang (TOTP): Das Geheimnis gibt es nur in der Antwort auf das Erzeugen.
+	mux.HandleFunc("GET /v1/print/gateways/{id}/dashboard-keys", s.staff(identity.Role.CanManage, func(c call) (result, error) {
+		id, err := pathID(c, "id")
+		if err != nil {
+			return result{}, err
+		}
+		items, err := printing.ListDashboardKeys(c.ctx, c.tx, c.actor, id)
+		return result{status: http.StatusOK, body: map[string]any{"items": items}}, err
+	}))
+	mux.HandleFunc("POST /v1/print/gateways/{id}/dashboard-keys", s.staff(identity.Role.CanManage, func(c call) (result, error) {
+		id, err := pathID(c, "id")
+		if err != nil {
+			return result{}, err
+		}
+		var in struct {
+			Label string `json:"label"`
+		}
+		if err := decode(c, &in); err != nil {
+			return result{}, err
+		}
+		out, err := printing.CreateDashboardKey(c.ctx, c.tx, c.actor, s.box, id, in.Label)
+		tenant := c.actor.TenantID
+		return result{status: http.StatusCreated, body: out, header: map[string]string{"Cache-Control": "no-store"},
+			afterCommit: func() { s.printHub.notify(tenant) }}, err
+	}))
+	mux.HandleFunc("DELETE /v1/print/gateways/{id}/dashboard-keys/{keyId}", s.staff(identity.Role.CanManage, func(c call) (result, error) {
+		id, err := pathID(c, "id")
+		if err != nil {
+			return result{}, err
+		}
+		key, err := pathID(c, "keyId")
+		if err != nil {
+			return result{}, err
+		}
+		tenant := c.actor.TenantID
+		return result{status: http.StatusNoContent, afterCommit: func() { s.printHub.notify(tenant) }},
+			printing.DeleteDashboardKey(c.ctx, c.tx, c.actor, id, key)
+	}))
 	mux.HandleFunc("PUT /v1/print/printers/default", s.staff(identity.Role.CanManage, func(c call) (result, error) {
 		var in struct {
 			GatewayID uuid.UUID `json:"gatewayId"`
@@ -254,44 +303,80 @@ func (s *server) printGatewaySocket(w http.ResponseWriter, r *http.Request) {
 var errHeartbeatMissing = errors.New("gateway heartbeat missing")
 
 // runGatewaySession hält die Sitzung eines Gateways unabhängig vom Transport (WebSocket, gRPC):
-// Hello → Welcome, dann Aufträge zuweisen, Rückmeldungen verarbeiten und zurückgezogene
-// Aufträge abbrechen. Sie endet mit dem Lesefehler des Transports oder einem Serverfehler.
+// Hello → Welcome, dann Aufträge zuweisen (mehrere parallel, höchstens einer je Drucker),
+// Rückmeldungen verarbeiten, zurückgezogene oder umgebuchte Aufträge abbrechen und die
+// Dashboard-Zugänge aktuell halten. Sie endet mit dem Lesefehler des Transports oder einem Serverfehler.
 func (s *server) runGatewaySession(ctx context.Context, token string, tenant, gateway uuid.UUID, incoming <-chan gatewayMessage, readErr <-chan error, send func(serverMessage) error) error {
 	wake, unsubscribe := s.printHub.subscribe(tenant)
 	defer unsubscribe()
 	log := s.log.With("gateway", gateway.String(), "tenant", tenant.String())
 
-	var current uuid.UUID
+	current := map[uuid.UUID]struct{}{}
 	greeted := false
+	// Dashboard-Zugänge nur an Gateways, die sie kennen; access ist die Kennung der gesendeten Liste.
+	totp, accessSent := false, false
+	access := ""
 	lastSeen := time.Now()
+	syncAccess := func() error {
+		if !totp || s.box == nil {
+			return nil
+		}
+		last := access
+		if !accessSent {
+			last = "\x00"
+		}
+		keys, version, changed, err := printing.DashboardAccessFor(ctx, s.pool, s.box, tenant, gateway, last)
+		if err != nil || !changed {
+			return err
+		}
+		if err := send(serverMessage{DashboardAccess: &dashboardAccess{Keys: keys}}); err != nil {
+			return err
+		}
+		access, accessSent = version, true
+		return nil
+	}
 	assign := func() error {
 		if !greeted {
 			return nil
 		}
-		if current != uuid.Nil {
-			ok, err := printing.StillAssigned(ctx, s.pool, tenant, gateway, current)
+		if err := syncAccess(); err != nil {
+			return err
+		}
+		if len(current) > 0 {
+			ids := make([]uuid.UUID, 0, len(current))
+			for id := range current {
+				ids = append(ids, id)
+			}
+			still, err := printing.StillAssigned(ctx, s.pool, tenant, gateway, ids)
 			if err != nil {
 				return err
 			}
-			if ok {
-				return nil
+			for _, id := range ids {
+				if still[id] {
+					continue
+				}
+				// Die Verwaltung hat den Auftrag zurückgestellt oder beendet, oder er wurde umgebucht.
+				delete(current, id)
+				var m serverMessage
+				m.CancelJob = &struct {
+					JobID string `json:"jobId"`
+				}{id.String()}
+				if err := send(m); err != nil {
+					return err
+				}
 			}
-			// Die Verwaltung hat den Auftrag zurückgestellt oder beendet.
-			var m serverMessage
-			m.CancelJob = &struct {
-				JobID string `json:"jobId"`
-			}{current.String()}
-			current = uuid.Nil
-			if err := send(m); err != nil {
+		}
+		next, err := printing.NextAssignments(ctx, s.pool, tenant, gateway)
+		if err != nil {
+			return err
+		}
+		for i := range next {
+			current[uuid.MustParse(next[i].JobID)] = struct{}{}
+			if err := send(serverMessage{AssignJob: &next[i]}); err != nil {
 				return err
 			}
 		}
-		next, err := printing.NextAssignment(ctx, s.pool, tenant, gateway)
-		if err != nil || next == nil {
-			return err
-		}
-		current = uuid.MustParse(next.JobID)
-		return send(serverMessage{AssignJob: next})
+		return nil
 	}
 
 	// Das Token wird vor jedem Schritt erneut geprüft: Sperren oder neu Koppeln beendet auch eine
@@ -322,7 +407,10 @@ func (s *server) runGatewaySession(ctx context.Context, token string, tenant, ga
 				return errHeartbeatMissing
 			}
 			if err = stillValid(); err == nil {
-				err = assign()
+				// Aufträge ausgefallener Gateways desselben Mandanten übernehmen.
+				if _, err = printing.RebookTenant(ctx, s.pool, tenant); err == nil {
+					err = assign()
+				}
 			}
 		case m := <-incoming:
 			lastSeen = time.Now()
@@ -331,14 +419,28 @@ func (s *server) runGatewaySession(ctx context.Context, token string, tenant, ga
 			}
 			switch {
 			case m.Hello != nil:
-				err = printing.HelloGateway(ctx, s.pool, tenant, gateway, m.Hello.Printers, m.Hello.Hostname, m.Hello.Version, m.Hello.ActiveJobIDs)
+				h := m.Hello
+				var kept []uuid.UUID
+				kept, err = printing.HelloGateway(ctx, s.pool, tenant, gateway, printing.Hello{
+					Hostname: h.Hostname, Version: h.Version, Printers: h.Printers, ActiveJobIDs: h.ActiveJobIDs,
+					MaxParallelJobs: h.MaxParallelJobs, Capabilities: h.Capabilities,
+				})
 				if err == nil {
 					greeted = true
-					for _, raw := range m.Hello.ActiveJobIDs {
+					current = map[uuid.UUID]struct{}{}
+					for _, id := range kept {
+						current[id] = struct{}{}
+					}
+					// Aufträge, die das Gateway nennt, die aber nicht mehr bei ihm liegen: abbrechen.
+					for _, raw := range h.ActiveJobIDs {
 						if id, perr := uuid.Parse(raw); perr == nil {
-							current = id
+							if _, ok := current[id]; !ok {
+								current[id] = struct{}{}
+							}
 						}
 					}
+					totp = slices.Contains(h.Capabilities, printing.CapabilityDashboardTOTP)
+					accessSent = false
 					var welcome serverMessage
 					welcome.Welcome = &struct {
 						GatewayID        string `json:"gatewayId"`
@@ -362,15 +464,14 @@ func (s *server) runGatewaySession(ctx context.Context, token string, tenant, ga
 				uerr := printing.GatewayJobUpdate(ctx, s.pool, tenant, gateway, id, m.JobUpdate.State, m.JobUpdate.Message)
 				switch {
 				case errors.Is(uerr, customers.ErrNotFound):
+					delete(current, id)
 					err = send(errorMessage("job_not_assigned", "Der Auftrag ist diesem Gateway nicht (mehr) zugewiesen."))
 				case uerr != nil:
 					err = uerr
 				default:
 					switch m.JobUpdate.State {
 					case "JOB_STATE_PRINTED", "JOB_STATE_FAILED", "JOB_STATE_REJECTED":
-						if id == current {
-							current = uuid.Nil
-						}
+						delete(current, id)
 						err = assign()
 					}
 				}

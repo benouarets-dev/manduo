@@ -63,6 +63,8 @@ func TestMain(m *testing.M) {
 	// Integrationen laufen in Tests gegen httptest-Server auf 127.0.0.1; die Sperre selbst prüft
 	// TestIntegrationSSRFGuard.
 	netguard.AllowPrivate()
+	// Die sevDesk-Tests brauchen die Integration; TestSevdeskDisabled schaltet sie selbst ab.
+	_ = os.Setenv("MANDUO_SEVDESK_ENABLED", "1")
 	admin := os.Getenv("MANDUO_TEST_OWNER_URL")
 	if admin == "" {
 		os.Exit(m.Run())

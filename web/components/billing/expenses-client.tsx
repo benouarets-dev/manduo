@@ -25,10 +25,10 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLinkItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { IconTip } from "@/components/icon-tip"
 import { DataTable } from "@/components/data-table"
 import { ListToolbar } from "@/components/list-toolbar"
 import { ListView } from "@/components/list-view"
@@ -226,26 +226,7 @@ export function ExpensesClient({
               {formatCents(exp.grossCents)}
             </span>,
             <React.Fragment key="actions">
-              {exp.hasReceipt && (
-                <IconTip label={exp.receiptFilename || "Beleg öffnen"}>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label="Beleg öffnen"
-                    nativeButton={false}
-                    render={
-                      <a
-                        href={`/expenses/${encodeURIComponent(exp.id)}/receipt`}
-                        target="_blank"
-                        rel="noreferrer"
-                      />
-                    }
-                  >
-                    <PaperclipIcon />
-                  </Button>
-                </IconTip>
-              )}
-              {canBill && (
+              {(canBill || exp.hasReceipt) && (
                 <DropdownMenu>
                   <DropdownMenuTrigger
                     render={
@@ -260,21 +241,38 @@ export function ExpensesClient({
                     <EllipsisIcon aria-hidden />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-48">
-                    <DropdownMenuItem
-                      onClick={() => {
-                        setEditing(exp)
-                        setStudioOpen(true)
-                      }}
-                    >
-                      <PencilIcon aria-hidden /> Bearbeiten
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      variant="destructive"
-                      onClick={() => handleDelete(exp.id)}
-                    >
-                      <Trash2Icon aria-hidden /> Löschen
-                    </DropdownMenuItem>
+                    {exp.hasReceipt && (
+                      <DropdownMenuLinkItem
+                        render={
+                          <a
+                            href={`/expenses/${encodeURIComponent(exp.id)}/receipt`}
+                            target="_blank"
+                            rel="noreferrer"
+                          />
+                        }
+                      >
+                        <PaperclipIcon aria-hidden /> Beleg öffnen
+                      </DropdownMenuLinkItem>
+                    )}
+                    {canBill && (
+                      <>
+                        <DropdownMenuItem
+                          onClick={() => {
+                            setEditing(exp)
+                            setStudioOpen(true)
+                          }}
+                        >
+                          <PencilIcon aria-hidden /> Bearbeiten
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          variant="destructive"
+                          onClick={() => handleDelete(exp.id)}
+                        >
+                          <Trash2Icon aria-hidden /> Löschen
+                        </DropdownMenuItem>
+                      </>
+                    )}
                   </DropdownMenuContent>
                 </DropdownMenu>
               )}

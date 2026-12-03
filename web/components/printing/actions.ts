@@ -8,6 +8,8 @@ import {
   type PrintCreditPack,
   type PrintCreditPackInput,
   type PrintJob,
+  type PrintGatewayDashboardKey,
+  type PrintGatewayDashboardKeyCreated,
   type PrintGatewayPairing,
   type PrintQuote,
   type PrintQuoteInput,
@@ -188,5 +190,40 @@ export async function setDefaultPrinter(gatewayId: string, printerId: string) {
       method: "PUT",
       body: { gatewayId, printerId },
     })
+  )
+}
+
+/** Dashboard-Zugänge (TOTP) eines Gateways, ohne Geheimnis. */
+export async function listDashboardKeys(gatewayId: string) {
+  return run(
+    () =>
+      api<{ items: PrintGatewayDashboardKey[] }>(
+        `/v1/print/gateways/${encodeURIComponent(gatewayId)}/dashboard-keys`
+      ),
+    false
+  )
+}
+
+/** Zugang erzeugen; Geheimnis und otpauth-Adresse gibt es nur in dieser Antwort. */
+export async function createDashboardKey(gatewayId: string, label: string) {
+  return run(
+    () =>
+      api<PrintGatewayDashboardKeyCreated>(
+        `/v1/print/gateways/${encodeURIComponent(gatewayId)}/dashboard-keys`,
+        { method: "POST", body: { label } }
+      ),
+    false
+  )
+}
+
+/** Zugang entziehen; das Gateway beendet offene Sitzungen damit sofort. */
+export async function deleteDashboardKey(gatewayId: string, keyId: string) {
+  return run(
+    () =>
+      api(
+        `/v1/print/gateways/${encodeURIComponent(gatewayId)}/dashboard-keys/${encodeURIComponent(keyId)}`,
+        { method: "DELETE" }
+      ),
+    false
   )
 }

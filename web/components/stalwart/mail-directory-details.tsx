@@ -37,6 +37,8 @@ export function MailStorageSummary({
 }
 
 function mailboxStorageLimit(mailbox: StalwartMailbox) {
+  // Ohne Kunde gibt es kein Paket und damit auch kein Limit (System-Postfächer).
+  if (!mailbox.customerId) return { quota: 0, fromLicense: false }
   const quota = mailbox.quotaMb || mailbox.package?.licensedQuotaMb || 0
   return { quota, fromLicense: mailbox.quotaMb === 0 && quota > 0 }
 }
@@ -47,22 +49,26 @@ export function MailboxStorageSummary({
   mailbox: StalwartMailbox
 }) {
   const { quota, fromLicense } = mailboxStorageLimit(mailbox)
+  if (quota === 0) {
+    return (
+      <div className="w-28 space-y-1">
+        <span className="block text-xs whitespace-nowrap tabular-nums">
+          {formatMB(mailbox.usedMb)}
+        </span>
+        <p className="text-xs text-muted-foreground">Kein Limit</p>
+      </div>
+    )
+  }
   return (
     <div
       className="w-28 space-y-1"
       title={fromLicense ? "Speicherlimit laut Lizenz" : undefined}
     >
       <MailStorageSummary used={mailbox.usedMb} quota={quota} />
-      {quota > 0 ? (
-        <>
-          {fromLicense && (
-            <span className="sr-only">Speicherlimit laut Lizenz</span>
-          )}
-          <UsageBar used={mailbox.usedMb} total={quota} />
-        </>
-      ) : (
-        <p className="text-xs text-muted-foreground">Kein Limit gemeldet</p>
+      {fromLicense && (
+        <span className="sr-only">Speicherlimit laut Lizenz</span>
       )}
+      <UsageBar used={mailbox.usedMb} total={quota} />
     </div>
   )
 }

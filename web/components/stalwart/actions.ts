@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache"
 
 import {
   api,
+  type MailRules,
   type CustomerStalwartOverview,
   type CustomerStalwartSubscription,
   type CustomerStalwartSubscriptionInput,
@@ -467,4 +468,24 @@ export async function updateStalwartTenant(
     revalidatePath("/mail/tenants")
     revalidatePath("/mail/domains")
   })
+}
+
+export async function getMailboxRules(id: string) {
+  try {
+    return await api<MailRules>(
+      `/v1/stalwart/mailboxes/${encodeURIComponent(id)}/rules`
+    )
+  } catch {
+    return null
+  }
+}
+
+/** Abwesenheitsnotiz und Weiterleitung als Sieve-Skript nach Stalwart schreiben. */
+export async function saveMailboxRules(id: string, rules: MailRules) {
+  return submit({}, () =>
+    api(`/v1/stalwart/mailboxes/${encodeURIComponent(id)}/rules`, {
+      method: "PUT",
+      body: rules,
+    })
+  )
 }

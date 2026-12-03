@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/benouarets-dev/manduo/api/internal/blobs"
 	"github.com/benouarets-dev/manduo/api/internal/customers"
 	"github.com/benouarets-dev/manduo/api/internal/database"
 )
@@ -119,6 +120,7 @@ type File struct {
 	Name    string
 	Mime    string
 	Content []byte
+	key     *string
 }
 
 const selectDocument = `
@@ -253,10 +255,12 @@ func addVersion(ctx context.Context, tx pgx.Tx, a database.Actor, customer *uuid
 		return err
 	}
 	sum := sha256.Sum256(content)
+	mime := sniff(filename, content)
+	data, key := blobs.Offload(ctx, a.TenantID, "documents", content, mime)
 	_, err = tx.Exec(ctx, `
-INSERT INTO document_versions (tenant_id, customer_id, document_id, version, filename, mime, size, sha256, content, side, author)
-VALUES ($1, $2, $3, (SELECT coalesce(max(version), 0) + 1 FROM document_versions WHERE tenant_id = $1 AND document_id = $3), $4, $5, $6, $7, $8, $9, $10)`,
-		a.TenantID, customer, document, filename, sniff(filename, content), len(content), sum[:], content, side, name)
+INSERT INTO document_versions (tenant_id, customer_id, document_id, version, filename, mime, size, sha256, content, content_key, side, author)
+VALUES ($1, $2, $3, (SELECT coalesce(max(version), 0) + 1 FROM document_versions WHERE tenant_id = $1 AND document_id = $3), $4, $5, $6, $7, $8, $9, $10, $11)`,
+		a.TenantID, customer, document, filename, mime, len(content), sum[:], data, key, side, name)
 	return err
 }
 
@@ -534,8 +538,21 @@ func ResolveVersion(ctx context.Context, tx pgx.Tx, a database.Actor, id uuid.UU
 
 // Content liefert eine Version, ohne Angabe die neueste; auch Dateien des Brand-Kits.
 func Content(ctx context.Context, tx pgx.Tx, a database.Actor, id uuid.UUID, version int) (File, error) {
-	rows, err := tx.Query(ctx, `SELECT v.filename, v.mime, v.content`+visibleVersion, a.TenantID, id, version)
-	return one(rows, err, pgx.RowToStructByPos[File])
+	rows, err := tx.Query(ctx, `SELECT v.filename, v.mime, v.content, v.content_key`+visibleVersion, a.TenantID, id, version)
+	f, err := one(rows, err, func(r pgx.CollectableRow) (File, error) {
+		var f File
+		var key *string
+		if err := r.Scan(&f.Name, &f.Mime, &f.Content, &key); err != nil {
+			return f, err
+		}
+		f.key = key
+		return f, nil
+	})
+	if err != nil {
+		return f, err
+	}
+	f.Content, err = blobs.Resolve(ctx, f.Content, f.key)
+	return f, err
 }
 
 type VersionInfo struct {

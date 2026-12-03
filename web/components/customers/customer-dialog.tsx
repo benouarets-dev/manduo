@@ -2,6 +2,8 @@
 
 import * as React from "react"
 
+import { useRowDialog } from "@/components/row-dialogs"
+
 import { CreateDialog, type FormSection } from "@/components/create-dialog"
 import { SelectField, TextField } from "@/components/field"
 import { IdempotencyKey } from "@/components/idempotency-key"
@@ -30,6 +32,8 @@ export function CustomerDialog({
   createLabel?: string
 }) {
   const [kind, setKind] = React.useState<Kind>(customer?.kind ?? "organization")
+  // Im Zeilenrahmen öffnet das Menü den Dialog, ein eigenes Symbol entfällt.
+  const rowDialog = useRowDialog("edit")
   const field = (name: keyof CustomerInput, label: string) => ({
     name,
     label,
@@ -135,6 +139,11 @@ export function CustomerDialog({
     <CreateDialog
       icon={icon}
       defaultOpen={defaultOpen}
+      {...(rowDialog && {
+        open: rowDialog.open,
+        onOpenChange: rowDialog.onOpenChange,
+        hideTrigger: true,
+      })}
       compact={!!customer}
       saveAnywhere={!!customer}
       trigger={customer ? "Bearbeiten" : createLabel}

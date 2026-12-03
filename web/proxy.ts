@@ -51,7 +51,9 @@ export function proxy(request: NextRequest) {
 }
 
 // Öffentliche Marken-Assets aus /public dürfen ohne Anmeldung und ohne Portal-Rewrite geladen werden,
-// /healthz ohne Host-Prüfung (Bereitschaft für opngw).
+// /healthz ohne Host-Prüfung (Bereitschaft für opngw). Umzugsarchive sind größer als der Puffer
+// des Proxys (proxyClientMaxBodySize); ihre Route prüft Host und Anmeldung selbst.
 export const config = {
-  matcher: "/((?!_next/|favicon.ico|healthz$|manduo_[a-z_]+\\.png$).*)",
+  matcher:
+    "/((?!_next/|favicon.ico|healthz$|manduo_[a-z_]+\\.png$|settings/tenant-transfer$).*)",
 }

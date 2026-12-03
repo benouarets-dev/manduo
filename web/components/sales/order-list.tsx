@@ -2,6 +2,7 @@ import { ClipboardCheckIcon, DownloadIcon } from "lucide-react"
 import Link from "next/link"
 
 import { OrderRowMenu } from "./order-row-menu"
+import { RowDialogs } from "@/components/row-dialogs"
 import { WithdrawalDialog } from "./withdrawal-dialog"
 import { DataTable } from "@/components/data-table"
 import { DetailFields, DetailsSheet } from "@/components/details-sheet"
@@ -79,17 +80,19 @@ export function OrderList({
               {formatBerlinDate(order.acceptedAt)}
             </span>,
             <OrderStatus key="status" order={order} />,
-            <div key="actions" className="flex items-center gap-1">
-              <OrderDetails order={order} staff={staff} />
-              {staff && (
+            staff ? (
+              <RowDialogs key="actions">
+                <OrderDetails order={order} staff={staff} />
                 <OrderRowMenu
                   id={order.id}
                   number={order.number}
                   active={order.status === "active"}
                   projectId={order.projectId}
                 />
-              )}
-            </div>,
+              </RowDialogs>
+            ) : (
+              <OrderDetails key="actions" order={order} staff={staff} />
+            ),
           ])}
         />
         <Pager total={page.total} />

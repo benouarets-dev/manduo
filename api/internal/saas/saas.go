@@ -348,7 +348,7 @@ SELECT
   (SELECT COUNT(*)::int FROM customers WHERE tenant_id = $1 AND archived_at IS NULL),
   (SELECT COUNT(*)::int FROM memberships WHERE tenant_id = $1),
   (SELECT COUNT(*)::int FROM invoices WHERE tenant_id = $1 AND kind = 'invoice' AND removed_at IS NULL AND EXTRACT(YEAR FROM invoice_date) = EXTRACT(YEAR FROM current_date)),
-  COALESCE((SELECT SUM(octet_length(content))::bigint FROM document_versions WHERE tenant_id = $1), 0)
+  COALESCE((SELECT SUM(size)::bigint FROM document_versions WHERE tenant_id = $1), 0)
   + COALESCE((SELECT SUM(octet_length(content))::bigint FROM invoice_documents WHERE tenant_id = $1), 0)`,
 		a.TenantID).Scan(
 		&out.Usage.CustomersUsed,

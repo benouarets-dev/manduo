@@ -9,6 +9,7 @@ import {
   ListIcon,
   PenLineIcon,
   RemoveFormattingIcon,
+  ScaleIcon,
   SendIcon,
   UnderlineIcon,
 } from "lucide-react"
@@ -19,7 +20,7 @@ import { toast } from "sonner"
 import {
   saveMailSignature,
   sendMailTest,
-  type OutlookMailPurposeKey,
+  type MailSignatureTarget,
 } from "./outlook-actions"
 import { Button } from "@/components/ui/button"
 import {
@@ -57,8 +58,10 @@ const paperButton =
 /** Werkzeugleiste des visuellen Editors; nutzt die Bearbeitungsbefehle des Browsers. */
 function Toolbar({
   onCommand,
+  withPlaceholders,
 }: {
   onCommand: (command: string, value?: string) => void
+  withPlaceholders: boolean
 }) {
   const tool = (label: string, icon: React.ReactNode, run: () => void) => (
     <Button
@@ -106,41 +109,44 @@ function Toolbar({
       {tool("Formatierung entfernen", <RemoveFormattingIcon />, () =>
         onCommand("removeFormat")
       )}
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className={`ml-auto gap-1.5 ${paperButton}`}
-              onMouseDown={(e) => e.preventDefault()}
-            />
-          }
-        >
-          <BracesIcon aria-hidden /> Platzhalter
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          {placeholders.map(([value, label]) => (
-            <DropdownMenuItem
-              key={value}
-              onClick={() => onCommand("insertText", value)}
-            >
-              {label}
-              <code className="ml-auto pl-4 font-mono text-xs text-muted-foreground">
-                {value}
-              </code>
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
+      {withPlaceholders && (
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className={`ml-auto gap-1.5 ${paperButton}`}
+                onMouseDown={(e) => e.preventDefault()}
+              />
+            }
+          >
+            <BracesIcon aria-hidden /> Platzhalter
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {placeholders.map(([value, label]) => (
+              <DropdownMenuItem
+                key={value}
+                onClick={() => onCommand("insertText", value)}
+              >
+                {label}
+                <code className="ml-auto pl-4 font-mono text-xs text-muted-foreground">
+                  {value}
+                </code>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
     </div>
   )
 }
 
 /**
  * Signatur eines Postfachs: visuell oder als HTML bearbeiten, speichern und per Testmail prüfen.
- * Manduo hängt sie unter jede E-Mail aus diesem Postfach.
+ * Manduo hängt sie unter jede E-Mail aus diesem Postfach. Mit `legalFooter` dasselbe für die
+ * rechtliche Fußzeile, die unter jeder E-Mail an Kunden steht.
  */
 export function SignatureEditor({
   target,
@@ -150,7 +156,7 @@ export function SignatureEditor({
   open: controlledOpen,
   onOpenChange,
 }: {
-  target: { purpose: OutlookMailPurposeKey } | { account: string }
+  target: MailSignatureTarget
   title: string
   initial: string
   variant?: React.ComponentProps<typeof Button>["variant"]
@@ -167,6 +173,8 @@ export function SignatureEditor({
   const [to, setTo] = React.useState("")
   const [busy, setBusy] = React.useState<"" | "save" | "test">("")
   const editor = React.useRef<HTMLDivElement>(null)
+  const legal = "legalFooter" in target
+  const noun = legal ? "Fußzeile" : "Signatur"
 
   // Der visuelle Editor bekommt den Stand beim Öffnen und beim Wechsel aus dem HTML-Modus.
   const attach = React.useCallback(
@@ -193,11 +201,11 @@ export function SignatureEditor({
       toast.error(
         state.error ??
           Object.values(state.errors ?? {})[0] ??
-          "Signatur konnte nicht gespeichert werden."
+          `${noun} konnte nicht gespeichert werden.`
       )
       return false
     }
-    toast.success("Signatur gespeichert")
+    toast.success(`${noun} gespeichert`)
     router.refresh()
     return true
   }
@@ -230,8 +238,8 @@ export function SignatureEditor({
             setOpen(true)
           }}
         >
-          <PenLineIcon aria-hidden />
-          Signatur
+          {legal ? <ScaleIcon aria-hidden /> : <PenLineIcon aria-hidden />}
+          {legal ? "Fußzeile bearbeiten" : "Signatur"}
         </Button>
       )}
       <Dialog open={open} onOpenChange={setOpen}>
@@ -239,8 +247,9 @@ export function SignatureEditor({
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
             <DialogDescription>
-              Steht unter jeder E-Mail aus diesem Postfach. Platzhalter füllt
-              Manduo mit den Angaben der Person, die sendet.
+              {legal
+                ? "Steht klein unter jeder E-Mail an Kunden, unter der Signatur: etwa Inhaber, Impressum, Datenschutz und Vertraulichkeitshinweis. Benachrichtigungen an Mitarbeiter bekommen sie nicht."
+                : "Steht unter jeder E-Mail aus diesem Postfach. Platzhalter füllt Manduo mit den Angaben der Person, die sendet."}
             </DialogDescription>
           </DialogHeader>
           <Tabs
@@ -254,21 +263,21 @@ export function SignatureEditor({
           </Tabs>
           {mode === "visual" ? (
             <div className="overflow-hidden rounded-lg border bg-white text-neutral-900">
-              <Toolbar onCommand={command} />
+              <Toolbar onCommand={command} withPlaceholders={!legal} />
               <div
                 ref={attach}
                 contentEditable
                 suppressContentEditableWarning
                 role="textbox"
                 aria-multiline
-                aria-label="Signatur"
+                aria-label={noun}
                 className="max-h-96 min-h-48 overflow-y-auto p-4 text-sm outline-none [&_a]:text-blue-700 [&_a]:underline [&_img]:inline-block [&_img]:max-w-full [&_ul]:list-disc [&_ul]:pl-5"
                 onInput={(e) => setHtml(e.currentTarget.innerHTML)}
               />
             </div>
           ) : (
             <Textarea
-              aria-label="Signatur als HTML"
+              aria-label={`${noun} als HTML`}
               value={html}
               onChange={(e) => setHtml(e.target.value)}
               className="min-h-64 font-mono text-xs"

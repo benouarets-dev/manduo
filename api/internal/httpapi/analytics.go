@@ -19,6 +19,13 @@ func (s *server) analyticsRoutes(mux *http.ServeMux) {
 		items, err := analytics.ListSites(c.ctx, c.tx, c.actor)
 		return result{status: http.StatusOK, body: map[string]any{"items": items}}, mapAnalyticsError(err)
 	}))
+	// Erreichbarkeit, SSL und Wochenbericht der Websites.
+	mux.HandleFunc("GET /v1/analytics/monitors", s.staff(identity.Role.CanTrack, func(c call) (result, error) {
+		items, err := analytics.ListMonitors(c.ctx, c.tx, c.actor)
+		return result{status: http.StatusOK, body: map[string]any{"items": items}}, err
+	}))
+	mux.HandleFunc("GET /v1/analytics/sites/{id}/monitor", s.staff(identity.Role.CanTrack, act(analytics.GetMonitor)))
+	mux.HandleFunc("PUT /v1/analytics/sites/{id}/monitor", s.staff(identity.Role.CanManage, choose(analytics.SaveMonitor)))
 	mux.HandleFunc("POST /v1/analytics/sites", s.staff(identity.Role.CanManage, func(c call) (result, error) {
 		var in analytics.SiteInput
 		if err := decode(c, &in); err != nil {

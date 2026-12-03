@@ -184,7 +184,7 @@ export default async function Page({
                 <ArchiveIcon /> Archivieren
               </>
             }
-            variant="destructive"
+            variant="outline"
             confirm="Der Kunde kann nicht mehr geändert werden und verliert den Zugang zum Portal. Du kannst ihn jederzeit wiederherstellen."
           />
         )}

@@ -1,26 +1,16 @@
-import {
-  DownloadIcon,
-  EyeIcon,
-  MailIcon,
-  PrinterIcon,
-  Trash2Icon,
-} from "lucide-react"
+import { MailIcon } from "lucide-react"
 import type { Metadata } from "next"
 
-import { ActionForm } from "@/components/action-form"
-import { deleteBusinessLetter } from "@/components/collab/letter-actions"
 import { LetterCreateDialog } from "@/components/collab/letter-dialog"
+import { LetterRowMenu } from "@/components/collab/letter-row-menu"
 import { DataTable } from "@/components/data-table"
-import { IconTip } from "@/components/icon-tip"
 import { ListToolbar } from "@/components/list-toolbar"
 import { ListView } from "@/components/list-view"
-import { DeliveryMenu } from "@/components/delivery-menu"
 import { PageHeader } from "@/components/page-header"
-import { deliveryDefaults, loadMailOverview } from "@/lib/delivery"
+import { deliveryDefaults, loadMailOverview } from "@/lib/document-delivery"
 import { Pager } from "@/components/pager"
 import type { BillingProfile } from "@/components/settings/billing-profile"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 import {
   api,
   type Branding,
@@ -151,89 +141,25 @@ export default async function Page({ searchParams }: PageProps<"/letters">) {
                 )}
               </span>,
               formatDate(letter.letterDate),
-              <div key="a" className="flex justify-end gap-1">
-                {isDraft && canTrack(me) && (
-                  <>
-                    <LetterCreateDialog
-                      key={`edit-${letter.id}-${letter.subject}`}
-                      letter={letter}
-                      customers={customerOptions}
-                      members={members?.items ?? []}
-                      branding={branding}
-                      profile={profile ?? null}
-                      templates={templates?.items ?? []}
-                      defaultDate={today}
-                      defaultOurRef={me.externalRef}
-                    />
-                  </>
-                )}
-                {deliveries[index] && (
-                  <DeliveryMenu
-                    kind="letter"
-                    id={letter.id}
-                    draft={isDraft}
-                    compact
-                    pdfUrl={`/letters/${encodeURIComponent(letter.id)}/pdf`}
-                    {...deliveries[index]}
-                  />
-                )}
-                <IconTip label="PDF ansehen">
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    nativeButton={false}
-                    render={
-                      <a
-                        href={`/letters/${encodeURIComponent(letter.id)}/pdf?inline=1`}
-                        target="_blank"
-                        rel="noreferrer"
-                      />
-                    }
-                  >
-                    <EyeIcon />
-                  </Button>
-                </IconTip>
-                <IconTip label="PDF herunterladen">
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    nativeButton={false}
-                    render={
-                      <a
-                        href={`/letters/${encodeURIComponent(letter.id)}/pdf`}
-                        download
-                      />
-                    }
-                  >
-                    <DownloadIcon />
-                  </Button>
-                </IconTip>
-                {letter.batchId && (
-                  <IconTip label="Sammeldruck-PDF (ganzer Massenbrief)">
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      nativeButton={false}
-                      render={
-                        <a
-                          href={`/letters/batch/${encodeURIComponent(letter.batchId)}/pdf`}
-                          download
-                        />
-                      }
-                    >
-                      <PrinterIcon />
-                    </Button>
-                  </IconTip>
-                )}
-                {canManage(me) && (
-                  <ActionForm
-                    action={deleteBusinessLetter.bind(null, letter.id)}
-                    submit="Löschen"
-                    icon={<Trash2Icon />}
-                    confirm={`Schreiben ${letter.number} wirklich löschen?`}
-                    className="flex"
-                  />
-                )}
+              <div key="a" className="flex justify-end">
+                <LetterRowMenu
+                  letter={letter}
+                  edit={
+                    canTrack(me)
+                      ? {
+                          customers: customerOptions,
+                          members: members?.items ?? [],
+                          branding,
+                          profile: profile ?? null,
+                          templates: templates?.items ?? [],
+                          defaultDate: today,
+                          defaultOurRef: me.externalRef,
+                        }
+                      : undefined
+                  }
+                  delivery={deliveries[index]}
+                  canDelete={canManage(me)}
+                />
               </div>,
             ]
           })}

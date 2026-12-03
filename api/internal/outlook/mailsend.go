@@ -34,6 +34,8 @@ type Outgoing struct {
 	TicketID   *uuid.UUID
 	InReplyTo  string
 	References string
+	// Internal: E-Mail an Mitarbeiter (Benachrichtigung), ohne rechtliche Fußzeile.
+	Internal bool
 }
 
 // SafeHTML bereinigt HTML aus Signaturen und empfangenen E-Mails: Formatierung, Tabellen,
@@ -51,6 +53,31 @@ var SafeHTML = func() *bluemonday.Policy {
 	p.AllowAttrs("target").OnElements("a")
 	return p
 }()
+
+// TextHTML setzt einen eingegebenen Nachrichtentext als einfaches HTML: Absätze bei
+// Leerzeilen, Zeilenumbrüche bleiben erhalten.
+func TextHTML(message string) string {
+	var b strings.Builder
+	b.WriteString(`<div style="font-family:Segoe UI,Arial,sans-serif;font-size:14px;line-height:1.5">`)
+	for i, para := range strings.Split(strings.ReplaceAll(message, "\r\n", "\n"), "\n\n") {
+		if i > 0 {
+			b.WriteString("\n")
+		}
+		b.WriteString("<p>" + strings.ReplaceAll(html.EscapeString(para), "\n", "<br>") + "</p>")
+	}
+	b.WriteString("</div>")
+	return b.String()
+}
+
+// NotificationHTML ist der Inhalt einer Benachrichtigung per E-Mail an Mitarbeiter: Text, optional
+// ein Link in die Verwaltung und der Hinweis, warum die E-Mail kommt.
+func NotificationHTML(body, link string) string {
+	out := TextHTML(body)
+	if link != "" {
+		out += `<p><a href="` + html.EscapeString(link) + `">In Manduo öffnen</a></p>`
+	}
+	return out + `<p style="font-size:12px;color:#6b7280">Diese Benachrichtigung kommt, weil du sie in Manduo in der Glocke unter Einstellungen per E-Mail gewünscht hast.</p>`
+}
 
 // profile sind die Angaben des sendenden Mitarbeiters für Signatur-Platzhalter.
 type profile struct{ name, email, phone, title, company string }
@@ -217,16 +244,22 @@ type attachmentInfo struct {
 // wenn der Versand scheitert.
 func (m Mailer) sendAndLog(ctx context.Context, tenant uuid.UUID, purpose string, from msgraph.Recipient, target, signature string,
 	cred msgraph.Credentials, out Outgoing) error {
-	var p profile
+	var (
+		p      profile
+		footer string
+	)
 	err := database.WithWorkerTenant(ctx, m.Pool, tenant, func(tx pgx.Tx, _ database.Actor) (err error) {
-		p, err = loadProfile(ctx, tx, tenant, out.UserID)
+		if p, err = loadProfile(ctx, tx, tenant, out.UserID); err != nil || out.Internal {
+			return err
+		}
+		footer, _, err = legalFooter(ctx, tx, tenant)
 		return err
 	})
 	if err != nil {
 		return err
 	}
 	msg := out.Message
-	msg.HTML = withSignature(msg.HTML, signature, p)
+	msg.HTML = withLegalFooter(withSignature(msg.HTML, signature, p), footer)
 	now := time.Now().UTC()
 	id := messageID(from.Email)
 	sendErr := client().SendMIME(ctx, cred, target, buildMIME(from, msg, id, out.InReplyTo, out.References, now))

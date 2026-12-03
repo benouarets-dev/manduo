@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -158,9 +159,16 @@ func (s *server) m2Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /v1/notifications", s.staff(identity.Role.CanTrack, listNotifications))
 	mux.HandleFunc("POST /v1/notifications/{id}/read", s.staff(identity.Role.CanTrack, markNotificationRead))
 	mux.HandleFunc("POST /v1/notifications/read-all", s.staff(identity.Role.CanTrack, markAllNotificationsRead))
+	mux.HandleFunc("DELETE /v1/notifications/{id}", s.staff(identity.Role.CanTrack, deleteNotification))
+	mux.HandleFunc("DELETE /v1/notifications", s.staff(identity.Role.CanTrack, deleteAllNotifications))
+	mux.HandleFunc("GET /v1/notifications/preferences", s.staff(identity.Role.CanTrack, listNotificationPreferences))
+	mux.HandleFunc("PUT /v1/notifications/preferences", s.staff(identity.Role.CanTrack, saveNotificationPreferences))
+	mux.HandleFunc("GET /v1/notifications/events", s.notificationEvents)
 	mux.HandleFunc("GET /v1/portal/notifications", s.portal(anyContact, listNotifications))
 	mux.HandleFunc("POST /v1/portal/notifications/{id}/read", s.portal(anyContact, markNotificationRead))
 	mux.HandleFunc("POST /v1/portal/notifications/read-all", s.portal(anyContact, markAllNotificationsRead))
+	mux.HandleFunc("DELETE /v1/portal/notifications/{id}", s.portal(anyContact, deleteNotification))
+	mux.HandleFunc("DELETE /v1/portal/notifications", s.portal(anyContact, deleteAllNotifications))
 }
 
 func loadBranding(c call) (brandingPayload, error) {
@@ -349,7 +357,7 @@ func listNotifications(c call) (result, error) {
 	rows, err := c.tx.Query(c.ctx, `
 SELECT id, kind, title, body, href, read_at, created_at
 FROM notifications
-WHERE tenant_id = $1 AND user_id = $2
+WHERE tenant_id = $1 AND user_id = $2 AND NOT hidden
 ORDER BY created_at DESC, id DESC
 LIMIT 50`, c.actor.TenantID, c.actor.UserID)
 	if err != nil {
@@ -396,6 +404,73 @@ func markAllNotificationsRead(c call) (result, error) {
 	_, err := c.tx.Exec(c.ctx, `UPDATE notifications SET read_at = now() WHERE tenant_id = $1 AND user_id = $2 AND read_at IS NULL`,
 		c.actor.TenantID, c.actor.UserID)
 	return result{status: http.StatusOK, body: map[string]any{"ok": true}}, err
+}
+
+type notificationPreference struct {
+	Category string `json:"category"`
+	InApp    bool   `json:"inApp"`
+	Email    bool   `json:"email"`
+}
+
+// listNotificationPreferences liefert alle Kategorien; ohne gespeicherte Einstellung gilt
+// "in der Glocke, keine E-Mail".
+func listNotificationPreferences(c call) (result, error) {
+	rows, err := c.tx.Query(c.ctx, `
+SELECT k.category, coalesce(p.in_app, true), coalesce(p.email, false)
+FROM unnest($3::text[]) WITH ORDINALITY AS k(category, pos)
+LEFT JOIN notification_preferences p ON p.tenant_id = $1 AND p.user_id = $2 AND p.category = k.category
+ORDER BY k.pos`, c.actor.TenantID, c.actor.UserID, database.NotificationCategories)
+	if err != nil {
+		return result{}, err
+	}
+	items, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (p notificationPreference, err error) {
+		err = row.Scan(&p.Category, &p.InApp, &p.Email)
+		return p, err
+	})
+	return result{status: http.StatusOK, body: map[string]any{"items": items}}, err
+}
+
+func saveNotificationPreferences(c call) (result, error) {
+	var in struct {
+		Items []notificationPreference `json:"items"`
+	}
+	if err := decode(c, &in); err != nil {
+		return result{}, err
+	}
+	for _, p := range in.Items {
+		if !slices.Contains(database.NotificationCategories, p.Category) {
+			return result{}, customers.ValidationError{"category": "Unbekannte Kategorie."}
+		}
+		if _, err := c.tx.Exec(c.ctx, `
+INSERT INTO notification_preferences (tenant_id, user_id, category, in_app, email)
+VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (tenant_id, user_id, category) DO UPDATE SET in_app = EXCLUDED.in_app, email = EXCLUDED.email`,
+			c.actor.TenantID, c.actor.UserID, p.Category, p.InApp, p.Email); err != nil {
+			return result{}, err
+		}
+	}
+	return listNotificationPreferences(c)
+}
+
+func deleteNotification(c call) (result, error) {
+	id, err := pathID(c, "id")
+	if err != nil {
+		return result{}, err
+	}
+	tag, err := c.tx.Exec(c.ctx, `DELETE FROM notifications WHERE tenant_id = $1 AND user_id = $2 AND id = $3`,
+		c.actor.TenantID, c.actor.UserID, id)
+	if err != nil {
+		return result{}, err
+	}
+	if tag.RowsAffected() == 0 {
+		return result{}, customers.ErrNotFound
+	}
+	return result{status: http.StatusNoContent}, nil
+}
+
+func deleteAllNotifications(c call) (result, error) {
+	_, err := c.tx.Exec(c.ctx, `DELETE FROM notifications WHERE tenant_id = $1 AND user_id = $2`, c.actor.TenantID, c.actor.UserID)
+	return result{status: http.StatusNoContent}, err
 }
 
 func importCustomersCSV(c call) (result, error) {

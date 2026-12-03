@@ -29,8 +29,9 @@ import (
 )
 
 const (
-	Format        = "manduo-tenant-export"
-	FormatVersion = 1
+	Format = "manduo-tenant-export"
+	// FormatVersion 2 bringt die Dateien aus dem Objektspeicher als blobs/<Schlüssel> mit.
+	FormatVersion = 2
 	manifestName  = "manifest.json"
 )
 
@@ -40,6 +41,8 @@ const (
 	usersTable      = "users"
 	identitiesTable = "identities"
 	tenantsTable    = "tenants"
+	// membershipsTable übernimmt Replace nicht; das Ziel behält seine Mitglieder.
+	membershipsTable = "memberships"
 )
 
 type Manifest struct {
@@ -49,6 +52,15 @@ type Manifest struct {
 	ExportedAt    time.Time     `json:"exportedAt"`
 	Tenants       []TenantInfo  `json:"tenants"`
 	Tables        []TableExport `json:"tables"`
+	Blobs         []BlobExport  `json:"blobs,omitempty"`
+}
+
+// BlobExport ist eine Datei aus dem Objektspeicher; Zeilen verweisen über ihren Schlüssel darauf.
+type BlobExport struct {
+	Key    string `json:"key"`
+	File   string `json:"file"`
+	Size   int64  `json:"size"`
+	SHA256 string `json:"sha256"`
 }
 
 type TenantInfo struct {
@@ -73,6 +85,7 @@ var (
 	ErrTenantExists  = errors.New("tenant id or slug already exists in this instance")
 	ErrChecksum      = errors.New("checksum mismatch")
 	ErrUnknownColumn = errors.New("column missing in this instance")
+	ErrNotEmpty      = errors.New("target tenant already has business data")
 )
 
 // Export schreibt den Mandanten mit seinem Testbereich nach w.
@@ -157,6 +170,14 @@ ORDER BY sandbox_of NULLS FIRST`, slug)
 		})
 	}
 
+	blobFile, err := exportBlobs(ctx, conn, tenantIDs, &m)
+	if blobFile != nil {
+		defer func() { blobFile.Close(); os.Remove(blobFile.Name()) }()
+	}
+	if err != nil {
+		return m, err
+	}
+
 	manifest, err := json.MarshalIndent(m, "", "  ")
 	if err != nil {
 		return m, err
@@ -177,6 +198,16 @@ ORDER BY sandbox_of NULLS FIRST`, slug)
 			return m, err
 		}
 	}
+	if blobFile != nil {
+		if _, err := blobFile.Seek(0, io.SeekStart); err != nil {
+			return m, err
+		}
+		for _, b := range m.Blobs {
+			if err := writeEntry(tw, b.File, b.Size, io.LimitReader(blobFile, b.Size)); err != nil {
+				return m, err
+			}
+		}
+	}
 	if err := tw.Close(); err != nil {
 		return m, err
 	}
@@ -186,44 +217,11 @@ ORDER BY sandbox_of NULLS FIRST`, slug)
 // Import spielt ein Archiv in einer Transaktion ein. Trigger bleiben dabei aus, damit
 // Audit-Kette, Nummern und Zeitstempel exakt erhalten bleiben; Fremdschlüssel gelten weiter.
 func Import(ctx context.Context, conn *pgx.Conn, r io.Reader) (Manifest, error) {
-	var m Manifest
-	gz, err := gzip.NewReader(r)
+	m, tr, err := openArchive(r)
 	if err != nil {
-		return m, ErrFormat
+		return m, err
 	}
-	tr := tar.NewReader(gz)
-	head, err := tr.Next()
-	if err != nil || head.Name != manifestName {
-		return m, ErrFormat
-	}
-	if err := json.NewDecoder(io.LimitReader(tr, 1<<20)).Decode(&m); err != nil || m.Format != Format {
-		return m, ErrFormat
-	}
-	if m.Version > FormatVersion {
-		return m, fmt.Errorf("%w: format version %d", ErrFormat, m.Version)
-	}
-	expected := map[string]TableExport{}
-	for _, t := range m.Tables {
-		expected[t.File] = t
-	}
-
 	err = pgx.BeginFunc(ctx, conn, func(tx pgx.Tx) error {
-		var schema int64
-		if err := tx.QueryRow(ctx, `SELECT max(version_id) FROM goose_db_version WHERE is_applied`).Scan(&schema); err != nil {
-			return err
-		}
-		if m.SchemaVersion > schema {
-			return fmt.Errorf("%w (export %d, instance %d)", ErrSchemaNewer, m.SchemaVersion, schema)
-		}
-		for _, t := range m.Tenants {
-			var exists bool
-			if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM tenants WHERE id = $1 OR slug = $2)`, t.ID, t.Slug).Scan(&exists); err != nil {
-				return err
-			}
-			if exists {
-				return fmt.Errorf("%w: %s", ErrTenantExists, t.Slug)
-			}
-		}
 		var tables []string
 		for _, t := range m.Tables {
 			if t.Name != usersTable && t.Name != identitiesTable {
@@ -233,28 +231,8 @@ func Import(ctx context.Context, conn *pgx.Conn, r io.Reader) (Manifest, error) 
 		if err := setTriggers(ctx, tx, tables, "DISABLE"); err != nil {
 			return err
 		}
-		seen := map[string]bool{}
-		for {
-			h, err := tr.Next()
-			if errors.Is(err, io.EOF) {
-				break
-			}
-			if err != nil {
-				return err
-			}
-			t, ok := expected[h.Name]
-			if !ok {
-				return fmt.Errorf("%w: unexpected file %s", ErrFormat, h.Name)
-			}
-			seen[h.Name] = true
-			if err := importTable(ctx, tx, t, tr); err != nil {
-				return fmt.Errorf("%s: %w", t.Name, err)
-			}
-		}
-		for _, t := range m.Tables {
-			if !seen[t.File] {
-				return fmt.Errorf("%w: missing %s", ErrFormat, t.File)
-			}
+		if err := load(ctx, tx, m, tr, nil); err != nil {
+			return err
 		}
 		// Aufgeschobene Fremdschlüssel jetzt prüfen, sonst lassen sich die Trigger nicht einschalten.
 		if _, err := tx.Exec(ctx, `SET CONSTRAINTS ALL IMMEDIATE`); err != nil {
@@ -263,6 +241,101 @@ func Import(ctx context.Context, conn *pgx.Conn, r io.Reader) (Manifest, error) 
 		return setTriggers(ctx, tx, tables, "ENABLE")
 	})
 	return m, err
+}
+
+// openArchive liest das Manifest; die Tabellen folgen im zurückgegebenen Reader.
+func openArchive(r io.Reader) (Manifest, *tar.Reader, error) {
+	var m Manifest
+	gz, err := gzip.NewReader(r)
+	if err != nil {
+		return m, nil, ErrFormat
+	}
+	tr := tar.NewReader(gz)
+	head, err := tr.Next()
+	if err != nil || head.Name != manifestName {
+		return m, nil, ErrFormat
+	}
+	if err := json.NewDecoder(io.LimitReader(tr, 1<<20)).Decode(&m); err != nil || m.Format != Format {
+		return m, nil, ErrFormat
+	}
+	if m.Version > FormatVersion {
+		return m, nil, fmt.Errorf("%w: format version %d", ErrFormat, m.Version)
+	}
+	return m, tr, nil
+}
+
+// load spielt die Tabellen des Archivs ein. Die Trigger der Tabellen muss der Aufrufer
+// vorher ausschalten. Mit users übernimmt load keine Nutzer, sondern bildet sie ab (Replace).
+func load(ctx context.Context, tx pgx.Tx, m Manifest, tr *tar.Reader, users *userRemap) error {
+	var schema int64
+	if err := tx.QueryRow(ctx, `SELECT max(version_id) FROM goose_db_version WHERE is_applied`).Scan(&schema); err != nil {
+		return err
+	}
+	if m.SchemaVersion > schema {
+		return fmt.Errorf("%w (export %d, instance %d)", ErrSchemaNewer, m.SchemaVersion, schema)
+	}
+	for _, t := range m.Tenants {
+		var exists bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM tenants WHERE id = $1 OR slug = $2)`, t.ID, t.Slug).Scan(&exists); err != nil {
+			return err
+		}
+		if exists {
+			return fmt.Errorf("%w: %s", ErrTenantExists, t.Slug)
+		}
+	}
+	expected := map[string]TableExport{}
+	for _, t := range m.Tables {
+		expected[t.File] = t
+	}
+	expectedBlobs := map[string]BlobExport{}
+	for _, b := range m.Blobs {
+		expectedBlobs[b.File] = b
+	}
+	tenants := make([]uuid.UUID, len(m.Tenants))
+	for i, t := range m.Tenants {
+		tenants[i] = t.ID
+	}
+	seen := map[string]bool{}
+	for {
+		h, err := tr.Next()
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			return err
+		}
+		if b, ok := expectedBlobs[h.Name]; ok {
+			seen[h.Name] = true
+			if err := importBlob(ctx, tx, tenants, b, tr); err != nil {
+				return fmt.Errorf("%s: %w", b.Key, err)
+			}
+			continue
+		}
+		t, ok := expected[h.Name]
+		if !ok {
+			return fmt.Errorf("%w: unexpected file %s", ErrFormat, h.Name)
+		}
+		seen[h.Name] = true
+		if err := importTable(ctx, tx, t, tr, users); err != nil {
+			return fmt.Errorf("%s: %w", t.Name, err)
+		}
+		if t.Name == tenantsTable && users != nil {
+			if err := users.afterTenants(); err != nil {
+				return err
+			}
+		}
+	}
+	for _, t := range m.Tables {
+		if !seen[t.File] {
+			return fmt.Errorf("%w: missing %s", ErrFormat, t.File)
+		}
+	}
+	for _, b := range m.Blobs {
+		if !seen[b.File] {
+			return fmt.Errorf("%w: missing %s", ErrFormat, b.File)
+		}
+	}
+	return nil
 }
 
 // setTriggers schaltet die Trigger der Anwendung (nicht die der Fremdschlüssel) aus oder ein.
@@ -275,7 +348,7 @@ func setTriggers(ctx context.Context, tx pgx.Tx, tables []string, mode string) e
 	return nil
 }
 
-func importTable(ctx context.Context, tx pgx.Tx, t TableExport, r io.Reader) error {
+func importTable(ctx context.Context, tx pgx.Tx, t TableExport, r io.Reader, users *userRemap) error {
 	sum := sha256.New()
 	br := bufio.NewReaderSize(io.TeeReader(r, sum), 64<<10)
 	header, err := br.ReadString('\n')
@@ -300,20 +373,62 @@ func importTable(ctx context.Context, tx pgx.Tx, t TableExport, r io.Reader) err
 	data := io.MultiReader(strings.NewReader(header), br)
 
 	var rows int64
-	switch t.Name {
-	case usersTable, identitiesTable:
-		// Nutzer können in der Zielinstanz schon existieren (gleiche Anmeldung, anderer Mandant).
-		staging := "import_" + t.Name
-		if _, err := tx.Exec(ctx, fmt.Sprintf(`CREATE TEMP TABLE %s (LIKE public.%s INCLUDING DEFAULTS) ON COMMIT DROP`, staging, table)); err != nil {
-			return err
-		}
-		tag, err := tx.Conn().PgConn().CopyFrom(ctx, data, fmt.Sprintf(`COPY %s (%s) FROM STDIN WITH (FORMAT csv, HEADER true)`, staging, cols))
+	switch {
+	case users != nil && (t.Name == usersTable || t.Name == identitiesTable || t.Name == membershipsTable):
+		// Nutzer, Anmeldungen und Mitglieder bleiben die des Ziels; aus den Nutzern des Archivs
+		// entsteht nur die Zuordnung über die E-Mail-Adresse.
+		staging, n, err := stage(ctx, tx, t.Name, cols, data)
 		if err != nil {
 			return err
 		}
-		rows = tag.RowsAffected()
+		rows = n
+		if t.Name == usersTable {
+			if _, err := tx.Exec(ctx, fmt.Sprintf(`
+INSERT INTO replace_users (old, new)
+SELECT s.id, r.user_id FROM %s s JOIN replace_members r ON r.email = lower(s.email)`, staging)); err != nil {
+				return err
+			}
+		}
+		if _, err := tx.Exec(ctx, `DROP TABLE `+staging); err != nil {
+			return err
+		}
+	case users != nil && len(users.columns[t.Name]) > 0:
+		staging, n, err := stage(ctx, tx, t.Name, cols, data)
+		if err != nil {
+			return err
+		}
+		rows = n
+		for _, c := range users.columns[t.Name] {
+			col := pgx.Identifier{c.name}.Sanitize()
+			fallback := "NULL"
+			if c.notNull {
+				fallback = quote(users.owner.String()) + "::uuid"
+			}
+			if _, err := tx.Exec(ctx, fmt.Sprintf(`UPDATE %s s SET %s = coalesce((SELECT r.new FROM replace_users r WHERE r.old = s.%s), %s) WHERE s.%s IS NOT NULL`,
+				staging, col, col, fallback, col)); err != nil {
+				return err
+			}
+		}
+		// Mehrere Nutzer können auf dasselbe Mitglied fallen; doppelte Einstellungen entfallen.
 		if _, err := tx.Exec(ctx, fmt.Sprintf(`INSERT INTO public.%s (%s) SELECT %s FROM %s ON CONFLICT DO NOTHING`,
 			table, cols, cols, staging)); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `DROP TABLE `+staging); err != nil {
+			return err
+		}
+	case t.Name == usersTable, t.Name == identitiesTable:
+		// Nutzer können in der Zielinstanz schon existieren (gleiche Anmeldung, anderer Mandant).
+		staging, n, err := stage(ctx, tx, t.Name, cols, data)
+		if err != nil {
+			return err
+		}
+		rows = n
+		if _, err := tx.Exec(ctx, fmt.Sprintf(`INSERT INTO public.%s (%s) SELECT %s FROM %s ON CONFLICT DO NOTHING`,
+			table, cols, cols, staging)); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `DROP TABLE `+staging); err != nil {
 			return err
 		}
 	default:
@@ -331,6 +446,20 @@ func importTable(ctx context.Context, tx pgx.Tx, t TableExport, r io.Reader) err
 		return ErrChecksum
 	}
 	return nil
+}
+
+// stage liest eine Tabelle des Archivs in eine temporäre Kopie der Zieltabelle.
+func stage(ctx context.Context, tx pgx.Tx, name, cols string, data io.Reader) (string, int64, error) {
+	staging := pgx.Identifier{"import_" + name}.Sanitize()
+	if _, err := tx.Exec(ctx, fmt.Sprintf(`CREATE TEMP TABLE %s (LIKE public.%s INCLUDING DEFAULTS) ON COMMIT DROP`,
+		staging, pgx.Identifier{name}.Sanitize())); err != nil {
+		return "", 0, err
+	}
+	tag, err := tx.Conn().PgConn().CopyFrom(ctx, data, fmt.Sprintf(`COPY %s (%s) FROM STDIN WITH (FORMAT csv, HEADER true)`, staging, cols))
+	if err != nil {
+		return "", 0, err
+	}
+	return staging, tag.RowsAffected(), nil
 }
 
 // tenantTables liefert alle Tabellen mit tenant_id, Eltern vor Kindern.

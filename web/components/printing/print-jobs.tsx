@@ -3,9 +3,12 @@
 import {
   BanIcon,
   CheckIcon,
+  ChevronDownIcon,
   FileDownIcon,
+  HistoryIcon,
   MailCheckIcon,
   PrinterIcon,
+  RotateCcwIcon,
   TriangleAlertIcon,
   Undo2Icon,
 } from "lucide-react"
@@ -21,6 +24,7 @@ import {
 } from "@/components/stalwart/mail-row-actions"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { ButtonGroup } from "@/components/ui/button-group"
 import {
   Dialog,
   DialogContent,
@@ -29,7 +33,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import type { PrintJob } from "@/lib/api"
@@ -41,6 +51,12 @@ import {
   setPrintJobStatus,
   setPrintJobsStatus,
 } from "./actions"
+
+const attemptResults: Record<PrintJob["attempts"][number]["result"], string> = {
+  failed: "Fehlgeschlagen",
+  rejected: "Abgelehnt",
+  rebooked: "Umgebucht",
+}
 
 /** Höchstzahl je Sammelaktion (wie in der API). */
 const maxBatch = 50
@@ -89,6 +105,7 @@ export function PrintJobs({
 }) {
   const router = useRouter()
   const [failing, setFailing] = React.useState<PrintJob | null>(null)
+  const [history, setHistory] = React.useState<PrintJob | null>(null)
   const [reason, setReason] = React.useState("")
   const [busy, setBusy] = React.useState(false)
   const visible = jobs.filter((job) =>
@@ -112,69 +129,8 @@ export function PrintJobs({
     } else toast.error(res.error)
   }
 
-  // Älteste zuerst, wie sie gedruckt werden.
-  const queued = jobs
-    .filter((job) => job.status === "queued" && job.hasFile)
-    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
-    .slice(0, maxBatch)
-  const printed = jobs
-    .filter((job) => job.status === "printed")
-    .slice(0, maxBatch)
-
-  async function printQueue() {
-    // Fenster sofort öffnen, sonst blockiert der Browser es nach dem Warten.
-    const tab = window.open("about:blank", "_blank")
-    const ids = queued.map((job) => job.id)
-    setBusy(true)
-    const res = await setPrintJobsStatus(ids, "printing")
-    setBusy(false)
-    if (!res.ok) {
-      tab?.close()
-      toast.error(res.error)
-      return
-    }
-    const query = new URLSearchParams()
-    for (const id of ids) query.append("id", id)
-    if (tab) tab.location.href = `/print/batch?${query}`
-    toast.success(
-      `${ids.length} ${ids.length === 1 ? "Auftrag" : "Aufträge"} zum Druck gestartet.`
-    )
-    router.refresh()
-  }
-
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">
-        <Button disabled={busy || queued.length === 0} onClick={printQueue}>
-          <PrinterIcon aria-hidden /> Warteschlange drucken
-          {queued.length > 0 && (
-            <span className="text-xs tabular-nums opacity-80">
-              {queued.length}
-            </span>
-          )}
-        </Button>
-        <Button
-          variant="outline"
-          disabled={busy || printed.length === 0}
-          onClick={() =>
-            act(
-              () =>
-                setPrintJobsStatus(
-                  printed.map((job) => job.id),
-                  "posted"
-                ),
-              "Als aufgegeben markiert."
-            )
-          }
-        >
-          <MailCheckIcon aria-hidden /> Alle gedruckten aufgegeben
-          {printed.length > 0 && (
-            <span className="text-xs tabular-nums opacity-70">
-              {printed.length}
-            </span>
-          )}
-        </Button>
-      </div>
       <nav aria-label="Status" className="flex flex-wrap gap-2">
         {filters.map(([value, label]) => {
           const count =
@@ -245,9 +201,13 @@ export function PrintJobs({
           </span>,
           formatCents(job.totalCents),
           <div key="s" className="space-y-1">
-            <Badge variant={jobStatus[job.status].variant}>
-              {jobStatus[job.status].label}
-            </Badge>
+            {job.held ? (
+              <Badge variant="destructive">Angehalten</Badge>
+            ) : (
+              <Badge variant={jobStatus[job.status].variant}>
+                {jobStatus[job.status].label}
+              </Badge>
+            )}
             {job.statusNote && (
               <p className="text-xs text-muted-foreground">{job.statusNote}</p>
             )}
@@ -271,6 +231,18 @@ export function PrintJobs({
                 </MailRowAction>
               </>
             )}
+            {job.held && (
+              <MailRowAction
+                onClick={() =>
+                  act(
+                    () => setPrintJobStatus(job.id, "queued"),
+                    "Wieder freigegeben, das Gateway versucht es erneut."
+                  )
+                }
+              >
+                <RotateCcwIcon aria-hidden /> Wieder freigeben
+              </MailRowAction>
+            )}
             {job.status === "queued" && (
               <MailRowAction
                 onClick={() =>
@@ -281,6 +253,11 @@ export function PrintJobs({
                 }
               >
                 <PrinterIcon aria-hidden /> Druck starten
+              </MailRowAction>
+            )}
+            {job.attempts.length > 0 && (
+              <MailRowAction onClick={() => setHistory(job)}>
+                <HistoryIcon aria-hidden /> Versuchsverlauf
               </MailRowAction>
             )}
             {job.status === "printing" && (
@@ -351,6 +328,41 @@ export function PrintJobs({
       />
 
       <Dialog
+        open={history !== null}
+        onOpenChange={(open) => !open && setHistory(null)}
+      >
+        <DialogContent className="sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Versuchsverlauf</DialogTitle>
+            <DialogDescription>
+              {history?.title}: gescheiterte und umgebuchte Druckversuche. Der
+              nächste Versuch geht bevorzugt an einen anderen Drucker.
+            </DialogDescription>
+          </DialogHeader>
+          <DataTable
+            columns={["Zeitpunkt", "Gateway", "Drucker", "Ergebnis", "Meldung"]}
+            empty="Keine Versuche."
+            rows={(history?.attempts ?? []).map((at) => [
+              <span key="t" className="text-xs whitespace-nowrap">
+                {formatDateTime(at.createdAt)}
+              </span>,
+              at.gateway || "–",
+              at.printer || "–",
+              <Badge
+                key="r"
+                variant={at.result === "rebooked" ? "warning" : "destructive"}
+              >
+                {attemptResults[at.result]}
+              </Badge>,
+              <span key="n" className="text-xs text-muted-foreground">
+                {at.note || "–"}
+              </span>,
+            ])}
+          />
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
         open={failing !== null}
         onOpenChange={(open) => !open && setFailing(null)}
       >
@@ -395,5 +407,110 @@ export function PrintJobs({
         </DialogContent>
       </Dialog>
     </div>
+  )
+}
+
+/** Sammelaktionen der Warteschlange für den Seitenkopf. */
+export function PrintQueueActions({ jobs }: { jobs: PrintJob[] }) {
+  const router = useRouter()
+  const [busy, setBusy] = React.useState(false)
+
+  async function act(
+    run: () => Promise<{ ok: boolean; error?: string }>,
+    done: string
+  ) {
+    setBusy(true)
+    const res = await run()
+    setBusy(false)
+    if (res.ok) {
+      toast.success(done)
+      router.refresh()
+    } else toast.error(res.error)
+  }
+
+  // Älteste zuerst, wie sie gedruckt werden.
+  const queued = jobs
+    .filter((job) => job.status === "queued" && job.hasFile)
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    .slice(0, maxBatch)
+  const printed = jobs
+    .filter((job) => job.status === "printed")
+    .slice(0, maxBatch)
+
+  async function printQueue() {
+    // Fenster sofort öffnen, sonst blockiert der Browser es nach dem Warten.
+    const tab = window.open("about:blank", "_blank")
+    const ids = queued.map((job) => job.id)
+    setBusy(true)
+    const res = await setPrintJobsStatus(ids, "printing")
+    setBusy(false)
+    if (!res.ok) {
+      tab?.close()
+      toast.error(res.error)
+      return
+    }
+    const query = new URLSearchParams()
+    for (const id of ids) query.append("id", id)
+    if (tab) tab.location.href = `/print/batch?${query}`
+    toast.success(
+      `${ids.length} ${ids.length === 1 ? "Auftrag" : "Aufträge"} zum Druck gestartet.`
+    )
+    router.refresh()
+  }
+
+  return (
+    <ButtonGroup aria-label="Warteschlange">
+      <Button disabled={busy || queued.length === 0} onClick={printQueue}>
+        <PrinterIcon aria-hidden /> Warteschlange drucken
+        {queued.length > 0 && (
+          <span className="text-xs tabular-nums opacity-80">
+            {queued.length}
+          </span>
+        )}
+      </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              type="button"
+              size="icon"
+              className="w-8 border-l! border-primary-foreground/20"
+              aria-label="Weitere Aktionen der Warteschlange"
+            >
+              <ChevronDownIcon aria-hidden />
+            </Button>
+          }
+        />
+        <DropdownMenuContent align="end" className="min-w-60">
+          <DropdownMenuItem
+            disabled={busy || queued.length === 0}
+            onClick={printQueue}
+          >
+            <PrinterIcon aria-hidden /> Warteschlange drucken
+            <span className="ml-auto text-xs text-muted-foreground tabular-nums">
+              {queued.length}
+            </span>
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            disabled={busy || printed.length === 0}
+            onClick={() =>
+              act(
+                () =>
+                  setPrintJobsStatus(
+                    printed.map((job) => job.id),
+                    "posted"
+                  ),
+                "Als aufgegeben markiert."
+              )
+            }
+          >
+            <MailCheckIcon aria-hidden /> Alle gedruckten aufgegeben
+            <span className="ml-auto text-xs text-muted-foreground tabular-nums">
+              {printed.length}
+            </span>
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </ButtonGroup>
   )
 }

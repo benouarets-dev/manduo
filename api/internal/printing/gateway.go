@@ -18,6 +18,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/benouarets-dev/manduo/api/internal/blobs"
 	"github.com/benouarets-dev/manduo/api/internal/customers"
 	"github.com/benouarets-dev/manduo/api/internal/database"
 )
@@ -29,7 +30,12 @@ const (
 	HeartbeatSeconds = 30
 	// MaxAttempts: Nach so vielen Druckfehlern bleibt ein Auftrag für die Verwaltung liegen.
 	MaxAttempts = 3
-	tokenPrefix = "mpg_"
+	// RebookAfter: So lange ohne Lebenszeichen, dann übernimmt ein anderes Gateway die Aufträge.
+	// Doppeldruck ist dabei möglich; die Trennseite macht ihn beim Kuvertieren sichtbar.
+	RebookAfter = 5 * time.Minute
+	// CapabilityDashboardTOTP: Das Gateway nimmt Dashboard-Zugänge (TOTP) aus Manduo an.
+	CapabilityDashboardTOTP = "dashboard_totp"
+	tokenPrefix             = "mpg_"
 )
 
 var (
@@ -50,6 +56,9 @@ type Printer struct {
 	Supplies     map[string]int32 `json:"supplies"`
 	IsDefault    bool             `json:"isDefault"`
 	UpdatedAt    time.Time        `json:"updatedAt"`
+	// Printed30d und Failed30d: gedruckte Aufträge und Fehlversuche der letzten 30 Tage.
+	Printed30d int `json:"printed30d"`
+	Failed30d  int `json:"failed30d"`
 }
 
 // Gateway ist ein Druck-Gateway beim Mandanten.
@@ -63,7 +72,13 @@ type Gateway struct {
 	Online           bool       `json:"online"`
 	PairingExpiresAt *time.Time `json:"pairingExpiresAt"`
 	CreatedAt        time.Time  `json:"createdAt"`
-	Printers         []Printer  `json:"printers"`
+	// MaxParallelJobs: so viele Aufträge gleichzeitig, höchstens einer je Drucker.
+	MaxParallelJobs int `json:"maxParallelJobs"`
+	// ActiveJobs: Aufträge, die gerade an diesem Gateway gedruckt werden.
+	ActiveJobs int `json:"activeJobs"`
+	// DashboardTOTP: Das Gateway nimmt Dashboard-Zugänge aus Manduo an (neuere Versionen).
+	DashboardTOTP bool      `json:"dashboardTotp"`
+	Printers      []Printer `json:"printers"`
 }
 
 // Pairing ist ein neuer Kopplungscode; er wird nur einmal angezeigt.
@@ -102,13 +117,16 @@ func normalizeCode(code string) string {
 // ListGateways liefert alle Gateways mit Druckern (Verwaltung).
 func ListGateways(ctx context.Context, tx pgx.Tx, a database.Actor) ([]Gateway, error) {
 	rows, err := tx.Query(ctx, `
-SELECT id, name, status, version, hostname, last_seen_at, pairing_expires_at, created_at
-FROM print_gateways WHERE tenant_id = $1 AND status <> 'revoked' ORDER BY created_at, id`, a.TenantID)
+SELECT g.id, g.name, g.status, g.version, g.hostname, g.last_seen_at, g.pairing_expires_at, g.created_at,
+       g.max_parallel_jobs, $2 = ANY(g.capabilities),
+       (SELECT count(*) FROM print_jobs j WHERE j.tenant_id = g.tenant_id AND j.gateway_id = g.id AND j.status = 'printing')
+FROM print_gateways g WHERE g.tenant_id = $1 AND g.status <> 'revoked' ORDER BY g.created_at, g.id`, a.TenantID, CapabilityDashboardTOTP)
 	if err != nil {
 		return nil, err
 	}
 	gateways, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (g Gateway, err error) {
-		err = row.Scan(&g.ID, &g.Name, &g.Status, &g.Version, &g.Hostname, &g.LastSeenAt, &g.PairingExpiresAt, &g.CreatedAt)
+		err = row.Scan(&g.ID, &g.Name, &g.Status, &g.Version, &g.Hostname, &g.LastSeenAt, &g.PairingExpiresAt, &g.CreatedAt,
+			&g.MaxParallelJobs, &g.DashboardTOTP, &g.ActiveJobs)
 		g.Online = g.LastSeenAt != nil && time.Since(*g.LastSeenAt) < 3*HeartbeatSeconds*time.Second
 		if g.PairingExpiresAt != nil && g.PairingExpiresAt.Before(time.Now()) {
 			g.PairingExpiresAt = nil
@@ -120,16 +138,24 @@ FROM print_gateways WHERE tenant_id = $1 AND status <> 'revoked' ORDER BY create
 		return nil, err
 	}
 	rows, err = tx.Query(ctx, `
-SELECT gateway_id, printer_id, name, uri, color, duplex, state, state_message, supplies, is_default, updated_at
-FROM print_printers WHERE tenant_id = $1 ORDER BY name, printer_id`, a.TenantID)
+SELECT p.gateway_id, p.printer_id, p.name, p.uri, p.color, p.duplex, p.state, p.state_message, p.supplies, p.is_default, p.updated_at,
+       (SELECT count(*) FROM print_jobs j WHERE j.tenant_id = p.tenant_id AND j.gateway_id = p.gateway_id AND j.printer_id = p.printer_id
+          AND j.printed_at > now() - interval '30 days'),
+       (SELECT count(*) FROM print_job_attempts x WHERE x.tenant_id = p.tenant_id AND x.gateway_id = p.gateway_id AND x.printer_id = p.printer_id
+          AND x.result IN ('failed', 'rejected') AND x.created_at > now() - interval '30 days')
+FROM print_printers p WHERE p.tenant_id = $1 ORDER BY p.name, p.printer_id`, a.TenantID)
 	if err != nil {
 		return nil, err
 	}
 	printers, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (p Printer, err error) {
 		var supplies []byte
-		err = row.Scan(&p.GatewayID, &p.PrinterID, &p.Name, &p.URI, &p.Color, &p.Duplex, &p.State, &p.StateMessage, &supplies, &p.IsDefault, &p.UpdatedAt)
-		p.Supplies = map[string]int32{}
+		err = row.Scan(&p.GatewayID, &p.PrinterID, &p.Name, &p.URI, &p.Color, &p.Duplex, &p.State, &p.StateMessage, &supplies, &p.IsDefault, &p.UpdatedAt,
+			&p.Printed30d, &p.Failed30d)
 		_ = json.Unmarshal(supplies, &p.Supplies)
+		if p.Supplies == nil {
+			// Gateways ohne Füllstandsmeldung speichern null.
+			p.Supplies = map[string]int32{}
+		}
 		return p, err
 	})
 	if err != nil {
@@ -219,7 +245,8 @@ WHERE tenant_id = $1 AND id = $2 AND status <> 'revoked'`, a.TenantID, id)
 	return database.Audit(ctx, tx, a, "print.gateway_revoked", "print_gateway", id)
 }
 
-// SetDefaultPrinter legt den Drucker fest, an den Aufträge gehen.
+// SetDefaultPrinter legt den bevorzugten Drucker fest: Bei gleicher Auslastung bekommt er den
+// nächsten Auftrag, die übrigen bereiten Drucker drucken parallel mit.
 func SetDefaultPrinter(ctx context.Context, tx pgx.Tx, a database.Actor, gateway uuid.UUID, printer string) error {
 	if _, err := tx.Exec(ctx, `UPDATE print_printers SET is_default = false WHERE tenant_id = $1 AND is_default`, a.TenantID); err != nil {
 		return err
@@ -419,21 +446,53 @@ RETURNING id`, a.TenantID, gateway, keep, note)
 	return nil
 }
 
+// Hello ist die Anmeldung eines Gateways nach dem Verbindungsaufbau.
+type Hello struct {
+	Hostname, Version string
+	Printers          []GatewayPrinter
+	// ActiveJobIDs: Aufträge, die das Gateway noch druckt oder noch nicht zurückgemeldet hat.
+	ActiveJobIDs []string
+	// MaxParallelJobs: 0 bei älteren Gateways, dann höchstens ein Auftrag gleichzeitig.
+	MaxParallelJobs int32
+	Capabilities    []string
+}
+
 // HelloGateway gleicht nach dem Verbindungsaufbau ab: Aufträge, die das Gateway nicht mehr
-// kennt, gehen zurück in die Warteschlange.
-func HelloGateway(ctx context.Context, pool *pgxpool.Pool, tenant, gateway uuid.UUID, printers []GatewayPrinter, hostname, version string, active []string) error {
-	if err := ReportPrinters(ctx, pool, tenant, gateway, printers, hostname, version); err != nil {
-		return err
+// kennt, gehen zurück in die Warteschlange. Liefert die Aufträge, die beim Gateway bleiben.
+func HelloGateway(ctx context.Context, pool *pgxpool.Pool, tenant, gateway uuid.UUID, h Hello) ([]uuid.UUID, error) {
+	if err := ReportPrinters(ctx, pool, tenant, gateway, h.Printers, h.Hostname, h.Version); err != nil {
+		return nil, err
 	}
 	keep := []uuid.UUID{}
-	for _, raw := range active {
+	for _, raw := range h.ActiveJobIDs {
 		if id, err := uuid.Parse(raw); err == nil {
 			keep = append(keep, id)
 		}
 	}
-	return database.WithWorkerTenant(ctx, pool, tenant, func(tx pgx.Tx, a database.Actor) error {
-		return requeueGatewayJobs(ctx, tx, a, gateway, keep, "Gateway neu verbunden, Auftrag wird erneut gedruckt")
+	parallel := min(max(int(h.MaxParallelJobs), 1), 64)
+	capabilities := []string{}
+	for _, c := range h.Capabilities {
+		if c = strings.TrimSpace(c); c != "" && len(c) <= 50 && len(capabilities) < 20 {
+			capabilities = append(capabilities, c)
+		}
+	}
+	var kept []uuid.UUID
+	err := database.WithWorkerTenant(ctx, pool, tenant, func(tx pgx.Tx, a database.Actor) error {
+		if _, err := tx.Exec(ctx, `UPDATE print_gateways SET max_parallel_jobs = $3, capabilities = $4 WHERE tenant_id = $1 AND id = $2`,
+			tenant, gateway, parallel, capabilities); err != nil {
+			return err
+		}
+		if err := requeueGatewayJobs(ctx, tx, a, gateway, keep, "Gateway neu verbunden, Auftrag wird erneut gedruckt"); err != nil {
+			return err
+		}
+		rows, err := tx.Query(ctx, `SELECT id FROM print_jobs WHERE tenant_id = $1 AND gateway_id = $2 AND status = 'printing'`, tenant, gateway)
+		if err != nil {
+			return err
+		}
+		kept, err = pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+		return err
 	})
+	return kept, err
 }
 
 // Assignment ist ein Auftrag für das Gateway (AssignJob im Vertrag).
@@ -449,97 +508,163 @@ type Assignment struct {
 	Title     string `json:"title"`
 }
 
-// NextAssignment weist dem Gateway den ältesten wartenden Auftrag zu – höchstens einen
-// gleichzeitig je Gateway. Die Druckdatei (Trennseite und Brief) wird dabei erzeugt und
-// gespeichert, damit Prüfsumme und Abruf übereinstimmen.
-func NextAssignment(ctx context.Context, pool *pgxpool.Pool, tenant, gateway uuid.UUID) (*Assignment, error) {
-	var out *Assignment
+// freePrinter ist ein bereiter Drucker ohne laufenden Auftrag.
+type freePrinter struct {
+	id            string
+	color, duplex bool
+}
+
+// NextAssignments verteilt wartende Aufträge auf die freien Drucker des Gateways: höchstens einer
+// je Drucker, insgesamt höchstens max_parallel_jobs. Der Standarddrucker zieht zuerst, danach der am
+// längsten unbenutzte; Farbe und Duplex prüft jeder Drucker selbst. FOR UPDATE SKIP LOCKED verteilt
+// die Warteschlange ohne Doppelzuweisung auf alle verbundenen Gateways. Die Druckdatei
+// (Trennseite und Brief) wird dabei erzeugt und gespeichert, damit Prüfsumme und Abruf übereinstimmen.
+func NextAssignments(ctx context.Context, pool *pgxpool.Pool, tenant, gateway uuid.UUID) ([]Assignment, error) {
+	var out []Assignment
 	err := database.WithWorkerTenant(ctx, pool, tenant, func(tx pgx.Tx, a database.Actor) error {
 		if err := requireActive(ctx, tx, tenant, gateway); err != nil {
 			return err
 		}
-		var busy bool
-		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM print_jobs WHERE tenant_id = $1 AND gateway_id = $2 AND status = 'printing')`,
-			tenant, gateway).Scan(&busy); err != nil || busy {
+		var slots int
+		if err := tx.QueryRow(ctx, `
+SELECT g.max_parallel_jobs - (SELECT count(*) FROM print_jobs j WHERE j.tenant_id = g.tenant_id AND j.gateway_id = g.id AND j.status = 'printing')
+FROM print_gateways g WHERE g.tenant_id = $1 AND g.id = $2`, tenant, gateway).Scan(&slots); err != nil || slots <= 0 {
 			return err
 		}
-		// Standarddrucker, wenn er an diesem Gateway hängt und bereit ist; sonst der erste bereite.
-		var printer string
-		var color bool
-		err := tx.QueryRow(ctx, `
-SELECT printer_id, color FROM print_printers
-WHERE tenant_id = $1 AND gateway_id = $2 AND state IN ('idle', 'printing', 'unknown')
-ORDER BY is_default DESC, name, printer_id LIMIT 1`, tenant, gateway).Scan(&printer, &color)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil
-		}
+		rows, err := tx.Query(ctx, `
+SELECT p.printer_id, p.color, p.duplex FROM print_printers p
+WHERE p.tenant_id = $1 AND p.gateway_id = $2 AND p.state IN ('idle', 'printing', 'unknown')
+  AND NOT EXISTS (SELECT 1 FROM print_jobs j WHERE j.tenant_id = p.tenant_id AND j.gateway_id = p.gateway_id
+                  AND j.printer_id = p.printer_id AND j.status = 'printing')
+ORDER BY p.is_default DESC, p.last_assigned_at NULLS FIRST, p.name, p.printer_id`, tenant, gateway)
 		if err != nil {
 			return err
 		}
-		var id uuid.UUID
-		err = tx.QueryRow(ctx, `
-SELECT id FROM print_jobs
-WHERE tenant_id = $1 AND status = 'queued' AND content IS NOT NULL AND attempts < $2 AND (NOT color OR $3)
-ORDER BY created_at, id LIMIT 1 FOR UPDATE SKIP LOCKED`, tenant, MaxAttempts, color).Scan(&id)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil
-		}
+		printers, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (p freePrinter, err error) {
+			err = row.Scan(&p.id, &p.color, &p.duplex)
+			return p, err
+		})
 		if err != nil {
 			return err
 		}
-		file, err := JobPrintFile(ctx, tx, a, id)
-		if err != nil {
-			return err
-		}
-		sum := sha256.Sum256(file.Content)
-		pages, err := inspectPDF(ctx, file.Content)
-		if err != nil {
-			return err
-		}
-		var job Job
-		if job, err = GetJob(ctx, tx, a, id); err != nil {
-			return err
-		}
-		if _, err := tx.Exec(ctx, `
-UPDATE print_jobs SET status = 'printing', status_note = '', printing_at = now(), gateway_id = $3, printer_id = $4,
-  assigned_at = now(), print_file = $5, print_sha256 = $6
-WHERE tenant_id = $1 AND id = $2`, tenant, id, gateway, printer, file.Content, sum[:]); err != nil {
-			return err
-		}
-		if err := addEvent(ctx, tx, a, id, JobPrinting, "gateway", "An Drucker "+printer+" übergeben", uuid.Nil); err != nil {
-			return err
-		}
-		out = &Assignment{
-			JobID: id.String(), PrinterID: printer, FileURL: "/v1/print-gateway/jobs/" + id.String() + "/file",
-			SHA256: hex.EncodeToString(sum[:]), Pages: int32(pages), Color: job.Color, Duplex: job.Duplex, Copies: 1, Title: job.Title,
+		for _, p := range printers {
+			if len(out) >= slots {
+				break
+			}
+			var id uuid.UUID
+			// Drucker meiden, an denen der Auftrag schon gescheitert ist – außer es gibt keinen
+			// anderen bereiten, passenden Drucker im Mandanten (dann lieber erneut versuchen).
+			err := tx.QueryRow(ctx, `
+SELECT j.id FROM print_jobs j
+WHERE j.tenant_id = $1 AND j.status = 'queued' AND (j.content IS NOT NULL OR j.content_key IS NOT NULL) AND j.attempts < $2
+  AND (NOT j.color OR $5) AND (NOT j.duplex OR $6)
+  AND (
+    NOT EXISTS (SELECT 1 FROM print_job_attempts f
+                WHERE f.tenant_id = j.tenant_id AND f.job_id = j.id AND f.gateway_id = $3 AND f.printer_id = $4
+                  AND f.result IN ('failed', 'rejected'))
+    OR NOT EXISTS (SELECT 1 FROM print_printers o
+                   JOIN print_gateways g ON g.tenant_id = o.tenant_id AND g.id = o.gateway_id
+                   WHERE o.tenant_id = j.tenant_id AND o.state IN ('idle', 'printing', 'unknown')
+                     AND g.status = 'active' AND g.last_seen_at > now() - $7::interval
+                     AND (NOT j.color OR o.color) AND (NOT j.duplex OR o.duplex)
+                     AND NOT EXISTS (SELECT 1 FROM print_job_attempts f
+                                     WHERE f.tenant_id = j.tenant_id AND f.job_id = j.id
+                                       AND f.gateway_id = o.gateway_id AND f.printer_id = o.printer_id
+                                       AND f.result IN ('failed', 'rejected')))
+  )
+ORDER BY j.created_at, j.id LIMIT 1 FOR UPDATE OF j SKIP LOCKED`, tenant, MaxAttempts, gateway, p.id, p.color, p.duplex,
+				fmt.Sprintf("%d seconds", int(offlineAfter.Seconds()))).Scan(&id)
+			if errors.Is(err, pgx.ErrNoRows) {
+				continue
+			}
+			if err != nil {
+				return err
+			}
+			next, err := assignJob(ctx, tx, a, gateway, p.id, id)
+			if err != nil {
+				return err
+			}
+			out = append(out, next)
 		}
 		return nil
 	})
 	return out, err
 }
 
+// assignJob übergibt einen Auftrag an einen Drucker des Gateways.
+func assignJob(ctx context.Context, tx pgx.Tx, a database.Actor, gateway uuid.UUID, printer string, id uuid.UUID) (Assignment, error) {
+	file, err := JobPrintFile(ctx, tx, a, id)
+	if err != nil {
+		return Assignment{}, err
+	}
+	sum := sha256.Sum256(file.Content)
+	pages, err := inspectPDF(ctx, file.Content)
+	if err != nil {
+		return Assignment{}, err
+	}
+	job, err := GetJob(ctx, tx, a, id)
+	if err != nil {
+		return Assignment{}, err
+	}
+	data, key := blobs.Offload(ctx, a.TenantID, "print-files", file.Content, "application/pdf")
+	if _, err := tx.Exec(ctx, `
+UPDATE print_jobs SET status = 'printing', status_note = '', printing_at = now(), gateway_id = $3, printer_id = $4,
+  assigned_at = now(), print_file = $5, print_file_key = $7, print_sha256 = $6
+WHERE tenant_id = $1 AND id = $2`, a.TenantID, id, gateway, printer, data, sum[:], key); err != nil {
+		return Assignment{}, err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE print_printers SET last_assigned_at = now() WHERE tenant_id = $1 AND gateway_id = $2 AND printer_id = $3`,
+		a.TenantID, gateway, printer); err != nil {
+		return Assignment{}, err
+	}
+	if err := addEvent(ctx, tx, a, id, JobPrinting, "gateway", "An Drucker "+printer+" übergeben", uuid.Nil); err != nil {
+		return Assignment{}, err
+	}
+	return Assignment{
+		JobID: id.String(), PrinterID: printer, FileURL: "/v1/print-gateway/jobs/" + id.String() + "/file",
+		SHA256: hex.EncodeToString(sum[:]), Pages: int32(pages), Color: job.Color, Duplex: job.Duplex, Copies: 1, Title: job.Title,
+	}, nil
+}
+
 // GatewayFile liefert die zugewiesene Druckdatei – nur dem Gateway, dem der Auftrag gehört.
 func GatewayFile(ctx context.Context, pool *pgxpool.Pool, tenant, gateway, job uuid.UUID) ([]byte, error) {
 	var content []byte
+	var key *string
 	err := database.WithWorkerTenant(ctx, pool, tenant, func(tx pgx.Tx, a database.Actor) error {
 		return tx.QueryRow(ctx, `
-SELECT print_file FROM print_jobs WHERE tenant_id = $1 AND id = $2 AND gateway_id = $3 AND status = 'printing' AND print_file IS NOT NULL`,
-			tenant, job, gateway).Scan(&content)
+SELECT print_file, print_file_key FROM print_jobs WHERE tenant_id = $1 AND id = $2 AND gateway_id = $3 AND status = 'printing'
+  AND (print_file IS NOT NULL OR print_file_key IS NOT NULL)`,
+			tenant, job, gateway).Scan(&content, &key)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
-		err = customers.ErrNotFound
+		return nil, customers.ErrNotFound
 	}
-	return content, err
+	if err != nil {
+		return nil, err
+	}
+	return blobs.Resolve(ctx, content, key)
 }
 
-// StillAssigned prüft, ob ein Auftrag noch bei diesem Gateway liegt (sonst CancelJob senden).
-func StillAssigned(ctx context.Context, pool *pgxpool.Pool, tenant, gateway, job uuid.UUID) (bool, error) {
-	var ok bool
+// StillAssigned liefert, welche der genannten Aufträge noch bei diesem Gateway liegen; den
+// übrigen schickt die Sitzung CancelJob (zurückgestellt, beendet oder umgebucht).
+func StillAssigned(ctx context.Context, pool *pgxpool.Pool, tenant, gateway uuid.UUID, jobs []uuid.UUID) (map[uuid.UUID]bool, error) {
+	out := map[uuid.UUID]bool{}
+	if len(jobs) == 0 {
+		return out, nil
+	}
 	err := database.WithWorkerTenant(ctx, pool, tenant, func(tx pgx.Tx, a database.Actor) error {
-		return tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM print_jobs WHERE tenant_id = $1 AND id = $2 AND gateway_id = $3 AND status = 'printing')`,
-			tenant, job, gateway).Scan(&ok)
+		rows, err := tx.Query(ctx, `SELECT id FROM print_jobs WHERE tenant_id = $1 AND id = ANY($2) AND gateway_id = $3 AND status = 'printing'`,
+			tenant, jobs, gateway)
+		if err != nil {
+			return err
+		}
+		ids, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+		for _, id := range ids {
+			out[id] = true
+		}
+		return err
 	})
-	return ok, err
+	return out, err
 }
 
 // GatewayJobUpdate verarbeitet eine Rückmeldung: gedruckt, oder bei Fehler zurück in die
@@ -575,6 +700,17 @@ func GatewayJobUpdate(ctx context.Context, pool *pgxpool.Pool, tenant, gateway, 
 			note := "Druckfehler"
 			if message != "" {
 				note += ": " + message
+			}
+			// Versuchsverlauf: Der nächste Versuch geht bevorzugt an einen anderen Drucker.
+			result := "failed"
+			if state == "JOB_STATE_REJECTED" {
+				result = "rejected"
+			}
+			if _, err := tx.Exec(ctx, `
+INSERT INTO print_job_attempts (tenant_id, job_id, gateway_id, printer_id, result, note)
+SELECT tenant_id, id, gateway_id, coalesce(printer_id, ''), $3, $4 FROM print_jobs WHERE tenant_id = $1 AND id = $2`,
+				tenant, job, result, message); err != nil {
+				return err
 			}
 			var attempts int
 			if err := tx.QueryRow(ctx, `

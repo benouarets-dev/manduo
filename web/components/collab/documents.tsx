@@ -178,6 +178,7 @@ export function DocumentTable({
   canDelete,
   folders = [],
   customers,
+  selectable = false,
 }: {
   documents: Document[]
   staff?: boolean
@@ -185,9 +186,13 @@ export function DocumentTable({
   canDelete?: boolean
   folders?: DocumentFolder[]
   customers?: { id: string; name: string }[]
+  /** Checkboxen für Sammelaktionen (im BulkSelection-Rahmen). */
+  selectable?: boolean
 }) {
   return (
     <DataTable
+      selectable={selectable}
+      rowKeys={documents.map((d) => d.id)}
       columns={[
         "Name",
         "Ordner",

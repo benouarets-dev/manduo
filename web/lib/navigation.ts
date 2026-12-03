@@ -1,13 +1,12 @@
 import {
+  AppWindowIcon,
   AtSignIcon,
-  BarChart3Icon,
   Building2Icon,
   CalendarIcon,
   ChartColumnIcon,
   CircleHelpIcon,
   ClipboardCheckIcon,
   CoinsIcon,
-  CookieIcon,
   CreditCardIcon,
   FileSpreadsheetIcon,
   FileTextIcon,
@@ -135,10 +134,9 @@ const administration: Section[] = [
   {
     label: "Website",
     items: [
+      { href: "/websites", label: "Websites", icon: AppWindowIcon },
       { href: "/cms", label: "Inhalte", icon: LayersIcon },
       { href: "/forms", label: "Formulare", icon: FileSpreadsheetIcon },
-      { href: "/analytics", label: "Analytics", icon: BarChart3Icon },
-      { href: "/cookies", label: "DSGVO & Cookies", icon: CookieIcon },
     ],
   },
 ]

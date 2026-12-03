@@ -46,9 +46,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Spinner } from "@/components/ui/spinner"
+import type { MailSender } from "@/lib/delivery-types"
 import type { FormState } from "@/lib/form"
 
-export type MailSender = { value: "purpose" | "personal"; label: string }
 
 const nouns = {
   invoice: { one: "Rechnung", issue: "ausgestellt" },
@@ -71,6 +71,8 @@ export function DeliveryMenu({
   primary = true,
   label,
   compact = false,
+  channel,
+  onChannelChange,
 }: {
   kind: DeliveryKind
   id: string
@@ -90,8 +92,13 @@ export function DeliveryMenu({
   label?: string
   /** Nur ein Symbol, etwa in Tabellenzeilen. */
   compact?: boolean
+  /** Von außen gesteuert, etwa aus einem Zeilenmenü; dann ohne eigenes Menü. */
+  channel?: DeliveryChannel | null
+  onChannelChange?: (channel: DeliveryChannel | null) => void
 }) {
-  const [open, setOpen] = useState<DeliveryChannel | null>(null)
+  const [ownOpen, setOwnOpen] = useState<DeliveryChannel | null>(null)
+  const open = channel !== undefined ? channel : ownOpen
+  const setOpen = onChannelChange ?? setOwnOpen
   const trigger = useRef<HTMLButtonElement>(null)
   const noun = { ...nouns[kind], one: label ?? nouns[kind].one }
   const draftNote = draft
@@ -124,60 +131,62 @@ export function DeliveryMenu({
 
   return (
     <>
-      <DropdownMenu>
-        {compact ? (
-          <DropdownMenuTrigger
-            render={
-              <Button
-                ref={trigger}
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label={`${noun.one} absenden`}
-                title={`${noun.one} absenden`}
-                disabled={pending}
-              />
-            }
-          >
-            {pending ? <Spinner /> : <SendIcon aria-hidden />}
-          </DropdownMenuTrigger>
-        ) : (
-          <DropdownMenuTrigger
-            render={
-              <Button
-                ref={trigger}
-                type="button"
-                variant={primary ? "default" : "outline"}
-                className="px-2.5"
-                disabled={pending}
-              />
-            }
-          >
-            {pending ? <Spinner /> : <SendIcon aria-hidden />}
-            {noun.one} absenden
-            <ChevronDownIcon aria-hidden />
-          </DropdownMenuTrigger>
-        )}
-        <DropdownMenuContent align="end" className="min-w-64">
-          <DropdownMenuGroup>
-            <DropdownMenuItem onClick={() => setOpen("email")}>
-              <MailIcon aria-hidden /> Per E-Mail versenden
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => setOpen("post")}>
-              <PrinterIcon aria-hidden /> Per Post versenden
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => setOpen("manual")}>
-              <DownloadIcon aria-hidden /> Manuell versenden
-            </DropdownMenuItem>
-          </DropdownMenuGroup>
-          {extraItems && (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuGroup>{extraItems}</DropdownMenuGroup>
-            </>
+      {channel === undefined && (
+        <DropdownMenu>
+          {compact ? (
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  ref={trigger}
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={`${noun.one} absenden`}
+                  title={`${noun.one} absenden`}
+                  disabled={pending}
+                />
+              }
+            >
+              {pending ? <Spinner /> : <SendIcon aria-hidden />}
+            </DropdownMenuTrigger>
+          ) : (
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  ref={trigger}
+                  type="button"
+                  variant={primary ? "default" : "outline"}
+                  className="px-2.5"
+                  disabled={pending}
+                />
+              }
+            >
+              {pending ? <Spinner /> : <SendIcon aria-hidden />}
+              {noun.one} absenden
+              <ChevronDownIcon aria-hidden />
+            </DropdownMenuTrigger>
           )}
-        </DropdownMenuContent>
-      </DropdownMenu>
+          <DropdownMenuContent align="end" className="min-w-64">
+            <DropdownMenuGroup>
+              <DropdownMenuItem onClick={() => setOpen("email")}>
+                <MailIcon aria-hidden /> Per E-Mail versenden
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setOpen("post")}>
+                <PrinterIcon aria-hidden /> Per Post versenden
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setOpen("manual")}>
+                <DownloadIcon aria-hidden /> Manuell versenden
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+            {extraItems && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuGroup>{extraItems}</DropdownMenuGroup>
+              </>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
 
       <Dialog
         open={open === "email"}

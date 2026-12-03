@@ -1,5 +1,7 @@
 import type { Metadata } from "next"
 
+import { BulkBar, BulkSelection } from "@/components/bulk-selection"
+import { UpcomingContracts } from "@/components/collab/contract-terms"
 import { DocumentTable } from "@/components/collab/documents"
 import { DocumentWorkspace } from "@/components/collab/document-workspace"
 import { ListToolbar } from "@/components/list-toolbar"
@@ -7,6 +9,7 @@ import { ListView } from "@/components/list-view"
 import { Pager } from "@/components/pager"
 import {
   api,
+  type ContractTerms,
   type CustomerPage,
   type DocumentFolder,
   type DocumentPage,
@@ -34,11 +37,12 @@ export default async function Page({ searchParams }: PageProps<"/documents">) {
     docParams.set("unassigned", "true")
   }
 
-  const [me, page, customers, foldersRes] = await Promise.all([
+  const [me, page, customers, foldersRes, termsRes] = await Promise.all([
     api<Me>("/v1/me"),
     api<DocumentPage>(`/v1/documents?${docParams.toString()}`),
     api<CustomerPage>("/v1/customers?limit=200"),
     optionalFeature(api<{ items: DocumentFolder[] }>("/v1/document-folders")),
+    optionalFeature(api<{ items: ContractTerms[] }>("/v1/contract-terms")),
   ])
 
   const folders = foldersRes?.items ?? []
@@ -55,18 +59,32 @@ export default async function Page({ searchParams }: PageProps<"/documents">) {
       unassignedOnly={unassignedOnly}
       canWrite={canTrack(me)}
     >
-      <ListView>
-        <ListToolbar list="documents" />
-        <DocumentTable
-          documents={page.items}
-          staff
-          canWrite={canTrack(me)}
-          canDelete={canManage(me)}
-          folders={folders}
-          customers={sortedCustomers}
-        />
-        <Pager total={page.total} />
-      </ListView>
+      <BulkSelection>
+        <ListView>
+          <UpcomingContracts
+            items={termsRes?.items ?? []}
+            today={new Date().toISOString().slice(0, 10)}
+          />
+          <ListToolbar list="documents" />
+          {canTrack(me) && (
+            <BulkBar
+              entity="documents"
+              noun={["Dokument", "Dokumente"]}
+              archived={query.archived === "true"}
+            />
+          )}
+          <DocumentTable
+            documents={page.items}
+            staff
+            selectable={canTrack(me)}
+            canWrite={canTrack(me)}
+            canDelete={canManage(me)}
+            folders={folders}
+            customers={sortedCustomers}
+          />
+          <Pager total={page.total} />
+        </ListView>
+      </BulkSelection>
     </DocumentWorkspace>
   )
 }

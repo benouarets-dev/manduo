@@ -9,6 +9,7 @@ import {
   StarIcon,
   Trash2Icon,
 } from "lucide-react"
+import { cn } from "cn"
 import { useRouter } from "next/navigation"
 import * as React from "react"
 import { toast } from "sonner"
@@ -26,9 +27,15 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 import type { PrintGateway, PrintGatewayPairing } from "@/lib/api"
 import { formatDateTime } from "@/lib/dates"
 
+import { DashboardAccess } from "./dashboard-access"
 import {
   createPrintGateway,
   newPrintGatewayCode,
@@ -56,8 +63,6 @@ export function PrintGateways({
   apiOrigin: string
 }) {
   const router = useRouter()
-  const [creating, setCreating] = React.useState(false)
-  const [name, setName] = React.useState("")
   const [pairing, setPairing] = React.useState<PrintGatewayPairing | null>(null)
   const [busy, setBusy] = React.useState(false)
 
@@ -79,16 +84,12 @@ export function PrintGateways({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          Das Gateway läuft in deinem Netzwerk, verbindet sich nur ausgehend mit
-          Manduo und druckt die Aufträge samt Trennseite auf dem
-          Standarddrucker.
-        </p>
-        <Button onClick={() => setCreating(true)}>
-          <PlusIcon aria-hidden /> Gateway koppeln
-        </Button>
-      </div>
+      <p className="max-w-2xl text-sm text-muted-foreground">
+        Das Gateway läuft in deinem Netzwerk und verbindet sich nur ausgehend
+        mit Manduo. Alle bereiten, passenden Drucker drucken parallel, auch über
+        mehrere Gateways; scheitert ein Drucker, übernimmt ein anderer. Fällt
+        ein Gateway 5 Minuten aus, übernimmt ein anderes seine Aufträge.
+      </p>
 
       {gateways.length === 0 ? (
         <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
@@ -107,7 +108,18 @@ export function PrintGateways({
                   />
                   <div>
                     <p className="flex items-center gap-2 font-semibold">
-                      {gw.name}
+                      <DetailTip
+                        details={[
+                          gw.hostname,
+                          gw.version && `Version ${gw.version}`,
+                          gw.status === "active" &&
+                            `bis zu ${gw.maxParallelJobs} Aufträge parallel, ${gw.activeJobs} ${gw.activeJobs === 1 ? "läuft" : "laufen"}`,
+                          gw.lastSeenAt &&
+                            `zuletzt ${formatDateTime(gw.lastSeenAt)}`,
+                        ]}
+                      >
+                        {gw.name}
+                      </DetailTip>
                       {gw.status === "pending" ? (
                         <Badge variant="outline">Nicht gekoppelt</Badge>
                       ) : gw.online ? (
@@ -116,19 +128,15 @@ export function PrintGateways({
                         <Badge variant="destructive">Offline</Badge>
                       )}
                     </p>
-                    <p className="text-xs text-muted-foreground">
-                      {[
-                        gw.hostname,
-                        gw.version && `Version ${gw.version}`,
-                        gw.lastSeenAt &&
-                          `zuletzt ${formatDateTime(gw.lastSeenAt)}`,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ") || "Wartet auf Kopplung"}
-                    </p>
+                    {gw.status === "pending" && (
+                      <p className="text-xs text-muted-foreground">
+                        Wartet auf Kopplung
+                      </p>
+                    )}
                   </div>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
+                  <DashboardAccess gateway={gw} />
                   <Button
                     size="sm"
                     variant="outline"
@@ -174,33 +182,40 @@ export function PrintGateways({
                           />
                           <div className="min-w-0">
                             <p className="font-medium">
-                              {pr.name || pr.printerId}
+                              <DetailTip
+                                details={[
+                                  [
+                                    pr.color ? "Farbe" : "s/w",
+                                    pr.duplex && "Duplex",
+                                  ]
+                                    .filter(Boolean)
+                                    .join(" · "),
+                                  pr.uri,
+                                ]}
+                              >
+                                {pr.name || pr.printerId}
+                              </DetailTip>
                             </p>
-                            <p className="truncate text-xs text-muted-foreground">
-                              {[
-                                pr.color ? "Farbe" : "s/w",
-                                pr.duplex && "Duplex",
-                                pr.uri,
-                                pr.stateMessage,
-                              ]
-                                .filter(Boolean)
-                                .join(" · ")}
-                            </p>
+                            {pr.stateMessage && (
+                              <p className="truncate text-xs text-muted-foreground">
+                                {pr.stateMessage}
+                              </p>
+                            )}
                           </div>
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
-                          {Object.entries(pr.supplies).map(([k, v]) => (
-                            <Badge
-                              key={k}
-                              variant={v <= 10 ? "destructive" : "outline"}
-                            >
-                              {k} {v} %
-                            </Badge>
-                          ))}
+                          <PrinterStats
+                            printed={pr.printed30d}
+                            failed={pr.failed30d}
+                          />
+                          <SupplyBars supplies={pr.supplies ?? {}} />
                           <Badge variant={state.variant}>{state.label}</Badge>
                           {pr.isDefault ? (
-                            <Badge variant="secondary">
-                              <StarIcon aria-hidden /> Standard
+                            <Badge
+                              variant="secondary"
+                              title="Bevorzugt bei gleicher Auslastung; die übrigen bereiten Drucker drucken parallel mit."
+                            >
+                              <StarIcon aria-hidden /> Bevorzugt
                             </Badge>
                           ) : (
                             <Button
@@ -210,11 +225,12 @@ export function PrintGateways({
                               onClick={() =>
                                 run(
                                   () => setDefaultPrinter(gw.id, pr.printerId),
-                                  "Standarddrucker gesetzt."
+                                  "Drucker wird bei gleicher Auslastung bevorzugt."
                                 )
                               }
+                              title="Bekommt bei gleicher Auslastung den nächsten Auftrag."
                             >
-                              Als Standard
+                              Bevorzugen
                             </Button>
                           )}
                         </div>
@@ -228,6 +244,76 @@ export function PrintGateways({
         </ul>
       )}
 
+      <PairingDialog
+        pairing={pairing}
+        apiOrigin={apiOrigin}
+        onClose={() => setPairing(null)}
+      />
+    </div>
+  )
+}
+
+/** Kopplungscode anzeigen; er gilt 15 Minuten und wird nur jetzt angezeigt. */
+function PairingDialog({
+  pairing,
+  apiOrigin,
+  onClose,
+}: {
+  pairing: PrintGatewayPairing | null
+  apiOrigin: string
+  onClose: () => void
+}) {
+  return (
+    <Dialog open={pairing !== null} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Kopplungscode für {pairing?.gateway.name}</DialogTitle>
+          <DialogDescription>
+            Gib den Code im Gateway ein. Er gilt bis{" "}
+            {pairing ? formatDateTime(pairing.expiresAt) : ""} und wird nur
+            jetzt angezeigt.
+          </DialogDescription>
+        </DialogHeader>
+        {pairing && (
+          <div className="space-y-4">
+            <button
+              type="button"
+              className="flex w-full items-center justify-center gap-3 rounded-xl border bg-muted/40 py-5 font-mono text-3xl font-semibold tracking-widest"
+              onClick={() => {
+                void navigator.clipboard.writeText(pairing.code)
+                toast.success("Code kopiert.")
+              }}
+            >
+              {pairing.code}
+              <CopyIcon className="size-4 text-muted-foreground" aria-hidden />
+            </button>
+            <p className="text-xs text-muted-foreground">
+              Server-Adresse für das Gateway:{" "}
+              <span className="font-mono">{apiOrigin}</span>
+            </p>
+          </div>
+        )}
+        <DialogFooter>
+          <Button onClick={() => onClose()}>Fertig</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** „Gateway koppeln“ für den Seitenkopf: Name vergeben, danach den Kopplungscode zeigen. */
+export function CreatePrintGateway({ apiOrigin }: { apiOrigin: string }) {
+  const router = useRouter()
+  const [creating, setCreating] = React.useState(false)
+  const [name, setName] = React.useState("")
+  const [pairing, setPairing] = React.useState<PrintGatewayPairing | null>(null)
+  const [busy, setBusy] = React.useState(false)
+
+  return (
+    <>
+      <Button onClick={() => setCreating(true)}>
+        <PlusIcon aria-hidden /> Gateway koppeln
+      </Button>
       <Dialog open={creating} onOpenChange={setCreating}>
         <DialogContent>
           <DialogHeader>
@@ -253,8 +339,16 @@ export function PrintGateways({
             <Button
               disabled={busy || !name.trim()}
               onClick={async () => {
-                const data = await run(() => createPrintGateway(name.trim()))
-                if (data) {
+                setBusy(true)
+                const res = await createPrintGateway(name.trim())
+                setBusy(false)
+                if (!res.ok) {
+                  toast.error(res.error)
+                  return
+                }
+                router.refresh()
+                const data = res.data
+                {
                   setCreating(false)
                   setName("")
                   setPairing(data)
@@ -267,46 +361,123 @@ export function PrintGateways({
         </DialogContent>
       </Dialog>
 
-      <Dialog
-        open={pairing !== null}
-        onOpenChange={(o) => !o && setPairing(null)}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Kopplungscode für {pairing?.gateway.name}</DialogTitle>
-            <DialogDescription>
-              Gib den Code im Gateway ein. Er gilt bis{" "}
-              {pairing ? formatDateTime(pairing.expiresAt) : ""} und wird nur
-              jetzt angezeigt.
-            </DialogDescription>
-          </DialogHeader>
-          {pairing && (
-            <div className="space-y-4">
-              <button
-                type="button"
-                className="flex w-full items-center justify-center gap-3 rounded-xl border bg-muted/40 py-5 font-mono text-3xl font-semibold tracking-widest"
-                onClick={() => {
-                  void navigator.clipboard.writeText(pairing.code)
-                  toast.success("Code kopiert.")
-                }}
-              >
-                {pairing.code}
-                <CopyIcon
-                  className="size-4 text-muted-foreground"
-                  aria-hidden
+      <PairingDialog
+        pairing={pairing}
+        apiOrigin={apiOrigin}
+        onClose={() => setPairing(null)}
+      />
+    </>
+  )
+}
+
+/** Füllstandsfarben (IPP marker-names der Drucker, englisch). */
+const supplyColors: Record<string, { label: string; color: string }> = {
+  black: { label: "Schwarz", color: "#1f2937" },
+  cyan: { label: "Cyan", color: "#06b6d4" },
+  magenta: { label: "Magenta", color: "#d946ef" },
+  yellow: { label: "Gelb", color: "#facc15" },
+}
+const supplyOrder = ["black", "cyan", "magenta", "yellow"]
+
+/** Füllstände als Farbleisten; Name und Wert im Tooltip, fast leere (≤ 10 %) rot umrandet. */
+function SupplyBars({ supplies }: { supplies: Record<string, number> }) {
+  const entries = Object.entries(supplies)
+    .filter(([, level]) => level >= 0)
+    .sort(
+      ([a], [b]) =>
+        (supplyOrder.indexOf(a.toLowerCase()) + 1 || 99) -
+          (supplyOrder.indexOf(b.toLowerCase()) + 1 || 99) || a.localeCompare(b)
+    )
+  if (entries.length === 0) return null
+  return (
+    <div className="flex items-center gap-2">
+      {entries.map(([name, level]) => {
+        const known = supplyColors[name.toLowerCase()]
+        const label = `${known?.label ?? name}: ${level} %${level <= 10 ? " – fast leer" : ""}`
+        return (
+          <Tooltip key={name}>
+            <TooltipTrigger
+              render={
+                <span
+                  aria-label={label}
+                  className={cn(
+                    "block h-2 w-12 overflow-hidden rounded-full bg-muted",
+                    level <= 10 && "ring-1 ring-destructive"
+                  )}
                 />
-              </button>
-              <p className="text-xs text-muted-foreground">
-                Server-Adresse für das Gateway:{" "}
-                <span className="font-mono">{apiOrigin}</span>
-              </p>
-            </div>
-          )}
-          <DialogFooter>
-            <Button onClick={() => setPairing(null)}>Fertig</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+              }
+            >
+              <span
+                className="block h-full rounded-full"
+                style={{
+                  width: `${Math.min(level, 100)}%`,
+                  backgroundColor: known?.color ?? "var(--muted-foreground)",
+                }}
+              />
+            </TooltipTrigger>
+            <TooltipContent>{label}</TooltipContent>
+          </Tooltip>
+        )
+      })}
     </div>
+  )
+}
+
+/** Text mit Details im Tooltip (gepunktet unterstrichen). */
+/** Zuverlässigkeit der letzten 30 Tage: gedruckte Aufträge und Fehlversuche. */
+function PrinterStats({
+  printed,
+  failed,
+}: {
+  printed: number
+  failed: number
+}) {
+  if (printed === 0 && failed === 0) return null
+  const rate = Math.round((failed / (printed + failed)) * 100)
+  return (
+    <span className="text-xs text-muted-foreground tabular-nums">
+      <DetailTip
+        details={[
+          "Letzte 30 Tage",
+          `${printed} ${printed === 1 ? "Auftrag" : "Aufträge"} gedruckt`,
+          `${failed} ${failed === 1 ? "Fehlversuch" : "Fehlversuche"}${failed > 0 ? ` (${rate} %)` : ""}`,
+        ]}
+      >
+        {printed} gedruckt
+        {failed > 0 && (
+          <span className={rate >= 20 ? "text-destructive" : undefined}>
+            {" "}
+            · {failed} Fehler
+          </span>
+        )}
+      </DetailTip>
+    </span>
+  )
+}
+
+function DetailTip({
+  details,
+  children,
+}: {
+  details: (string | false | null | undefined)[]
+  children: React.ReactNode
+}) {
+  const lines = details.filter(Boolean) as string[]
+  if (lines.length === 0) return <>{children}</>
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <span className="cursor-default underline decoration-muted-foreground/50 decoration-dotted underline-offset-4" />
+        }
+      >
+        {children}
+      </TooltipTrigger>
+      <TooltipContent className="flex flex-col items-start">
+        {lines.map((line) => (
+          <span key={line}>{line}</span>
+        ))}
+      </TooltipContent>
+    </Tooltip>
   )
 }

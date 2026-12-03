@@ -12,6 +12,10 @@ import (
 )
 
 func ownerConn(ctx context.Context) (*pgx.Conn, error) {
+	// Dateien im Bucket wandern mit ins Archiv bzw. aus ihm in den Bucket.
+	if err := useObjectStorage(); err != nil {
+		return nil, err
+	}
 	dsn := os.Getenv("MANDUO_OWNER_DATABASE_URL")
 	if dsn == "" {
 		return nil, errors.New("MANDUO_OWNER_DATABASE_URL is required")

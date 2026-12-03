@@ -2,10 +2,17 @@ import {
   Building2Icon,
   GaugeIcon,
   HardDriveIcon,
+  PanelRightIcon,
+  PencilIcon,
   ServerIcon,
 } from "lucide-react"
 import type { Metadata } from "next"
 
+import {
+  RowDialogItem,
+  RowDialogMenu,
+  RowDialogs,
+} from "@/components/row-dialogs"
 import { TenantEditDialog } from "@/components/stalwart/directory-edit-dialog"
 import { DataTable } from "@/components/data-table"
 import { ListToolbar } from "@/components/list-toolbar"
@@ -80,10 +87,18 @@ export default async function Page({
                 <MailListCell key="name" primary={tenant.name} />,
                 <MailStorageSummary key="storage" {...tenantStorage(tenant)} />,
                 tenant.createdAt ? formatDate(tenant.createdAt) : "–",
-                <div key={tenant.id} className="flex items-center gap-1">
+                <RowDialogs key={tenant.id}>
                   <TenantDetails tenant={tenant} />
                   <TenantEditDialog tenant={tenant} />
-                </div>,
+                  <RowDialogMenu label={tenant.name}>
+                    <RowDialogItem name="details">
+                      <PanelRightIcon aria-hidden /> Details
+                    </RowDialogItem>
+                    <RowDialogItem name="edit">
+                      <PencilIcon aria-hidden /> Bearbeiten
+                    </RowDialogItem>
+                  </RowDialogMenu>
+                </RowDialogs>,
               ])}
             />
             <Pager total={items.length} />
@@ -134,12 +149,8 @@ function TenantStatistics({
       <MetricCard
         icon={GaugeIcon}
         label="Postfachkontingent"
-        value={
-          formatMB(quotaMb)
-        }
-        description={
-          "Aus aktiven Postfächern der zugeordneten Domains"
-        }
+        value={formatMB(quotaMb)}
+        description={"Aus aktiven Postfächern der zugeordneten Domains"}
       />
       <MetricCard
         icon={ServerIcon}

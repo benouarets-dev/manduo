@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"html"
 	"net/http"
 	"net/mail"
 	"strings"
@@ -61,6 +60,25 @@ type deliverable struct {
 
 var errDocumentDraft = fail(http.StatusConflict, "document_draft")
 
+// invoiceFileLabel benennt den Anhang nach der Art der Rechnung, etwa „Gutschrift-RE-2026-0013.pdf“.
+func invoiceFileLabel(kind string) string {
+	switch kind {
+	case "credit_note":
+		return "Gutschrift"
+	case "cancellation":
+		return "Stornorechnung"
+	case "advance":
+		return "Abschlagsrechnung"
+	case "partial":
+		return "Teilrechnung"
+	case "installment":
+		return "Ratenrechnung"
+	case "final":
+		return "Schlussrechnung"
+	}
+	return "Rechnung"
+}
+
 func loadDeliverable(c call, kind string) (deliverable, error) {
 	d := deliverable{kind: kind}
 	var customerID uuid.UUID
@@ -88,7 +106,7 @@ func loadDeliverable(c call, kind string) (deliverable, error) {
 		if err != nil {
 			return d, err
 		}
-		d.pdf, d.filename = content, "Rechnung-"+d.number+".pdf"
+		d.pdf, d.filename = content, invoiceFileLabel(inv.Type)+"-"+d.number+".pdf"
 	case "letter":
 		d.purpose = "default"
 		id, err := pathID(c, "id")
@@ -173,20 +191,6 @@ func recipients(in []string, field string, required bool, v customers.Validation
 	return out
 }
 
-// mailHTML setzt den Nachrichtentext als einfaches HTML mit Zeilenumbrüchen.
-func mailHTML(message string) string {
-	var b strings.Builder
-	b.WriteString(`<div style="font-family:Segoe UI,Arial,sans-serif;font-size:14px;line-height:1.5">`)
-	for i, para := range strings.Split(strings.ReplaceAll(message, "\r\n", "\n"), "\n\n") {
-		if i > 0 {
-			b.WriteString("\n")
-		}
-		b.WriteString("<p>" + strings.ReplaceAll(html.EscapeString(para), "\n", "<br>") + "</p>")
-	}
-	b.WriteString("</div>")
-	return b.String()
-}
-
 func recordDelivery(c call, d deliverable, out delivery) error {
 	if _, err := c.tx.Exec(c.ctx, `
 INSERT INTO document_deliveries (tenant_id, document_kind, document_id, channel, recipient, sender, print_job_id, created_by)
@@ -248,7 +252,7 @@ func (s *server) deliver(kind string) func(call) (result, error) {
 			}
 			msg := outlook.Outgoing{
 				Message: msgraph.Message{
-					Subject: in.Subject, HTML: mailHTML(in.Message), To: to, Cc: cc,
+					Subject: in.Subject, HTML: outlook.TextHTML(in.Message), To: to, Cc: cc,
 					Attachments: []msgraph.Attachment{{Name: d.filename, ContentType: "application/pdf", Content: d.pdf}},
 				},
 				UserID: c.actor.UserID, DocumentKind: d.kind, DocumentID: &d.id,

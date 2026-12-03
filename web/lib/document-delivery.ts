@@ -1,6 +1,6 @@
 import "server-only"
 
-import type { MailSender } from "@/components/delivery-menu"
+import type { MailSender } from "@/lib/delivery-types"
 import {
   api,
   type Customer,

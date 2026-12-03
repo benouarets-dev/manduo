@@ -94,12 +94,17 @@ export function TicketDialog({
 export function TicketTable({
   tickets,
   staff,
+  selectable = false,
 }: {
   tickets: Ticket[]
   staff?: boolean
+  /** Checkboxen für Sammelaktionen (im BulkSelection-Rahmen). */
+  selectable?: boolean
 }) {
   return (
     <DataTable
+      selectable={selectable}
+      rowKeys={tickets.map((t) => t.id)}
       columns={[
         "Nummer",
         "Betreff",

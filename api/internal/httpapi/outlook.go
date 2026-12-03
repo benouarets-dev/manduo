@@ -170,6 +170,14 @@ func (s *server) outlookRoutes(mux *http.ServeMux) {
 		html, err := outlook.SetSenderSignature(c.ctx, c.tx, c.actor, c.req.PathValue("purpose"), in.HTML)
 		return result{status: http.StatusOK, body: signatureInput{HTML: html}}, mapOutlookError(err)
 	}))
+	mux.HandleFunc("PUT /v1/integrations/outlook/mail/legal-footer", s.staff(identity.Role.CanManage, func(c call) (result, error) {
+		var in signatureInput
+		if err := decode(c, &in); err != nil {
+			return result{}, err
+		}
+		html, err := outlook.SetLegalFooter(c.ctx, c.tx, c.actor, in.HTML)
+		return result{status: http.StatusOK, body: signatureInput{HTML: html}}, mapOutlookError(err)
+	}))
 	mux.HandleFunc("PUT /v1/integrations/outlook/mail/senders/{purpose}/name", s.staff(identity.Role.CanManage, func(c call) (result, error) {
 		var in senderNameInput
 		if err := decode(c, &in); err != nil {

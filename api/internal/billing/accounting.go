@@ -99,6 +99,8 @@ type BankTransaction struct {
 	TransferID          *uuid.UUID `json:"transferId,omitempty"`
 	TransferAccountName string     `json:"transferAccountName,omitempty"`
 	CreatedAt           time.Time  `json:"createdAt"`
+	// BookedAt ist der Buchungszeitpunkt mit Uhrzeit, wenn der Kontoauszug ihn nennt.
+	BookedAt *time.Time `json:"bookedAt"`
 }
 
 type BankTransactionInput struct {
@@ -566,7 +568,7 @@ SELECT bt.id, bt.payment_account_id, pa.name, to_char(bt.booking_date, 'YYYY-MM-
        bt.matched_expense_id, coalesce(e.title, ''),
        (bt.matched_invoice_id IS NOT NULL OR bt.matched_expense_id IS NOT NULL OR bt.kind <> 'regular'),
        bt.kind, bt.transfer_id, coalesce(opa.name, ''),
-       bt.created_at
+       bt.created_at, bt.booked_at
 FROM bank_transactions bt
 JOIN payment_accounts pa ON pa.tenant_id = bt.tenant_id AND pa.id = bt.payment_account_id
 LEFT JOIN invoices i ON i.tenant_id = bt.tenant_id AND i.id = bt.matched_invoice_id
@@ -583,7 +585,7 @@ WHERE bt.tenant_id = $1`
 		query += ` AND bt.matched_invoice_id IS NULL AND bt.matched_expense_id IS NULL AND bt.kind = 'regular'`
 	}
 	args = append(args, limit)
-	query += ` ORDER BY bt.booking_date DESC, bt.id DESC LIMIT $` + itoa(len(args))
+	query += ` ORDER BY bt.booking_date DESC, bt.booked_at DESC NULLS LAST, bt.id DESC LIMIT $` + itoa(len(args))
 	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
 		return nil, err
@@ -594,7 +596,7 @@ WHERE bt.tenant_id = $1`
 			&t.Counterparty, &t.Purpose, &t.AmountCents,
 			&t.MatchedInvoiceID, &t.MatchedInvoiceNum,
 			&t.MatchedExpenseID, &t.MatchedExpenseName,
-			&t.Matched, &t.Kind, &t.TransferID, &t.TransferAccountName, &t.CreatedAt,
+			&t.Matched, &t.Kind, &t.TransferID, &t.TransferAccountName, &t.CreatedAt, &t.BookedAt,
 		)
 		return t, err
 	})
@@ -832,4 +834,63 @@ func itoa(n int) string {
 		n /= 10
 	}
 	return string(buf[i:])
+}
+
+// BankTransactionKindInput stellt eine Buchung um: regular, private_deposit (Privateinlage) oder
+// private_withdrawal (Privatentnahme).
+type BankTransactionKindInput struct {
+	Kind string `json:"kind"`
+}
+
+// SetBankTransactionKind markiert eine Buchung als privat oder wieder als normale Zahlung. Eine
+// zugeordnete Buchung muss erst gelöst werden; eine Umbuchung nur, wenn sie keine Gegenbuchung hat.
+func SetBankTransactionKind(ctx context.Context, tx pgx.Tx, a database.Actor, id uuid.UUID, in BankTransactionKindInput) (BankTransaction, error) {
+	var (
+		amount     int64
+		kind       string
+		transferID *uuid.UUID
+		matched    bool
+	)
+	err := tx.QueryRow(ctx, `
+SELECT amount_cents, kind, transfer_id, matched_invoice_id IS NOT NULL OR matched_expense_id IS NOT NULL
+FROM bank_transactions WHERE tenant_id = $1 AND id = $2 FOR UPDATE`, a.TenantID, id).Scan(&amount, &kind, &transferID, &matched)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return BankTransaction{}, customers.ErrNotFound
+	}
+	if err != nil {
+		return BankTransaction{}, err
+	}
+	switch {
+	case in.Kind != "regular" && in.Kind != "private_deposit" && in.Kind != "private_withdrawal":
+		return BankTransaction{}, customers.ValidationError{"kind": "Unbekannte Buchungsart."}
+	case in.Kind == "private_deposit" && amount <= 0:
+		return BankTransaction{}, customers.ValidationError{"kind": "Eine Privateinlage ist ein Zugang."}
+	case in.Kind == "private_withdrawal" && amount >= 0:
+		return BankTransaction{}, customers.ValidationError{"kind": "Eine Privatentnahme ist ein Abgang."}
+	case matched:
+		return BankTransaction{}, customers.ValidationError{"kind": "Bitte zuerst die Zuordnung lösen."}
+	}
+	if transferID != nil {
+		var legs int
+		if err := tx.QueryRow(ctx, `SELECT count(*) FROM bank_transactions WHERE tenant_id = $1 AND transfer_id = $2`, a.TenantID, *transferID).Scan(&legs); err != nil {
+			return BankTransaction{}, err
+		}
+		if legs > 1 {
+			return BankTransaction{}, customers.ValidationError{"kind": "Die Umbuchung hat eine Gegenbuchung auf einem anderen Konto und lässt sich nicht einzeln umstellen."}
+		}
+	}
+	if _, err := tx.Exec(ctx, `UPDATE bank_transactions SET kind = $3, transfer_id = NULL WHERE tenant_id = $1 AND id = $2`, a.TenantID, id, in.Kind); err != nil {
+		return BankTransaction{}, err
+	}
+	_ = database.Audit(ctx, tx, a, "bank_transaction.kind_changed", "bank_transaction", id)
+	items, err := ListBankTransactions(ctx, tx, a, nil, false, 200)
+	if err != nil {
+		return BankTransaction{}, err
+	}
+	for _, it := range items {
+		if it.ID == id {
+			return it, nil
+		}
+	}
+	return BankTransaction{ID: id, Kind: in.Kind}, nil
 }

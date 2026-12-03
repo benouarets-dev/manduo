@@ -59,7 +59,7 @@ export function ReplayPlayer({
     if (!selectedId) return
     let cancelled = false
     fetch(
-      `/analytics/replays/${encodeURIComponent(siteId)}/${encodeURIComponent(selectedId)}`
+      `/websites/${encodeURIComponent(siteId)}/replays/${encodeURIComponent(selectedId)}`
     )
       .then(async (res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`)

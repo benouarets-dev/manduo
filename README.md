@@ -313,6 +313,15 @@ MANDUO_OWNER_DATABASE_URL=… manduo migrate
 MANDUO_OWNER_DATABASE_URL=… manduo import-tenant mandant.tar.gz
 ```
 
+Ohne Kommandozeile geht das unter **Einstellungen → Deine Daten** (nur Inhaber): „Umzugsarchiv
+herunterladen“ in der Quelle, „Aus Umzugsarchiv übernehmen“ in einem neuen Mandanten. Übertragen
+wird alles außer den Nutzern; das Ziel muss noch frei von Geschäftsdaten sein und wird samt
+Testbereich ersetzt. Slug, opngw-Organisation, Nutzer und Mitglieder des Ziels bleiben; wer dort
+angemeldet ist, wird Inhaber. Verweise auf Nutzer des Archivs gehen an das Mitglied mit derselben
+E-Mail-Adresse, sonst bleiben sie leer oder gehen, wo eine Person Pflicht ist, an den Inhaber. Das
+Audit-Protokoll wird dafür neu verkettet. Beides braucht `MANDUO_OWNER_DATABASE_URL` auch im
+API-Prozess.
+
 Das Archiv ist ein tar.gz mit `manifest.json` (Schema-Version, Zeilenzahlen, SHA-256 je Datei) und
 je Tabelle einer CSV-Datei im Format von PostgreSQL COPY. Der Import läuft in einer einzigen
 Transaktion. Er bricht ab, wenn eine Prüfsumme nicht stimmt, wenn die Zielinstanz ein älteres
@@ -324,6 +333,27 @@ Gespeicherte Zugangsdaten von Integrationen sind mit `MANDUO_SECRET_KEY` verschl
 demselben Schlüssel in der Zielinstanz funktionieren sie sofort, sonst müssen die Integrationen neu
 verbunden werden. Das Archiv enthält personenbezogene Daten und Belege: Es ist vertraulich zu
 behandeln und nach dem Umzug zu löschen.
+
+### Dateien im Objektspeicher (S3)
+
+Mit einem Bucket (`files: { kind: bucket }` in `opngw.yaml`, oder jedes S3 mit Path-Style) legt
+Manduo Ausgaben-Belege, Dokumente, Geschäftsbriefe, Lieferscheine, Mahnungen und Druckdateien dort
+ab. API und Worker lesen dafür `S3_BUCKET`, `S3_ENDPOINT`, `AWS_REGION` (Standard `auto`),
+`AWS_ACCESS_KEY_ID` und `AWS_SECRET_ACCESS_KEY`; ohne `S3_BUCKET` bleibt alles in PostgreSQL.
+
+Das GoBD-Archiv der Rechnungen (`invoice_documents`) bleibt immer in PostgreSQL: Dort schützen
+Trigger es vor Änderungen, und die Datenbank-Backups erfassen es. Der opngw-Objektspeicher hat
+noch keine Versionierung, kein Object Lock und keine Replikation.
+
+- Jede Datei ist ein eigenes Objekt `<Mandant>/<Art>/<UUID>.<SHA-256>`; beim Lesen prüft Manduo die
+  Prüfsumme. Neben jeder Inhaltsspalte steht die Schlüsselspalte, genau eine ist gefüllt.
+- Antwortet der Bucket beim Speichern nicht, landet die Datei in PostgreSQL. Der Worker zieht
+  solche und alle schon vorhandenen Inhalte alle fünf Minuten in den Bucket um.
+- Einmal am Tag löscht der Worker Objekte, auf die seit mehr als 24 Stunden keine Zeile mehr zeigt
+  (gelöschte Belege, geleerter Testbereich, ersetzter Mandant, abgelaufene Druckdateien).
+- Das Umzugsarchiv enthält die Dateien aus dem Bucket (`blobs/…`). Beim Einspielen landen sie im
+  Bucket des Ziels oder, ohne Bucket, wieder in PostgreSQL. `export-tenant` und `import-tenant`
+  brauchen dafür dieselben Variablen.
 
 ### Rechnungsbelege neu erzeugen
 

@@ -1,10 +1,17 @@
-import { PencilIcon, UsersIcon } from "lucide-react"
+import { EyeIcon, PencilIcon, UsersIcon } from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
 
 import { createCustomer, updateCustomer } from "./actions"
+import {
+  RowDialogItem,
+  RowDialogMenu,
+  RowDialogs,
+} from "@/components/row-dialogs"
+import { DropdownMenuLinkItem } from "@/components/ui/dropdown-menu"
 import { ContactRequests } from "@/components/customers/contact-requests"
 import { CustomerDialog } from "@/components/customers/customer-dialog"
+import { BulkBar, BulkSelection } from "@/components/bulk-selection"
 import { DataTable } from "@/components/data-table"
 import { Pager } from "@/components/pager"
 import { PageHeader } from "@/components/page-header"
@@ -107,57 +114,87 @@ export default async function Page({ searchParams }: PageProps<"/customers">) {
           active: id === view.id,
         }))}
       />
-      <ListView>
-        <ListToolbar list="customers" />
-        <DataTable
-          columns={["Nummer", "Name", "Art", "Beziehung", "E-Mail", "Ort", ""]}
-          empty="Keine Kontakte gefunden."
-          rows={page.items.map((customer) => [
-            customer.number || "–",
-            <Link
-              key="n"
-              href={`/customers/${customer.id}`}
-              className="font-medium text-kumo-link hover:underline"
-            >
-              {customer.displayName}
-            </Link>,
-            <Badge
-              key="k"
-              variant={
-                customer.kind === "organization" ? "default" : "secondary"
-              }
-            >
-              {customer.kind === "organization"
-                ? "Organisation"
-                : "Privatperson"}
-            </Badge>,
-            <Badge
-              key="relationship"
-              variant={
-                customer.customerType === "customer" ? "outline" : "secondary"
-              }
-            >
-              {relationship[customer.customerType]}
-            </Badge>,
-            customer.email || "–",
-            customer.city || "–",
-            <span key={customer.version} className="flex justify-end">
-              {customer.archivedAt === null && !customer.managed && (
-                <CustomerDialog
-                  icon={<PencilIcon />}
-                  action={updateCustomer.bind(
-                    null,
-                    customer.id,
-                    customer.version
+      <BulkSelection>
+        <ListView>
+          <ListToolbar list="customers" />
+          {!me.managed && (
+            <BulkBar
+              entity="customers"
+              noun={["Kontakt", "Kontakte"]}
+              archived={params.archived === "true"}
+            />
+          )}
+          <DataTable
+            columns={[
+              "Nummer",
+              "Name",
+              "Art",
+              "Beziehung",
+              "E-Mail",
+              "Ort",
+              "",
+            ]}
+            empty="Keine Kontakte gefunden."
+            selectable={!me.managed}
+            rowKeys={page.items.map((c) => c.id)}
+            rows={page.items.map((customer) => [
+              customer.number || "–",
+              <Link
+                key="n"
+                href={`/customers/${customer.id}`}
+                className="font-medium text-kumo-link hover:underline"
+              >
+                {customer.displayName}
+              </Link>,
+              <Badge
+                key="k"
+                variant={
+                  customer.kind === "organization" ? "default" : "secondary"
+                }
+              >
+                {customer.kind === "organization"
+                  ? "Organisation"
+                  : "Privatperson"}
+              </Badge>,
+              <Badge
+                key="relationship"
+                variant={
+                  customer.customerType === "customer" ? "outline" : "secondary"
+                }
+              >
+                {relationship[customer.customerType]}
+              </Badge>,
+              customer.email || "–",
+              customer.city || "–",
+              <RowDialogs key={customer.version}>
+                {customer.archivedAt === null && !customer.managed && (
+                  <CustomerDialog
+                    action={updateCustomer.bind(
+                      null,
+                      customer.id,
+                      customer.version
+                    )}
+                    customer={customer}
+                  />
+                )}
+                <RowDialogMenu label={customer.displayName}>
+                  <DropdownMenuLinkItem
+                    render={<Link href={`/customers/${customer.id}`} />}
+                  >
+                    <EyeIcon aria-hidden /> Öffnen
+                  </DropdownMenuLinkItem>
+                  {customer.archivedAt === null && !customer.managed && (
+                    <RowDialogItem name="edit">
+                      <PencilIcon aria-hidden /> Bearbeiten
+                    </RowDialogItem>
                   )}
-                  customer={customer}
-                />
-              )}
-            </span>,
-          ])}
-        />
-        <Pager total={page.total} />
-      </ListView>
+                </RowDialogMenu>
+              </RowDialogs>,
+            ])}
+          />
+          <Pager total={page.total} />
+        </ListView>
+      </BulkSelection>
       {view.id === "leads" && canWriteSales(me) && (
         <ContactRequests me={me} params={params} />
       )}

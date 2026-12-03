@@ -188,6 +188,10 @@ export type CMSEntryRevision = Schemas["CMSEntryRevision"]
 export type CMSMenu = Schemas["CMSMenu"]
 export type AnalyticsBannerConfig = Schemas["AnalyticsBannerConfig"]
 export type AnalyticsSite = Schemas["AnalyticsSite"]
+export type AuditPage = Schemas["AuditPage"]
+export type MailRules = Schemas["MailRules"]
+export type WebsiteMonitor = Schemas["WebsiteMonitor"]
+export type WebsiteMonitorInput = Schemas["WebsiteMonitorInput"]
 export type AnalyticsSummary = Schemas["AnalyticsSummary"]
 export type AnalyticsConsentRecord = Schemas["AnalyticsConsentRecord"]
 export type AnalyticsReplayEvent = Schemas["AnalyticsReplayEvent"]
@@ -198,6 +202,8 @@ export type AnalyticsFunnelStepResult = Schemas["AnalyticsFunnelStepResult"]
 export type Billing = Schemas["Billing"]
 export type ContractDraft = Schemas["ContractDraft"]
 export type Document = Schemas["Document"]
+export type ContractTerms = Schemas["ContractTerms"]
+export type ContractTermsInput = Schemas["ContractTermsInput"]
 export type DocumentFolder = Schemas["DocumentFolder"]
 export type DocumentFileLink = Schemas["DocumentFileLink"]
 export type DocumentInput = Schemas["DocumentInput"]
@@ -236,6 +242,8 @@ export type DocuSealSigner = Schemas["DocuSealSigner"]
 export type DocuSealSubmission = Schemas["DocuSealSubmission"]
 export type DocuSealMigrationResult = Schemas["DocuSealMigrationResult"]
 export type PrintSettings = Schemas["PrintSettings"]
+export type PrintMonthReport = Schemas["PrintMonthReport"]
+export type PrintCustomerMonth = Schemas["PrintCustomerMonth"]
 export type PrintSettingsInput = Schemas["PrintSettingsInput"]
 export type PrintEnvelope = Schemas["PrintEnvelope"]
 export type PostageRate = Schemas["PostageRate"]
@@ -248,6 +256,10 @@ export type PrintCreditOrder = Schemas["PrintCreditOrder"]
 export type PrintCreditAccount = Schemas["PrintCreditAccount"]
 export type PrintJob = Schemas["PrintJob"]
 export type PrintGateway = Schemas["PrintGateway"]
+export type PrintGatewayDashboardKey = Schemas["PrintGatewayDashboardKey"]
+export type PrintGatewayDashboardKeyCreated =
+  Schemas["PrintGatewayDashboardKeyCreated"]
+export type PrintJobAttempt = Schemas["PrintJobAttempt"]
 export type PrintGatewayPairing = Schemas["PrintGatewayPairing"]
 
 export class ApiError extends Error {
@@ -624,6 +636,38 @@ export async function redeemDocument(token: string): Promise<Response> {
     return new Response(null, { status: response.status >= 500 ? 502 : 404 })
   }
   return fileResponse(response)
+}
+
+const transferPath = "/v1/tenant/transfer"
+const transferTimeout = 60 * 60 * 1000
+
+/** Umzugsarchiv des Mandanten; bei vielen Belegen dauert das Erstellen eine Weile. */
+export async function downloadTenantTransfer(): Promise<Response> {
+  const response = await request(transferPath, {
+    headers: await identity(),
+    signal: AbortSignal.timeout(transferTimeout),
+  })
+  if (response.ok) return fileResponse(response)
+  return Response.json(await response.json().catch(() => null), {
+    status: response.status,
+    headers: { "Cache-Control": "private, no-store" },
+  })
+}
+
+/** Reicht ein hochgeladenes Umzugsarchiv ungepuffert an die API weiter. */
+export async function importTenantTransfer(
+  body: ReadableStream<Uint8Array>
+): Promise<Schemas["TenantTransferResult"]> {
+  const response = await fetch(endpoint(transferPath), {
+    method: "POST",
+    body,
+    duplex: "half",
+    redirect: "error",
+    cache: "no-store",
+    headers: { ...(await identity()), "Content-Type": "application/gzip" },
+    signal: AbortSignal.timeout(transferTimeout),
+  } as RequestInit & { duplex: "half" })
+  return read(response)
 }
 
 function fileResponse(response: Response) {

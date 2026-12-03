@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/benouarets-dev/manduo/api/internal/blobs"
 	"github.com/benouarets-dev/manduo/api/internal/customers"
 	"github.com/benouarets-dev/manduo/api/internal/database"
 )
@@ -85,7 +86,7 @@ SELECT e.id, e.voucher_type, e.title, e.vendor, e.category,
        e.cost_center_id, coalesce(cc.name, ''), e.payment_account_id, e.paid_privately,
        e.tags, e.items, e.net_cents, e.tax_rate, e.tax_cents, e.gross_cents,
        e.status, e.reference, e.note,
-       (e.receipt_data IS NOT NULL AND octet_length(e.receipt_data) > 0),
+       (e.receipt_key IS NOT NULL OR (e.receipt_data IS NOT NULL AND octet_length(e.receipt_data) > 0)),
        e.receipt_filename, e.receipt_mime, e.created_at
 FROM expenses e
 LEFT JOIN cost_centers cc ON cc.tenant_id = e.tenant_id AND cc.id = e.cost_center_id
@@ -404,10 +405,11 @@ func UploadExpenseReceipt(ctx context.Context, tx pgx.Tx, a database.Actor, id u
 	if mimeType == "" {
 		mimeType = "application/octet-stream"
 	}
+	data, key := blobs.Offload(ctx, a.TenantID, "receipts", data, mimeType)
 	tag, err := tx.Exec(ctx, `
 UPDATE expenses
-SET receipt_filename = $3, receipt_mime = $4, receipt_data = $5
-WHERE tenant_id = $1 AND id = $2`, a.TenantID, id, filename, mimeType, data)
+SET receipt_filename = $3, receipt_mime = $4, receipt_data = $5, receipt_key = $6
+WHERE tenant_id = $1 AND id = $2`, a.TenantID, id, filename, mimeType, data, key)
 	if err != nil {
 		return Expense{}, err
 	}
@@ -419,13 +421,18 @@ WHERE tenant_id = $1 AND id = $2`, a.TenantID, id, filename, mimeType, data)
 
 // GetExpenseReceipt liefert die gespeicherte Belegdatei zum Anzeigen/Herunterladen.
 func GetExpenseReceipt(ctx context.Context, tx pgx.Tx, a database.Actor, id uuid.UUID) (filename, mimeType string, data []byte, err error) {
+	var key *string
 	err = tx.QueryRow(ctx, `
-SELECT receipt_filename, receipt_mime, receipt_data
+SELECT receipt_filename, receipt_mime, receipt_data, receipt_key
 FROM expenses
-WHERE tenant_id = $1 AND id = $2 AND receipt_data IS NOT NULL`, a.TenantID, id).Scan(&filename, &mimeType, &data)
+WHERE tenant_id = $1 AND id = $2 AND (receipt_data IS NOT NULL OR receipt_key IS NOT NULL)`, a.TenantID, id).Scan(&filename, &mimeType, &data, &key)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", "", nil, customers.ErrNotFound
 	}
+	if err != nil {
+		return "", "", nil, err
+	}
+	data, err = blobs.Resolve(ctx, data, key)
 	return filename, mimeType, data, err
 }
 

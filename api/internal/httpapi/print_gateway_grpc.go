@@ -85,12 +85,10 @@ func fromProto(m *pb.GatewayMessage) gatewayMessage {
 	var out gatewayMessage
 	switch p := m.GetPayload().(type) {
 	case *pb.GatewayMessage_Hello:
-		out.Hello = &struct {
-			Version      string                    `json:"version"`
-			Hostname     string                    `json:"hostname"`
-			Printers     []printing.GatewayPrinter `json:"printers"`
-			ActiveJobIDs []string                  `json:"activeJobIds"`
-		}{p.Hello.GetVersion(), p.Hello.GetHostname(), printersFromProto(p.Hello.GetPrinters()), p.Hello.GetActiveJobIds()}
+		out.Hello = &gatewayHello{
+			Version: p.Hello.GetVersion(), Hostname: p.Hello.GetHostname(), Printers: printersFromProto(p.Hello.GetPrinters()),
+			ActiveJobIDs: p.Hello.GetActiveJobIds(), MaxParallelJobs: p.Hello.GetMaxParallelJobs(), Capabilities: p.Hello.GetCapabilities(),
+		}
 	case *pb.GatewayMessage_Heartbeat:
 		out.Heartbeat = &struct {
 			Printers []printing.GatewayPrinter `json:"printers"`
@@ -120,6 +118,12 @@ func toProto(m serverMessage) *pb.ServerMessage {
 		}}}
 	case m.CancelJob != nil:
 		return &pb.ServerMessage{Payload: &pb.ServerMessage_CancelJob{CancelJob: &pb.CancelJob{JobId: m.CancelJob.JobID}}}
+	case m.DashboardAccess != nil:
+		keys := make([]*pb.TotpKey, 0, len(m.DashboardAccess.Keys))
+		for _, k := range m.DashboardAccess.Keys {
+			keys = append(keys, &pb.TotpKey{Id: k.ID, Label: k.Label, Secret: k.Secret, Digits: k.Digits, PeriodSeconds: k.PeriodSeconds, Algorithm: k.Algorithm})
+		}
+		return &pb.ServerMessage{Payload: &pb.ServerMessage_DashboardAccess{DashboardAccess: &pb.DashboardAccess{Keys: keys}}}
 	case m.Error != nil:
 		return &pb.ServerMessage{Payload: &pb.ServerMessage_Error{Error: &pb.Error{Code: m.Error.Code, Message: m.Error.Message}}}
 	}

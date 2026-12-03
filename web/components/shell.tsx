@@ -33,7 +33,7 @@ export function Shell({
         Zum Hauptinhalt springen
       </a>
       <AppSidebar {...sidebar} canSignOut={oidcEnabled()} />
-      <SidebarInset>
+      <SidebarInset className="min-w-0">
         <HeaderBreadcrumbProvider>
           <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur">
             <SidebarTrigger

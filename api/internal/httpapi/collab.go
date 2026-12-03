@@ -86,6 +86,15 @@ func (s *server) collabRoutes(mux *http.ServeMux) {
 		return result{status: http.StatusCreated, body: doc}, err
 	})
 	staff("PUT /v1/documents/{id}", updateDocument)
+	staff("GET /v1/documents/{id}/terms", act(collab.GetContractTerms))
+	staff("PUT /v1/documents/{id}/terms", choose(collab.SaveContractTerms))
+	staff("DELETE /v1/documents/{id}/terms", act(collab.DeleteContractTerms))
+	staff("POST /v1/documents/{id}/terms/cancel", act(collab.CancelContract(true)))
+	staff("POST /v1/documents/{id}/terms/reinstate", act(collab.CancelContract(false)))
+	staff("GET /v1/contract-terms", func(c call) (result, error) {
+		items, err := collab.ListContractTerms(c.ctx, c.tx, c.actor)
+		return result{status: http.StatusOK, body: map[string]any{"items": items}}, err
+	})
 	staff("GET /v1/documents/{id}/access", act(collab.GetDocumentAccess))
 	staff("PUT /v1/documents/{id}/access", updateDocumentAccess)
 	staff("POST /v1/documents/{id}/archive", act(collab.ArchiveDocument(true)))

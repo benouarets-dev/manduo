@@ -1,9 +1,16 @@
 "use client"
 
 import {
+  RowDialogItem,
+  RowDialogMenu,
+  RowDialogs,
+} from "@/components/row-dialogs"
+
+import {
   EyeIcon,
   EyeOffIcon,
   PackageIcon,
+  PanelRightIcon,
   PencilIcon,
   Trash2Icon,
 } from "lucide-react"
@@ -68,6 +75,15 @@ const packageFilters: Filter[] = [
     options: Object.entries(mailboxBillingCycles),
   },
 ]
+
+function DetailsItem() {
+  return (
+    <RowDialogItem name="details">
+      <PanelRightIcon aria-hidden />
+      Details
+    </RowDialogItem>
+  )
+}
 
 export function StalwartPackages({
   packages,
@@ -218,10 +234,11 @@ export function StalwartPackages({
                 <Badge key="type" variant="outline">
                   {packageKindLabels[pkg.kind]}
                 </Badge>,
-                <div key={pkg.id} className="flex items-center gap-1">
+                <RowDialogs key={pkg.id}>
                   <PackageDetails packageInfo={pkg} tariffs={linked} />
-                  {canManage && (
+                  {canManage ? (
                     <MailRowActions key={pkg.id} label={pkg.name}>
+                      <DetailsItem />
                       <MailRowAction onClick={() => setEditingPkg(pkg)}>
                         <PencilIcon aria-hidden />
                         Bearbeiten
@@ -243,8 +260,12 @@ export function StalwartPackages({
                         Löschen
                       </MailRowAction>
                     </MailRowActions>
+                  ) : (
+                    <RowDialogMenu label={pkg.name}>
+                      <DetailsItem />
+                    </RowDialogMenu>
                   )}
-                </div>,
+                </RowDialogs>,
               ]
             }),
             ...visibleCredit.map((pack) => [
@@ -265,7 +286,7 @@ export function StalwartPackages({
               <Badge key="type" variant="outline">
                 Druckguthaben
               </Badge>,
-              <div key={pack.id} className="flex items-center gap-1">
+              <RowDialogs key={pack.id}>
                 <MailDetailsSheet name={pack.name} description="Druckguthaben">
                   <MailDetailFields
                     title="Guthaben & Artikel"
@@ -281,8 +302,9 @@ export function StalwartPackages({
                     ]}
                   />
                 </MailDetailsSheet>
-                {canManage && (
+                {canManage ? (
                   <MailRowActions label={pack.name}>
+                    <DetailsItem />
                     <MailRowAction onClick={() => setEditingCredit(pack)}>
                       <PencilIcon aria-hidden />
                       Bearbeiten
@@ -298,8 +320,12 @@ export function StalwartPackages({
                         : "Im Marktplatz anbieten"}
                     </MailRowAction>
                   </MailRowActions>
+                ) : (
+                  <RowDialogMenu label={pack.name}>
+                    <DetailsItem />
+                  </RowDialogMenu>
                 )}
-              </div>,
+              </RowDialogs>,
             ]),
           ].slice(offset, offset + perPage)}
         />

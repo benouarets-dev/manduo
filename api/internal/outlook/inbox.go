@@ -173,6 +173,16 @@ func (w InboxWorker) record(ctx context.Context, b inbox, delta string, syncErr 
 	}
 	saveCtx := context.WithoutCancel(ctx)
 	err := database.WithWorkerTenant(saveCtx, w.Pool, b.tenant, func(tx pgx.Tx, _ database.Actor) error {
+		// Ein Fehler wird einmal gemeldet, bis der Abgleich wieder klappt.
+		key := "mail.sync_failed:" + strings.ToLower(b.mailbox)
+		if msg != "" {
+			if _, err := database.NotifyStaffOnce(saveCtx, tx, b.tenant, key, "mail.sync_failed", "E-Mail-Abgleich fehlgeschlagen: "+b.mailbox,
+				msg, "/integrations?tab=email"); err != nil {
+				return err
+			}
+		} else if _, err := database.ClearNotificationMark(saveCtx, tx, b.tenant, key); err != nil {
+			return err
+		}
 		_, err := tx.Exec(saveCtx, `
 UPDATE outlook_mail_senders
 SET delta_link = CASE WHEN $3 <> '' THEN $3 ELSE delta_link END, sync_error = $4, sync_attempted_at = now(),
@@ -220,8 +230,11 @@ func (w InboxWorker) toTicket(ctx context.Context, tx pgx.Tx, b inbox, mailID uu
 	if err != nil {
 		return err
 	}
-	_, err = tx.Exec(ctx, `UPDATE mail_messages SET ticket_id = $3 WHERE tenant_id = $1 AND id = $2`, b.tenant, mailID, id)
-	return err
+	if _, err = tx.Exec(ctx, `UPDATE mail_messages SET ticket_id = $3 WHERE tenant_id = $1 AND id = $2`, b.tenant, mailID, id); err != nil {
+		return err
+	}
+	return database.NotifyStaff(ctx, tx, b.tenant, "ticket.from_mail", "Neues Ticket aus E-Mail: "+msg.Subject,
+		"Von "+author+" an "+b.mailbox, "/tickets/"+id.String())
 }
 
 // automated erkennt Abwesenheitsnotizen, Rückläufer und Massenmails.

@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import * as React from "react"
 
 import { OptionSelect } from "@/components/option-select"
+import { SavedViews } from "@/components/saved-views"
 import { SearchField } from "@/components/search-field"
 import { Button } from "@/components/ui/button"
 import {
@@ -117,6 +118,7 @@ export function ListToolbar({
             <XIcon />
           </Button>
         )}
+        <SavedViews list={list} pageParam={param} />
       </div>
     </ToolbarFrame>
   )

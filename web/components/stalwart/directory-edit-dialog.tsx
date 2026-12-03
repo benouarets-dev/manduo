@@ -1,5 +1,7 @@
 "use client"
 
+import { useRowDialog } from "@/components/row-dialogs"
+
 import { PencilIcon } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useState, useTransition, type ReactNode } from "react"
@@ -137,8 +139,14 @@ export function DomainEditDialog({
 }
 
 export function TenantEditDialog({ tenant }: { tenant: Tenant }) {
+  const row = useRowDialog("edit")
   return (
     <CreateDialog
+      {...(row && {
+        open: row.open,
+        onOpenChange: row.onOpenChange,
+        hideTrigger: true,
+      })}
       trigger="Tenant bearbeiten"
       title="Tenant bearbeiten"
       description={tenant.name}
@@ -197,7 +205,10 @@ function DirectoryEditDialog({
   save: (form: FormData) => Promise<FormState>
 }) {
   const router = useRouter()
-  const [open, setOpen] = useState(false)
+  const row = useRowDialog("edit")
+  const [ownOpen, setOwnOpen] = useState(false)
+  const open = row?.open ?? ownOpen
+  const setOpen = row?.onOpenChange ?? setOwnOpen
   const [error, setError] = useState("")
   const [pending, start] = useTransition()
   return (
@@ -210,13 +221,17 @@ function DirectoryEditDialog({
         }
       }}
     >
-      <IconTip label={title}>
-        <DialogTrigger
-          render={<Button size="icon-sm" variant="ghost" aria-label={title} />}
-        >
-          <PencilIcon aria-hidden />
-        </DialogTrigger>
-      </IconTip>
+      {!row && (
+        <IconTip label={title}>
+          <DialogTrigger
+            render={
+              <Button size="icon-sm" variant="ghost" aria-label={title} />
+            }
+          >
+            <PencilIcon aria-hidden />
+          </DialogTrigger>
+        </IconTip>
+      )}
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>

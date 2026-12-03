@@ -697,6 +697,9 @@ WHERE customer_stalwart_mailboxes.last_synced_at IS NULL OR customer_stalwart_ma
 			a.TenantID, autoCustomerID, strings.TrimSpace(enriched.Name), primaryEmail, displayName, aliases, quotaMB, usedMB, now, usedJMAP, enriched.Enable)
 		if err == nil {
 			syncedMailboxes++
+			if err := notifyQuota(ctx, tx, a.TenantID, primaryEmail, quotaMB, usedMB); err != nil {
+				return DirectoryOverview{}, err
+			}
 		}
 	}
 
@@ -729,4 +732,24 @@ func directorySyncFailed(ctx context.Context, tx pgx.Tx, a database.Actor, attem
 		return DirectoryOverview{}, err
 	}
 	return GetDirectoryOverview(ctx, tx, a)
+}
+
+// notifyQuota meldet ein Postfach einmal, wenn es zu 90 % gefüllt ist, und gibt die Meldung
+// wieder frei, sobald es unter 80 % fällt.
+func notifyQuota(ctx context.Context, tx pgx.Tx, tenant uuid.UUID, email string, quotaMB, usedMB int64) error {
+	if quotaMB <= 0 {
+		return nil
+	}
+	key := "mail.quota:" + strings.ToLower(email)
+	percent := usedMB * 100 / quotaMB
+	if percent >= 90 {
+		_, err := database.NotifyStaffOnce(ctx, tx, tenant, key, "mail.quota_low", "Postfach fast voll: "+email,
+			fmt.Sprintf("%d %% belegt (%d von %d MB). Bitte Speicher erweitern oder aufräumen.", percent, usedMB, quotaMB), "/mail/mailboxes")
+		return err
+	}
+	if percent < 80 {
+		_, err := database.ClearNotificationMark(ctx, tx, tenant, key)
+		return err
+	}
+	return nil
 }

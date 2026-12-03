@@ -256,6 +256,7 @@ type ServerMessage struct {
 	//	*ServerMessage_AssignJob
 	//	*ServerMessage_CancelJob
 	//	*ServerMessage_Error
+	//	*ServerMessage_DashboardAccess
 	Payload       isServerMessage_Payload `protobuf_oneof:"payload"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -334,6 +335,15 @@ func (x *ServerMessage) GetError() *Error {
 	return nil
 }
 
+func (x *ServerMessage) GetDashboardAccess() *DashboardAccess {
+	if x != nil {
+		if x, ok := x.Payload.(*ServerMessage_DashboardAccess); ok {
+			return x.DashboardAccess
+		}
+	}
+	return nil
+}
+
 type isServerMessage_Payload interface {
 	isServerMessage_Payload()
 }
@@ -354,6 +364,10 @@ type ServerMessage_Error struct {
 	Error *Error `protobuf:"bytes,4,opt,name=error,proto3,oneof"`
 }
 
+type ServerMessage_DashboardAccess struct {
+	DashboardAccess *DashboardAccess `protobuf:"bytes,5,opt,name=dashboard_access,json=dashboardAccess,proto3,oneof"`
+}
+
 func (*ServerMessage_Welcome) isServerMessage_Payload() {}
 
 func (*ServerMessage_AssignJob) isServerMessage_Payload() {}
@@ -362,6 +376,8 @@ func (*ServerMessage_CancelJob) isServerMessage_Payload() {}
 
 func (*ServerMessage_Error) isServerMessage_Payload() {}
 
+func (*ServerMessage_DashboardAccess) isServerMessage_Payload() {}
+
 // Erste Nachricht nach dem Verbindungsaufbau.
 type Hello struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
@@ -369,7 +385,13 @@ type Hello struct {
 	Hostname string                 `protobuf:"bytes,2,opt,name=hostname,proto3" json:"hostname,omitempty"`
 	Printers []*Printer             `protobuf:"bytes,3,rep,name=printers,proto3" json:"printers,omitempty"`
 	// Aufträge, die das Gateway gerade bearbeitet (Abgleich nach Verbindungsabbruch).
-	ActiveJobIds  []string `protobuf:"bytes,4,rep,name=active_job_ids,json=activeJobIds,proto3" json:"active_job_ids,omitempty"`
+	ActiveJobIds []string `protobuf:"bytes,4,rep,name=active_job_ids,json=activeJobIds,proto3" json:"active_job_ids,omitempty"`
+	// Höchstens so viele Aufträge gleichzeitig, nie mehr als einen je Drucker (Lastverteilung).
+	// 0 = Gateway ohne Parallelbetrieb: höchstens ein Auftrag gleichzeitig (bisheriges Verhalten).
+	MaxParallelJobs int32 `protobuf:"varint,5,opt,name=max_parallel_jobs,json=maxParallelJobs,proto3" json:"max_parallel_jobs,omitempty"`
+	// Fähigkeiten des Gateways, z. B. "parallel_jobs", "dashboard_totp". Manduo schickt nur, was
+	// das Gateway kennt (DashboardAccess nur bei "dashboard_totp").
+	Capabilities  []string `protobuf:"bytes,6,rep,name=capabilities,proto3" json:"capabilities,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -428,6 +450,20 @@ func (x *Hello) GetPrinters() []*Printer {
 func (x *Hello) GetActiveJobIds() []string {
 	if x != nil {
 		return x.ActiveJobIds
+	}
+	return nil
+}
+
+func (x *Hello) GetMaxParallelJobs() int32 {
+	if x != nil {
+		return x.MaxParallelJobs
+	}
+	return 0
+}
+
+func (x *Hello) GetCapabilities() []string {
+	if x != nil {
+		return x.Capabilities
 	}
 	return nil
 }
@@ -913,6 +949,137 @@ func (x *Error) GetMessage() string {
 	return ""
 }
 
+// Zugänge zum lokalen Gateway-Dashboard (TOTP, RFC 6238), in Manduo unter Administration erzeugt.
+// Manduo schickt die vollständige Liste nach jedem Welcome und bei jeder Änderung; sie ersetzt die
+// bisherige. Eine leere Liste entzieht alle Zugänge.
+type DashboardAccess struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Keys          []*TotpKey             `protobuf:"bytes,1,rep,name=keys,proto3" json:"keys,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DashboardAccess) Reset() {
+	*x = DashboardAccess{}
+	mi := &file_manduo_printgateway_v1_gateway_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DashboardAccess) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DashboardAccess) ProtoMessage() {}
+
+func (x *DashboardAccess) ProtoReflect() protoreflect.Message {
+	mi := &file_manduo_printgateway_v1_gateway_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DashboardAccess.ProtoReflect.Descriptor instead.
+func (*DashboardAccess) Descriptor() ([]byte, []int) {
+	return file_manduo_printgateway_v1_gateway_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *DashboardAccess) GetKeys() []*TotpKey {
+	if x != nil {
+		return x.Keys
+	}
+	return nil
+}
+
+type TotpKey struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`                                             // stabile Kennung (UUID)
+	Label         string                 `protobuf:"bytes,2,opt,name=label,proto3" json:"label,omitempty"`                                       // z. B. Name des Admins; erscheint im Dashboard und im Protokoll
+	Secret        string                 `protobuf:"bytes,3,opt,name=secret,proto3" json:"secret,omitempty"`                                     // Base32 (RFC 4648) ohne Padding, mindestens 160 Bit
+	Digits        int32                  `protobuf:"varint,4,opt,name=digits,proto3" json:"digits,omitempty"`                                    // 6 (Standard) oder 8
+	PeriodSeconds int32                  `protobuf:"varint,5,opt,name=period_seconds,json=periodSeconds,proto3" json:"period_seconds,omitempty"` // 30 (Standard)
+	Algorithm     string                 `protobuf:"bytes,6,opt,name=algorithm,proto3" json:"algorithm,omitempty"`                               // "SHA1" (Standard), "SHA256" oder "SHA512"
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TotpKey) Reset() {
+	*x = TotpKey{}
+	mi := &file_manduo_printgateway_v1_gateway_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TotpKey) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TotpKey) ProtoMessage() {}
+
+func (x *TotpKey) ProtoReflect() protoreflect.Message {
+	mi := &file_manduo_printgateway_v1_gateway_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TotpKey.ProtoReflect.Descriptor instead.
+func (*TotpKey) Descriptor() ([]byte, []int) {
+	return file_manduo_printgateway_v1_gateway_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *TotpKey) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *TotpKey) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+func (x *TotpKey) GetSecret() string {
+	if x != nil {
+		return x.Secret
+	}
+	return ""
+}
+
+func (x *TotpKey) GetDigits() int32 {
+	if x != nil {
+		return x.Digits
+	}
+	return 0
+}
+
+func (x *TotpKey) GetPeriodSeconds() int32 {
+	if x != nil {
+		return x.PeriodSeconds
+	}
+	return 0
+}
+
+func (x *TotpKey) GetAlgorithm() string {
+	if x != nil {
+		return x.Algorithm
+	}
+	return ""
+}
+
 var File_manduo_printgateway_v1_gateway_proto protoreflect.FileDescriptor
 
 const file_manduo_printgateway_v1_gateway_proto_rawDesc = "" +
@@ -923,20 +1090,23 @@ const file_manduo_printgateway_v1_gateway_proto_rawDesc = "" +
 	"\theartbeat\x18\x02 \x01(\v2!.manduo.printgateway.v1.HeartbeatH\x00R\theartbeat\x12B\n" +
 	"\n" +
 	"job_update\x18\x03 \x01(\v2!.manduo.printgateway.v1.JobUpdateH\x00R\tjobUpdateB\t\n" +
-	"\apayload\"\x96\x02\n" +
+	"\apayload\"\xec\x02\n" +
 	"\rServerMessage\x12;\n" +
 	"\awelcome\x18\x01 \x01(\v2\x1f.manduo.printgateway.v1.WelcomeH\x00R\awelcome\x12B\n" +
 	"\n" +
 	"assign_job\x18\x02 \x01(\v2!.manduo.printgateway.v1.AssignJobH\x00R\tassignJob\x12B\n" +
 	"\n" +
 	"cancel_job\x18\x03 \x01(\v2!.manduo.printgateway.v1.CancelJobH\x00R\tcancelJob\x125\n" +
-	"\x05error\x18\x04 \x01(\v2\x1d.manduo.printgateway.v1.ErrorH\x00R\x05errorB\t\n" +
-	"\apayload\"\xa0\x01\n" +
+	"\x05error\x18\x04 \x01(\v2\x1d.manduo.printgateway.v1.ErrorH\x00R\x05error\x12T\n" +
+	"\x10dashboard_access\x18\x05 \x01(\v2'.manduo.printgateway.v1.DashboardAccessH\x00R\x0fdashboardAccessB\t\n" +
+	"\apayload\"\xf0\x01\n" +
 	"\x05Hello\x12\x18\n" +
 	"\aversion\x18\x01 \x01(\tR\aversion\x12\x1a\n" +
 	"\bhostname\x18\x02 \x01(\tR\bhostname\x12;\n" +
 	"\bprinters\x18\x03 \x03(\v2\x1f.manduo.printgateway.v1.PrinterR\bprinters\x12$\n" +
-	"\x0eactive_job_ids\x18\x04 \x03(\tR\factiveJobIds\"H\n" +
+	"\x0eactive_job_ids\x18\x04 \x03(\tR\factiveJobIds\x12*\n" +
+	"\x11max_parallel_jobs\x18\x05 \x01(\x05R\x0fmaxParallelJobs\x12\"\n" +
+	"\fcapabilities\x18\x06 \x03(\tR\fcapabilities\"H\n" +
 	"\tHeartbeat\x12;\n" +
 	"\bprinters\x18\x01 \x03(\v2\x1f.manduo.printgateway.v1.PrinterR\bprinters\"\xd6\x02\n" +
 	"\aPrinter\x12\x0e\n" +
@@ -976,7 +1146,16 @@ const file_manduo_printgateway_v1_gateway_proto_rawDesc = "" +
 	"\amessage\x18\x04 \x01(\tR\amessage\"5\n" +
 	"\x05Error\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12\x18\n" +
-	"\amessage\x18\x02 \x01(\tR\amessage*\x97\x01\n" +
+	"\amessage\x18\x02 \x01(\tR\amessage\"F\n" +
+	"\x0fDashboardAccess\x123\n" +
+	"\x04keys\x18\x01 \x03(\v2\x1f.manduo.printgateway.v1.TotpKeyR\x04keys\"\xa4\x01\n" +
+	"\aTotpKey\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
+	"\x05label\x18\x02 \x01(\tR\x05label\x12\x16\n" +
+	"\x06secret\x18\x03 \x01(\tR\x06secret\x12\x16\n" +
+	"\x06digits\x18\x04 \x01(\x05R\x06digits\x12%\n" +
+	"\x0eperiod_seconds\x18\x05 \x01(\x05R\rperiodSeconds\x12\x1c\n" +
+	"\talgorithm\x18\x06 \x01(\tR\talgorithm*\x97\x01\n" +
 	"\fPrinterState\x12\x1d\n" +
 	"\x19PRINTER_STATE_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12PRINTER_STATE_IDLE\x10\x01\x12\x1a\n" +
@@ -1006,21 +1185,23 @@ func file_manduo_printgateway_v1_gateway_proto_rawDescGZIP() []byte {
 }
 
 var file_manduo_printgateway_v1_gateway_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_manduo_printgateway_v1_gateway_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_manduo_printgateway_v1_gateway_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_manduo_printgateway_v1_gateway_proto_goTypes = []any{
-	(PrinterState)(0),      // 0: manduo.printgateway.v1.PrinterState
-	(JobState)(0),          // 1: manduo.printgateway.v1.JobState
-	(*GatewayMessage)(nil), // 2: manduo.printgateway.v1.GatewayMessage
-	(*ServerMessage)(nil),  // 3: manduo.printgateway.v1.ServerMessage
-	(*Hello)(nil),          // 4: manduo.printgateway.v1.Hello
-	(*Heartbeat)(nil),      // 5: manduo.printgateway.v1.Heartbeat
-	(*Printer)(nil),        // 6: manduo.printgateway.v1.Printer
-	(*Welcome)(nil),        // 7: manduo.printgateway.v1.Welcome
-	(*AssignJob)(nil),      // 8: manduo.printgateway.v1.AssignJob
-	(*CancelJob)(nil),      // 9: manduo.printgateway.v1.CancelJob
-	(*JobUpdate)(nil),      // 10: manduo.printgateway.v1.JobUpdate
-	(*Error)(nil),          // 11: manduo.printgateway.v1.Error
-	nil,                    // 12: manduo.printgateway.v1.Printer.SuppliesEntry
+	(PrinterState)(0),       // 0: manduo.printgateway.v1.PrinterState
+	(JobState)(0),           // 1: manduo.printgateway.v1.JobState
+	(*GatewayMessage)(nil),  // 2: manduo.printgateway.v1.GatewayMessage
+	(*ServerMessage)(nil),   // 3: manduo.printgateway.v1.ServerMessage
+	(*Hello)(nil),           // 4: manduo.printgateway.v1.Hello
+	(*Heartbeat)(nil),       // 5: manduo.printgateway.v1.Heartbeat
+	(*Printer)(nil),         // 6: manduo.printgateway.v1.Printer
+	(*Welcome)(nil),         // 7: manduo.printgateway.v1.Welcome
+	(*AssignJob)(nil),       // 8: manduo.printgateway.v1.AssignJob
+	(*CancelJob)(nil),       // 9: manduo.printgateway.v1.CancelJob
+	(*JobUpdate)(nil),       // 10: manduo.printgateway.v1.JobUpdate
+	(*Error)(nil),           // 11: manduo.printgateway.v1.Error
+	(*DashboardAccess)(nil), // 12: manduo.printgateway.v1.DashboardAccess
+	(*TotpKey)(nil),         // 13: manduo.printgateway.v1.TotpKey
+	nil,                     // 14: manduo.printgateway.v1.Printer.SuppliesEntry
 }
 var file_manduo_printgateway_v1_gateway_proto_depIdxs = []int32{
 	4,  // 0: manduo.printgateway.v1.GatewayMessage.hello:type_name -> manduo.printgateway.v1.Hello
@@ -1030,18 +1211,20 @@ var file_manduo_printgateway_v1_gateway_proto_depIdxs = []int32{
 	8,  // 4: manduo.printgateway.v1.ServerMessage.assign_job:type_name -> manduo.printgateway.v1.AssignJob
 	9,  // 5: manduo.printgateway.v1.ServerMessage.cancel_job:type_name -> manduo.printgateway.v1.CancelJob
 	11, // 6: manduo.printgateway.v1.ServerMessage.error:type_name -> manduo.printgateway.v1.Error
-	6,  // 7: manduo.printgateway.v1.Hello.printers:type_name -> manduo.printgateway.v1.Printer
-	6,  // 8: manduo.printgateway.v1.Heartbeat.printers:type_name -> manduo.printgateway.v1.Printer
-	0,  // 9: manduo.printgateway.v1.Printer.state:type_name -> manduo.printgateway.v1.PrinterState
-	12, // 10: manduo.printgateway.v1.Printer.supplies:type_name -> manduo.printgateway.v1.Printer.SuppliesEntry
-	1,  // 11: manduo.printgateway.v1.JobUpdate.state:type_name -> manduo.printgateway.v1.JobState
-	2,  // 12: manduo.printgateway.v1.Gateway.Connect:input_type -> manduo.printgateway.v1.GatewayMessage
-	3,  // 13: manduo.printgateway.v1.Gateway.Connect:output_type -> manduo.printgateway.v1.ServerMessage
-	13, // [13:14] is the sub-list for method output_type
-	12, // [12:13] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	12, // 7: manduo.printgateway.v1.ServerMessage.dashboard_access:type_name -> manduo.printgateway.v1.DashboardAccess
+	6,  // 8: manduo.printgateway.v1.Hello.printers:type_name -> manduo.printgateway.v1.Printer
+	6,  // 9: manduo.printgateway.v1.Heartbeat.printers:type_name -> manduo.printgateway.v1.Printer
+	0,  // 10: manduo.printgateway.v1.Printer.state:type_name -> manduo.printgateway.v1.PrinterState
+	14, // 11: manduo.printgateway.v1.Printer.supplies:type_name -> manduo.printgateway.v1.Printer.SuppliesEntry
+	1,  // 12: manduo.printgateway.v1.JobUpdate.state:type_name -> manduo.printgateway.v1.JobState
+	13, // 13: manduo.printgateway.v1.DashboardAccess.keys:type_name -> manduo.printgateway.v1.TotpKey
+	2,  // 14: manduo.printgateway.v1.Gateway.Connect:input_type -> manduo.printgateway.v1.GatewayMessage
+	3,  // 15: manduo.printgateway.v1.Gateway.Connect:output_type -> manduo.printgateway.v1.ServerMessage
+	15, // [15:16] is the sub-list for method output_type
+	14, // [14:15] is the sub-list for method input_type
+	14, // [14:14] is the sub-list for extension type_name
+	14, // [14:14] is the sub-list for extension extendee
+	0,  // [0:14] is the sub-list for field type_name
 }
 
 func init() { file_manduo_printgateway_v1_gateway_proto_init() }
@@ -1059,6 +1242,7 @@ func file_manduo_printgateway_v1_gateway_proto_init() {
 		(*ServerMessage_AssignJob)(nil),
 		(*ServerMessage_CancelJob)(nil),
 		(*ServerMessage_Error)(nil),
+		(*ServerMessage_DashboardAccess)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -1066,7 +1250,7 @@ func file_manduo_printgateway_v1_gateway_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_manduo_printgateway_v1_gateway_proto_rawDesc), len(file_manduo_printgateway_v1_gateway_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   11,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

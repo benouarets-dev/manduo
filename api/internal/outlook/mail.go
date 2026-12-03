@@ -92,7 +92,11 @@ type MailOverview struct {
 	PersonalAccounts []MailAccount `json:"personalAccounts"`
 	Purposes         []Purpose     `json:"purposes"`
 	Senders          []MailSender  `json:"senders"`
-	CanManage        bool          `json:"canManage"`
+	// LegalFooterHTML steht unter jeder E-Mail an Kunden (Inhaber, Impressum, Datenschutz …);
+	// ohne eigene Fassung die Standard-Fußzeile aus den Firmendaten.
+	LegalFooterHTML   string `json:"legalFooterHtml"`
+	LegalFooterCustom bool   `json:"legalFooterCustom"`
+	CanManage         bool   `json:"canManage"`
 }
 
 const mailAccountColumns = `a.id, a.kind, a.user_id, COALESCE(u.display_name, ''), a.account_email, a.account_name,
@@ -157,7 +161,11 @@ FROM outlook_mail_senders WHERE tenant_id = $1`, a.TenantID)
 		}
 		out.Senders = append(out.Senders, s)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return out, err
+	}
+	out.LegalFooterHTML, out.LegalFooterCustom, err = legalFooter(ctx, tx, a.TenantID)
+	return out, err
 }
 
 // saveMailAccount speichert die Anmeldung nach dem Rückruf. Die Konto-ID ist Teil des

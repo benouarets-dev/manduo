@@ -14,7 +14,9 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/benouarets-dev/manduo/api/internal/alerts"
 	"github.com/benouarets-dev/manduo/api/internal/billing"
+	"github.com/benouarets-dev/manduo/api/internal/blobs"
 	"github.com/benouarets-dev/manduo/api/internal/collab"
 	"github.com/benouarets-dev/manduo/api/internal/config"
 	"github.com/benouarets-dev/manduo/api/internal/database"
@@ -72,6 +74,19 @@ func main() {
 	}
 }
 
+// useObjectStorage richtet den Bucket ein, wenn opngw einen bereitstellt (S3_BUCKET); ohne ihn
+// bleiben Dateien in PostgreSQL.
+func useObjectStorage() error {
+	store, err := blobs.FromEnv()
+	if err != nil {
+		return err
+	}
+	if store != nil {
+		blobs.Use(store)
+	}
+	return nil
+}
+
 func serve(ctx context.Context) error {
 	log := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	cfg, err := config.Load()
@@ -88,6 +103,9 @@ func serve(ctx context.Context) error {
 	}
 	defer pool.Close()
 	collab.ClamAV = cfg.ClamAV
+	if err := useObjectStorage(); err != nil {
+		return err
+	}
 	var auth identity.Authenticator
 	if cfg.Auth == "opngw" {
 		var gateway *identity.Opngw
@@ -158,6 +176,9 @@ func worker(ctx context.Context) error {
 		return err
 	}
 	defer pool.Close()
+	if err := useObjectStorage(); err != nil {
+		return err
+	}
 	log := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	var metrics *telemetry.Worker
 	if addr := os.Getenv("MANDUO_METRICS_LISTEN"); addr != "" {
@@ -186,6 +207,7 @@ func worker(ctx context.Context) error {
 	mail := stalwart.SyncWorker{Pool: pool, Box: box, Log: log}
 	prints := printing.Worker{Pool: pool, Log: log}
 	inboxes := outlook.InboxWorker{Pool: pool, Box: box, Log: log}
+	notices := alerts.Worker{Pool: pool, Mailer: outlook.Mailer{Pool: pool, Box: box}, Log: log, WebURL: os.Getenv("MANDUO_WEB_URL")}
 	mgmt, err := config.LoadOpngwManagement()
 	if err != nil {
 		return err
@@ -208,10 +230,18 @@ func worker(ctx context.Context) error {
 	tasks.Go(func() { mail.Run(ctx) })
 	tasks.Go(func() { prints.Run(ctx) })
 	tasks.Go(func() { inboxes.Run(ctx) })
+	tasks.Go(func() { blobs.Worker{Pool: pool, Log: log}.Run(ctx) })
+	tasks.Go(func() { notices.Run(ctx) })
 	if opngwClient != nil {
 		tasks.Go(func() { opngw.ReconcileLoop(ctx, opngwClient, pool, log, time.Minute) })
 	}
-	err = s.Run(ctx)
+	// Ohne MANDUO_SEVDESK_ENABLED ruht der sevDesk-Abgleich; die übrigen Worker laufen weiter.
+	if httpapi.SevdeskEnabled() {
+		err = s.Run(ctx)
+	} else {
+		log.Info("sevdesk sync disabled")
+		<-ctx.Done()
+	}
 	cancel()
 	tasks.Wait()
 	return err

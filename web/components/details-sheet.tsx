@@ -4,6 +4,7 @@ import { PanelRightIcon, XIcon } from "lucide-react"
 import type { ComponentProps, ReactNode } from "react"
 
 import { IconTip } from "@/components/icon-tip"
+import { useRowDialog } from "@/components/row-dialogs"
 import { Button } from "@/components/ui/button"
 import {
   Sheet,
@@ -31,9 +32,14 @@ export function DetailsSheet({
   }
   children: ReactNode
 }) {
+  // Im Zeilenrahmen öffnet das Menü die Details, ein eigenes Symbol entfällt.
+  const row = useRowDialog("details")
   return (
-    <Sheet handle={rowDialog?.handle}>
-      {!rowDialog && (
+    <Sheet
+      handle={rowDialog?.handle}
+      {...(row && { open: row.open, onOpenChange: row.onOpenChange })}
+    >
+      {!rowDialog && !row && (
         <IconTip label={`Details für ${name}`}>
           <SheetTrigger
             render={

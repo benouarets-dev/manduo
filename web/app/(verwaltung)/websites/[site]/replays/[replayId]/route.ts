@@ -4,9 +4,9 @@ import { ApiError, api, type AnalyticsReplayDetail } from "@/lib/api"
 
 export async function GET(
   _request: Request,
-  { params }: RouteContext<"/analytics/replays/[siteId]/[replayId]">
+  { params }: RouteContext<"/websites/[site]/replays/[replayId]">
 ) {
-  const { siteId, replayId } = await params
+  const { site: siteId, replayId } = await params
   try {
     const replay = await api<AnalyticsReplayDetail>(
       `/v1/analytics/sites/${encodeURIComponent(siteId)}/replays/${encodeURIComponent(replayId)}`

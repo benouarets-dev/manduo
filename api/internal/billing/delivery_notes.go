@@ -16,6 +16,7 @@ import (
 	"golang.org/x/text/language"
 	"golang.org/x/text/message"
 
+	"github.com/benouarets-dev/manduo/api/internal/blobs"
 	"github.com/benouarets-dev/manduo/api/internal/customers"
 	"github.com/benouarets-dev/manduo/api/internal/database"
 	"github.com/benouarets-dev/manduo/api/internal/pdfstyle"
@@ -181,13 +182,14 @@ func CreateDeliveryNote(ctx context.Context, tx pgx.Tx, a database.Actor, in Del
 	if err != nil {
 		return DeliveryNote{}, err
 	}
+	pdfData, pdfKey := blobs.Offload(ctx, a.TenantID, "delivery-notes", pdfBytes, "application/pdf")
 	var id uuid.UUID
 	err = tx.QueryRow(ctx, `
 INSERT INTO delivery_notes (
-  tenant_id, customer_id, invoice_id, number, title, delivery_date, note, items, pdf_content
-) VALUES ($1, $2, $3, $4, $5, $6::date, $7, $8, $9)
+  tenant_id, customer_id, invoice_id, number, title, delivery_date, note, items, pdf_content, pdf_key
+) VALUES ($1, $2, $3, $4, $5, $6::date, $7, $8, $9, $10)
 RETURNING id`,
-		a.TenantID, in.CustomerID, in.InvoiceID, number, in.Title, in.DeliveryDate, in.Note, itemsJSON, pdfBytes).Scan(&id)
+		a.TenantID, in.CustomerID, in.InvoiceID, number, in.Title, in.DeliveryDate, in.Note, itemsJSON, pdfData, pdfKey).Scan(&id)
 	if err != nil {
 		return DeliveryNote{}, err
 	}
@@ -200,17 +202,19 @@ RETURNING id`,
 func DeliveryNotePDF(ctx context.Context, tx pgx.Tx, a database.Actor, id uuid.UUID) (string, []byte, error) {
 	var number string
 	var pdf []byte
+	var key *string
 	err := tx.QueryRow(ctx, `
-SELECT number, pdf_content
+SELECT number, pdf_content, pdf_key
 FROM delivery_notes
-WHERE tenant_id = $1 AND id = $2`, a.TenantID, id).Scan(&number, &pdf)
+WHERE tenant_id = $1 AND id = $2`, a.TenantID, id).Scan(&number, &pdf, &key)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", nil, customers.ErrNotFound
 	}
 	if err != nil {
 		return "", nil, err
 	}
-	return number + ".pdf", pdf, nil
+	pdf, err = blobs.Resolve(ctx, pdf, key)
+	return number + ".pdf", pdf, err
 }
 
 func renderDeliveryNotePDF(s pdfstyle.Stationery, cust customers.Customer, invoiceNumber string, d DeliveryNote) ([]byte, error) {

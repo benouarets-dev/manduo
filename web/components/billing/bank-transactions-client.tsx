@@ -3,9 +3,12 @@
 import {
   ArrowLeftRightIcon,
   CheckCircle2Icon,
+  EllipsisIcon,
+  HandCoinsIcon,
+  UndoIcon,
+  WalletIcon,
   LandmarkIcon,
   Link2Icon,
-  PlusIcon,
   SettingsIcon,
   Trash2Icon,
   UnlinkIcon,
@@ -20,10 +23,12 @@ import {
   createBankTransfer,
   deleteBankTransaction,
   matchBankTransaction,
+  setBankTransactionKind,
 } from "@/components/billing/bank-actions"
 import { DataTable } from "@/components/data-table"
 import { ListToolbar } from "@/components/list-toolbar"
 import { ListView } from "@/components/list-view"
+import { BankHeaderActions } from "@/components/billing/bank-import"
 import { PageHeader } from "@/components/page-header"
 import { Badge } from "@/components/ui/badge"
 import {
@@ -42,6 +47,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { DateInput } from "@/components/ui/date-input"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -282,6 +294,25 @@ export function BankTransactionsClient({
     }
   }
 
+  async function handleKind(
+    tx: BankTransaction,
+    kind: "regular" | "private_deposit" | "private_withdrawal"
+  ) {
+    const res = await setBankTransactionKind(tx.id, kind)
+    if (!res.ok) {
+      toast.error(res.error)
+      return
+    }
+    toast.success(
+      kind === "regular"
+        ? "Wieder als normale Zahlung markiert."
+        : kind === "private_deposit"
+          ? "Als Privateinlage markiert."
+          : "Als Privatentnahme markiert."
+    )
+    router.refresh()
+  }
+
   async function handleDelete(tx: BankTransaction) {
     const res = await deleteBankTransaction(tx.id)
     if (!res.ok) {
@@ -308,10 +339,10 @@ export function BankTransactionsClient({
           Konten verwalten
         </Button>
         {canBill && (
-          <Button onClick={() => setCreateOpen(true)}>
-            <PlusIcon />
-            Buchung erfassen
-          </Button>
+          <BankHeaderActions
+            accounts={accounts}
+            onCreate={() => setCreateOpen(true)}
+          />
         )}
       </PageHeader>
       {/* Kontokarten als Karussell; die Gesamtsaldo-Karte steht immer vorn. */}
@@ -403,9 +434,19 @@ export function BankTransactionsClient({
           rows={filtered.map((tx) => [
             <span
               key="date"
-              className="whitespace-nowrap text-muted-foreground tabular-nums"
+              className="flex flex-col whitespace-nowrap text-muted-foreground tabular-nums"
             >
               {formatDate(tx.bookingDate)}
+              {tx.bookedAt && (
+                <span className="text-xs">
+                  {new Date(tx.bookedAt).toLocaleTimeString("de-DE", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    timeZone: "Europe/Berlin",
+                  })}{" "}
+                  Uhr
+                </span>
+              )}
             </span>,
             tx.paymentAccountName,
             <div key="counterparty">
@@ -460,40 +501,61 @@ export function BankTransactionsClient({
               {formatCents(tx.amountCents)}
             </span>,
             canBill && (
-              <React.Fragment key="actions">
-                {tx.kind && tx.kind !== "regular" ? null : tx.matched ? (
-                  <Button
-                    type="button"
-                    size="icon-xs"
-                    variant="ghost"
-                    title="Zuordnung lösen"
-                    aria-label="Zuordnung lösen"
-                    onClick={() => handleUnmatch(tx)}
-                  >
-                    <UnlinkIcon className="size-3.5 text-muted-foreground" />
-                  </Button>
-                ) : (
-                  <Button
-                    type="button"
-                    size="xs"
-                    variant="outline"
-                    onClick={() => openMatchDialog(tx)}
-                  >
-                    <Link2Icon className="size-3" />
-                    Zuordnen
-                  </Button>
-                )}
-                <Button
-                  type="button"
-                  size="icon-xs"
-                  variant="ghost"
-                  title="Löschen"
-                  aria-label="Löschen"
-                  onClick={() => handleDelete(tx)}
+              <DropdownMenu key="actions">
+                <DropdownMenuTrigger
+                  render={
+                    <Button
+                      type="button"
+                      size="icon-sm"
+                      variant="ghost"
+                      aria-label={`Aktionen für ${tx.counterparty}`}
+                    />
+                  }
                 >
-                  <Trash2Icon className="size-3.5 text-muted-foreground" />
-                </Button>
-              </React.Fragment>
+                  <EllipsisIcon aria-hidden />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="min-w-56">
+                  {(!tx.kind || tx.kind === "regular") &&
+                    (tx.matched ? (
+                      <DropdownMenuItem onClick={() => handleUnmatch(tx)}>
+                        <UnlinkIcon aria-hidden /> Zuordnung lösen
+                      </DropdownMenuItem>
+                    ) : (
+                      <DropdownMenuItem onClick={() => openMatchDialog(tx)}>
+                        <Link2Icon aria-hidden /> Zuordnen …
+                      </DropdownMenuItem>
+                    ))}
+                  {tx.kind === "private_deposit" ||
+                  tx.kind === "private_withdrawal" ? (
+                    <DropdownMenuItem onClick={() => handleKind(tx, "regular")}>
+                      <UndoIcon aria-hidden /> Als normale Zahlung markieren
+                    </DropdownMenuItem>
+                  ) : (
+                    !tx.matched &&
+                    (tx.amountCents > 0 ? (
+                      <DropdownMenuItem
+                        onClick={() => handleKind(tx, "private_deposit")}
+                      >
+                        <WalletIcon aria-hidden /> Als Privateinlage markieren
+                      </DropdownMenuItem>
+                    ) : (
+                      <DropdownMenuItem
+                        onClick={() => handleKind(tx, "private_withdrawal")}
+                      >
+                        <HandCoinsIcon aria-hidden /> Als Privatentnahme
+                        markieren
+                      </DropdownMenuItem>
+                    ))
+                  )}
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onClick={() => handleDelete(tx)}
+                  >
+                    <Trash2Icon aria-hidden /> Löschen
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             ),
           ])}
         />

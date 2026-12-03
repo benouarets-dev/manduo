@@ -10,6 +10,10 @@ resources:
   # privat), deshalb keine Standardrechte. Der Eigentümer umgeht RLS wie sonst der Superuser
   # (Migrationen, create-tenant, link-organization, add-owner, Selbstregistrierung).
   db: { kind: postgres, version: "18", grants: explicit, owner: bypass-rls }
+  # Bucket für Dateien: Ausgaben-Belege, Dokumente, Briefe, Lieferscheine, Mahnungen und Druckdateien.
+  # Das GoBD-Archiv der Rechnungen bleibt in PostgreSQL (Trigger-Schutz, Backups). API und Worker
+  # bekommen denselben Zugang; ohne ihn bleibt alles in der Datenbank.
+  files: { kind: bucket }
   # Anmeldung über das Nutzerverzeichnis „Manduo“: opngw nimmt es oder legt es auf id.manduo.app an,
   # registriert den OIDC-Client (Redirect https://manduo.app/auth/callback) und gibt Aussteller,
   # Client-ID und Secret weiter. Nichts muss von Hand eingetragen werden.
@@ -44,9 +48,15 @@ components:
       MANDUO_OPNGW_JWKS_URL: https://api.manduo.app/.well-known/opngw/jwks.json
       # Der Gateway signiert den Identity-Header für den Pool dieser Komponente.
       MANDUO_OPNGW_POOL_ID: "${OPNGW_IDENTITY_AUDIENCE}"
+      S3_BUCKET: "${files-bucket}"
+      S3_ENDPOINT: "${files-endpoint}"
+      AWS_REGION: "${files-region}"
+      AWS_ACCESS_KEY_ID: "${files-access-key-id}"
     secrets:
+      AWS_SECRET_ACCESS_KEY: files-secret-access-key
       MANDUO_DATABASE_URL: db-url
-      # Nur `migrate` (Release-Schritt) verbindet sich als Eigentümer.
+      # Als Eigentümer verbinden sich `migrate` (Release-Schritt) und der Mandantenumzug in den
+      # Einstellungen (nur Inhaber).
       MANDUO_OWNER_DATABASE_URL: db-owner-url
       MANDUO_SECRET_KEY: secret-key
     routes:
@@ -75,7 +85,13 @@ components:
       OIDC_ISSUER: "${auth-issuer}"
       MANDUO_OPNGW_JWKS_URL: https://api.manduo.app/.well-known/opngw/jwks.json
       MANDUO_OPNGW_POOL_ID: unused-by-worker
+      # Zieht vorhandene Dateien in den Bucket um und löscht verwaiste Objekte.
+      S3_BUCKET: "${files-bucket}"
+      S3_ENDPOINT: "${files-endpoint}"
+      AWS_REGION: "${files-region}"
+      AWS_ACCESS_KEY_ID: "${files-access-key-id}"
     secrets:
+      AWS_SECRET_ACCESS_KEY: files-secret-access-key
       MANDUO_DATABASE_URL: db-url
       MANDUO_SECRET_KEY: secret-key
 

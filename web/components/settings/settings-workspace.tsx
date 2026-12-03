@@ -13,6 +13,7 @@ import {
   PaletteIcon,
   PercentIcon,
   ScaleIcon,
+  ScrollTextIcon,
   ShieldCheckIcon,
   ShieldIcon,
   SlidersHorizontalIcon,
@@ -44,6 +45,7 @@ export type SettingsNavKey =
   | "privacy"
   | "api"
   | "webhooks"
+  | "audit"
 
 export type SettingsNavGroup = {
   label: string
@@ -71,6 +73,7 @@ const ICONS: Record<SettingsNavKey, LucideIcon> = {
   privacy: ShieldCheckIcon,
   api: KeyRoundIcon,
   webhooks: WebhookIcon,
+  audit: ScrollTextIcon,
 }
 
 function initialsFor(name: string) {

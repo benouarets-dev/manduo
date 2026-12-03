@@ -104,5 +104,8 @@ Scheitert die Anmeldung mit „Anmeldung unterbrochen“, steht der Grund im Log
   Organisationen in der Konsole an.
 - **Druck-Gateways per gRPC** (`MANDUO_PRINT_GRPC_LISTEN`): der WebSocket-Weg läuft immer; für
   gRPC fehlt noch eine TCP-Route.
+- **Dateien:** Der Bucket `files` (`kind: bucket`) wird beim ersten Deployment angelegt; API und
+  Worker bekommen Endpunkt und Schlüssel. Vorhandene Dateien zieht der Worker danach selbst um
+  (README, „Dateien im Objektspeicher“). Das GoBD-Rechnungsarchiv bleibt in PostgreSQL.
 - **Optionale Dienste:** Mistral (`MANDUO_MISTRAL_API_KEY`), ClamAV (`MANDUO_CLAMAV`),
   Metriken (`MANDUO_METRICS_LISTEN`); bei Bedarf als Variable bzw. Secret im Manifest ergänzen.

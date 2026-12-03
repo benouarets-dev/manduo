@@ -3,6 +3,10 @@ import type { Metadata } from "next"
 
 import { uploadVersion } from "@/components/collab/actions"
 import { ContractStudioDialog } from "@/components/collab/contract-dialog"
+import {
+  ContractTermsBadge,
+  ContractTermsDialog,
+} from "@/components/collab/contract-terms"
 import { ContractFromTemplateDialog } from "@/components/collab/contract-from-template-dialog"
 import { DocuSealCreateDialog } from "@/components/collab/docuseal-dialog"
 import { DocuSealSubmissionsSection } from "@/components/collab/docuseal-submissions"
@@ -21,6 +25,7 @@ import {
   api,
   load,
   type BillingProfile,
+  type ContractTerms,
   type Branding,
   type CustomerPage,
   type DocuSealConfig,
@@ -70,9 +75,12 @@ export default async function Page({ params }: PageProps<"/documents/[id]">) {
       optionalFeature(api<BillingProfile>("/v1/billing/profile")),
     ])
   )
-  const access = canTrack(me)
-    ? await api<DocumentAccess>(`${path}/access`)
-    : null
+  const [access, terms] = canTrack(me)
+    ? await Promise.all([
+        api<DocumentAccess>(`${path}/access`),
+        optionalFeature(api<ContractTerms | null>(`${path}/terms`)),
+      ])
+    : [null, null]
   const canUploadVersion = canTrack(me) && !document.archivedAt
   const canEditContract =
     canTrack(me) && !document.archivedAt && Boolean(document.sourceData)
@@ -111,12 +119,18 @@ export default async function Page({ params }: PageProps<"/documents/[id]">) {
         icon={FilesIcon}
         title={document.name}
         titleBadge={
-          document.signable && (
-            <Badge variant="secondary" className="gap-1">
-              <FileSignatureIcon className="size-3" />
-              Zum Signieren
-            </Badge>
-          )
+          <>
+            {document.signable && (
+              <Badge variant="secondary" className="gap-1">
+                <FileSignatureIcon className="size-3" />
+                Zum Signieren
+              </Badge>
+            )}
+            <ContractTermsBadge
+              terms={terms ?? null}
+              today={new Date().toISOString().slice(0, 10)}
+            />
+          </>
         }
         description={[document.customer, document.project, document.folder]
           .filter(Boolean)
@@ -135,6 +149,12 @@ export default async function Page({ params }: PageProps<"/documents/[id]">) {
                 id: c.id,
                 name: c.name,
               }))}
+            />
+          )}
+          {canTrack(me) && !document.archivedAt && (
+            <ContractTermsDialog
+              documentId={document.id}
+              terms={terms ?? null}
             />
           )}
           {canEditContract && (

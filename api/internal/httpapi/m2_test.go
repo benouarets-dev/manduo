@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"testing"
+
+	"github.com/google/uuid"
 )
 
 func TestM2VATAddressesBrandingAndNotifications(t *testing.T) {
@@ -60,6 +62,27 @@ func TestM2VATAddressesBrandingAndNotifications(t *testing.T) {
 	st, _ = e.do("POST", "/v1/notifications/read-all", userA, tenantA, "")
 	if st != http.StatusOK {
 		t.Fatalf("read-all notifications: %d", st)
+	}
+
+	// Einzeln und gesammelt löschen, nur die eigenen.
+	var nA, nB uuid.UUID
+	for _, n := range []*uuid.UUID{&nA, &nB} {
+		if err := e.owner.QueryRow(context.Background(), `INSERT INTO notifications (tenant_id, user_id, kind, title, body, href)
+SELECT $1, user_id, 'test', 'Test', '', '' FROM identities WHERE issuer = 'dev' AND subject = $2 RETURNING id`, tenantA, userA).Scan(n); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if st, _ = e.do("DELETE", "/v1/notifications/"+nA.String(), userB, tenantB, ""); st != http.StatusNotFound {
+		t.Fatalf("delete foreign notification: %d", st)
+	}
+	if st, _ = e.do("DELETE", "/v1/notifications/"+nA.String(), userA, tenantA, ""); st != http.StatusNoContent {
+		t.Fatalf("delete notification: %d", st)
+	}
+	if st, _ = e.do("DELETE", "/v1/notifications", userA, tenantA, ""); st != http.StatusNoContent {
+		t.Fatalf("delete all notifications: %d", st)
+	}
+	if _, notifs = e.do("GET", "/v1/notifications", userA, tenantA, ""); len(notifs["items"].([]any)) != 0 {
+		t.Fatalf("notifications after delete: %v", notifs)
 	}
 
 	// Bei aktiver sevDesk-Integration dürfen Kundenadressen in Manduo nicht bearbeitet werden.

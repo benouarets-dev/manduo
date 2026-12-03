@@ -6,11 +6,13 @@ import {
   EllipsisIcon,
   FolderOpenIcon,
   FolderPlusIcon,
+  PanelRightIcon,
 } from "lucide-react"
 import Link from "next/link"
 import { useState } from "react"
 
 import { ActionForm, SubmitButton } from "@/components/action-form"
+import { RowDialogItem } from "@/components/row-dialogs"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -46,7 +48,6 @@ export function OrderRowMenu({
   const [action, setAction] = useState<
     "project" | "complete" | "cancel" | null
   >(null)
-  if (!active && !projectId) return null
 
   const dialogs = {
     project: {
@@ -81,6 +82,9 @@ export function OrderRowMenu({
           <EllipsisIcon aria-hidden />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-56">
+          <RowDialogItem name="details">
+            <PanelRightIcon aria-hidden /> Details
+          </RowDialogItem>
           {projectId ? (
             <DropdownMenuLinkItem
               render={<Link href={`/projects/${projectId}`} />}

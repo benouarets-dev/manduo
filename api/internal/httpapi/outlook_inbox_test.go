@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"encoding/base64"
+	"encoding/json"
 	"io"
 	"log/slog"
 	"net/http"
@@ -101,11 +102,41 @@ func TestMailSignatureLogInboxAndTickets(t *testing.T) {
 	if html := body["html"].(string); strings.Contains(html, "script") || strings.Contains(html, "onclick") || !strings.Contains(html, "color") {
 		t.Fatalf("signatur nicht bereinigt: %s", html)
 	}
-	// Testmail an eine frei gewählte Adresse, mit Signatur und im Protokoll.
+	// Ohne eigene Fassung gilt die Standard-Fußzeile mit dem Vertraulichkeitshinweis.
+	st, body = e.do("GET", "/v1/integrations/outlook/mail", userA, tenantA, "")
+	e.expect(http.StatusOK, st, body)
+	standard := body["legalFooterHtml"].(string)
+	if body["legalFooterCustom"] != false || !strings.Contains(standard, "vertrauliche") {
+		t.Fatalf("standard-fußzeile: %+v", body)
+	}
+	// Unverändert gespeichert bleibt es beim Standard.
+	st, body = e.do("PUT", "/v1/integrations/outlook/mail/legal-footer", userA, tenantA, `{"html":`+jsonString(standard)+`}`)
+	e.expect(http.StatusOK, st, body)
+	st, body = e.do("GET", "/v1/integrations/outlook/mail", userA, tenantA, "")
+	e.expect(http.StatusOK, st, body)
+	if body["legalFooterCustom"] != false {
+		t.Fatalf("standard unverändert gespeichert: %+v", body)
+	}
+	// Eigene rechtliche Fußzeile, getrennt von der Signatur und darunter.
+	st, body = e.do("PUT", "/v1/integrations/outlook/mail/legal-footer", userA, tenantA,
+		`{"html":"<p>Inhaber: Björn B. · <a href=\"https://example.com/impressum\">Impressum</a></p><script>x()</script>"}`)
+	e.expect(http.StatusOK, st, body)
+	if html := body["html"].(string); strings.Contains(html, "script") || !strings.Contains(html, "Impressum") {
+		t.Fatalf("fußzeile nicht bereinigt: %s", html)
+	}
+	st, body = e.do("GET", "/v1/integrations/outlook/mail", userA, tenantA, "")
+	e.expect(http.StatusOK, st, body)
+	if !strings.Contains(body["legalFooterHtml"].(string), "Inhaber: Björn B.") || body["legalFooterCustom"] != true {
+		t.Fatalf("übersicht: %+v", body["legalFooterHtml"])
+	}
+	// Testmail an eine frei gewählte Adresse, mit Signatur, Fußzeile und im Protokoll.
 	st, body = e.do("POST", "/v1/integrations/outlook/mail/senders/support/test", userA, tenantA, `{"to":"pruefung@example.com"}`)
 	e.expect(http.StatusOK, st, body)
 	if body["ok"] != true || sent[0].To[0] != "pruefung@example.com" || !strings.Contains(sent[0].HTML, "Björn B. · Geschäftsführer") {
 		t.Fatalf("testmail: %+v %+v", body, sent)
+	}
+	if sig, legal := strings.Index(sent[0].HTML, "Björn B. · Geschäftsführer"), strings.Index(sent[0].HTML, "manduo-legal"); legal < sig {
+		t.Fatalf("fußzeile fehlt oder steht vor der Signatur: %s", sent[0].HTML)
 	}
 
 	// Absendername im Kopf der E-Mail, statt des Namens aus dem Verzeichnis.
@@ -217,4 +248,10 @@ func TestMailSignatureLogInboxAndTickets(t *testing.T) {
 	if support["syncInbox"] != true || support["syncIntervalMinutes"] != float64(15) || support["syncError"] != "" || support["syncedAt"] == nil {
 		t.Fatalf("sync-stand: %+v", support)
 	}
+}
+
+// jsonString kodiert einen Text als JSON-Zeichenkette für Request-Bodies.
+func jsonString(s string) string {
+	b, _ := json.Marshal(s)
+	return string(b)
 }

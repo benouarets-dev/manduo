@@ -9,6 +9,7 @@ import {
   KumoTableHeader,
   KumoTableRow,
 } from "@/components/kumo"
+import { RowCheckbox, SelectAllCheckbox } from "@/components/bulk-selection"
 
 function isActionColumn(columns: string[], index: number) {
   if (index !== columns.length - 1) return false
@@ -27,6 +28,7 @@ export function DataTable({
   embedded = false,
   numericColumns = [],
   hiddenColumnLabels = [],
+  selectable = false,
 }: {
   columns: string[]
   rows: React.ReactNode[][]
@@ -37,7 +39,10 @@ export function DataTable({
   embedded?: boolean
   numericColumns?: number[]
   hiddenColumnLabels?: number[]
+  /** Checkbox je Zeile für Sammelaktionen; braucht rowKeys und einen BulkSelection-Rahmen. */
+  selectable?: boolean
 }) {
+  const select = selectable && rowKeys !== undefined
   if (rows.length === 0) {
     return (
       <KumoEmpty
@@ -73,6 +78,11 @@ export function DataTable({
       >
         <KumoTableHeader>
           <KumoTableRow>
+            {select && (
+              <KumoTableHead className="w-px">
+                <SelectAllCheckbox ids={rowKeys} />
+              </KumoTableHead>
+            )}
             {columns.map((c, i) => (
               <KumoTableHead
                 key={i}
@@ -98,6 +108,11 @@ export function DataTable({
         <KumoTableBody>
           {rows.map((cells, r) => (
             <KumoTableRow key={rowKeys?.[r] ?? r}>
+              {select && (
+                <KumoTableCell className="w-px">
+                  <RowCheckbox id={rowKeys[r]} />
+                </KumoTableCell>
+              )}
               {cells.map((cell, c) =>
                 isActionColumn(columns, c) ? (
                   <KumoTableCell

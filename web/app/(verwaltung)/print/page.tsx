@@ -2,22 +2,31 @@ import { PrinterIcon } from "lucide-react"
 import type { Metadata } from "next"
 
 import { PageHeader } from "@/components/page-header"
-import Link from "next/link"
 
 import {
   PostageRatesEditor,
-  PrintCalculator,
+  PrintCalculatorSheet,
   PrintPricingSettings,
+  SaveFormButton,
 } from "@/components/printing/print-admin"
+import { postageFormId, pricingFormId } from "@/components/printing/form-ids"
 import { TabLinks } from "@/components/ui/tabs"
-import { PrintGateways } from "@/components/printing/print-gateways"
-import { PrintJobs } from "@/components/printing/print-jobs"
+import {
+  CreatePrintGateway,
+  PrintGateways,
+} from "@/components/printing/print-gateways"
+import { PrintJobs, PrintQueueActions } from "@/components/printing/print-jobs"
+import {
+  PrintReport,
+  PrintReportActions,
+} from "@/components/printing/print-report"
 import {
   api,
   type ArticlePage,
   type Me,
   type PrintGateway,
   type PrintJob,
+  type PrintMonthReport,
   type PrintSettings,
 } from "@/lib/api"
 import { canManage, canTrack } from "@/lib/roles"
@@ -27,9 +36,9 @@ export const metadata: Metadata = { title: "Druckservice" }
 
 const tabs = [
   ["jobs", "Aufträge"],
+  ["report", "Auswertung"],
   ["pricing", "Preise & Umschläge"],
   ["postage", "Porto"],
-  ["calculator", "Preisrechner"],
   ["gateways", "Gateways"],
 ] as const
 
@@ -52,6 +61,17 @@ export default async function Page({ searchParams }: PageProps<"/print">) {
     manage && tab === "gateways"
       ? await api<{ items: PrintGateway[] }>("/v1/print/gateways")
       : null
+  const currentMonth = new Date().toISOString().slice(0, 7)
+  const month =
+    typeof params.month === "string" && /^\d{4}-\d{2}$/.test(params.month)
+      ? params.month
+      : currentMonth
+  const report =
+    manage && tab === "report"
+      ? await api<PrintMonthReport>(`/v1/print/reports?month=${month}`)
+      : null
+  const apiOrigin =
+    process.env.MANDUO_PUBLIC_API_URL ?? process.env.MANDUO_API_URL ?? ""
   const today = new Date().toISOString().slice(0, 10)
   const services = (settings?.postageRates ?? [])
     .filter((r) => r.kind === "service" && r.validFrom <= today)
@@ -62,19 +82,26 @@ export default async function Page({ searchParams }: PageProps<"/print">) {
       <PageHeader
         icon={PrinterIcon}
         title="Druckservice"
-        info="Kunden geben im Portal Briefe auf und zahlen mit Guthaben vom Marktplatz. Manduo stellt aus Druck, Papier, Umschlag und Porto das Paket zusammen."
-      />
-      <p className="mt-4 text-sm text-muted-foreground">
-        Guthabenpakete für den Marktplatz legst du unter{" "}
-        <Link
-          href="/packages?service=Druckservice"
-          className="font-medium text-foreground underline underline-offset-4"
-        >
-          Pakete
-        </Link>{" "}
-        an.
-      </p>
-      <div className="mt-4 space-y-6">
+        info="Kunden geben im Portal Briefe auf und zahlen mit Guthaben vom Marktplatz. Manduo stellt aus Druck, Papier, Umschlag und Porto das Paket zusammen. Guthabenpakete für den Marktplatz legst du unter Pakete an."
+      >
+        {settings && <PrintCalculatorSheet services={services} />}
+        {tab === "jobs" && <PrintQueueActions jobs={jobs.items} />}
+        {tab === "report" && (
+          <PrintReportActions month={month} current={currentMonth} />
+        )}
+        {tab === "gateways" && <CreatePrintGateway apiOrigin={apiOrigin} />}
+        {tab === "pricing" && settings && (
+          <SaveFormButton form={pricingFormId}>
+            Einstellungen speichern
+          </SaveFormButton>
+        )}
+        {tab === "postage" && settings && (
+          <SaveFormButton form={postageFormId}>
+            Portotabelle speichern
+          </SaveFormButton>
+        )}
+      </PageHeader>
+      <div className="space-y-6">
         <TabLinks
           label="Druckservice"
           items={visibleTabs.map(([id, label]) => ({
@@ -103,16 +130,9 @@ export default async function Page({ searchParams }: PageProps<"/print">) {
             isDefault={settings.defaultPostage}
           />
         )}
-        {tab === "calculator" && <PrintCalculator services={services} />}
+        {tab === "report" && report && <PrintReport report={report} />}
         {tab === "gateways" && gateways && (
-          <PrintGateways
-            gateways={gateways.items}
-            apiOrigin={
-              process.env.MANDUO_PUBLIC_API_URL ??
-              process.env.MANDUO_API_URL ??
-              ""
-            }
-          />
+          <PrintGateways gateways={gateways.items} apiOrigin={apiOrigin} />
         )}
       </div>
     </>

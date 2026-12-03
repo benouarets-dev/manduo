@@ -38,6 +38,7 @@ message ServerMessage {
     AssignJob assign_job = 2;
     CancelJob cancel_job = 3;
     Error error = 4;
+    DashboardAccess dashboard_access = 5;
   }
 }
 
@@ -48,6 +49,12 @@ message Hello {
   repeated Printer printers = 3;
   // Aufträge, die das Gateway gerade bearbeitet (Abgleich nach Verbindungsabbruch).
   repeated string active_job_ids = 4;
+  // Höchstens so viele Aufträge gleichzeitig, nie mehr als einen je Drucker (Lastverteilung).
+  // 0 = Gateway ohne Parallelbetrieb: höchstens ein Auftrag gleichzeitig (bisheriges Verhalten).
+  int32 max_parallel_jobs = 5;
+  // Fähigkeiten des Gateways, z. B. "parallel_jobs", "dashboard_totp". Manduo schickt nur, was
+  // das Gateway kennt (DashboardAccess nur bei "dashboard_totp").
+  repeated string capabilities = 6;
 }
 
 // Alle 30 Sekunden (Welcome.heartbeat_seconds) mit dem aktuellen Druckerzustand.
@@ -119,4 +126,20 @@ enum JobState {
 message Error {
   string code = 1;
   string message = 2;
+}
+
+// Zugänge zum lokalen Gateway-Dashboard (TOTP, RFC 6238), in Manduo unter Administration erzeugt.
+// Manduo schickt die vollständige Liste nach jedem Welcome und bei jeder Änderung; sie ersetzt die
+// bisherige. Eine leere Liste entzieht alle Zugänge.
+message DashboardAccess {
+  repeated TotpKey keys = 1;
+}
+
+message TotpKey {
+  string id = 1;              // stabile Kennung (UUID)
+  string label = 2;           // z. B. Name des Admins; erscheint im Dashboard und im Protokoll
+  string secret = 3;          // Base32 (RFC 4648) ohne Padding, mindestens 160 Bit
+  int32 digits = 4;           // 6 (Standard) oder 8
+  int32 period_seconds = 5;   // 30 (Standard)
+  string algorithm = 6;       // "SHA1" (Standard), "SHA256" oder "SHA512"
 }

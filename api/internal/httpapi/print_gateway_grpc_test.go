@@ -65,7 +65,7 @@ func TestPrintGatewayGRPC(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := stream.Send(&pb.GatewayMessage{Payload: &pb.GatewayMessage_Hello{Hello: &pb.Hello{
-		Version: "0.1.0", Hostname: "pi",
+		Version: "0.1.0", Hostname: "pi", MaxParallelJobs: 2, Capabilities: []string{"dashboard_totp"},
 		Printers: []*pb.Printer{{Id: "p1", Name: "Brother", State: pb.PrinterState_PRINTER_STATE_IDLE, Supplies: map[string]int32{"black": 50}}},
 	}}}); err != nil {
 		t.Fatal(err)
@@ -73,6 +73,10 @@ func TestPrintGatewayGRPC(t *testing.T) {
 	welcome, err := stream.Recv()
 	if err != nil || welcome.GetWelcome().GetHeartbeatSeconds() != 30 {
 		t.Fatalf("welcome: %v %v", welcome, err)
+	}
+	// Gateways mit dashboard_totp bekommen nach dem Welcome die (hier leere) Liste der Zugänge.
+	if access, err := stream.Recv(); err != nil || access.GetDashboardAccess() == nil || len(access.GetDashboardAccess().GetKeys()) != 0 {
+		t.Fatalf("dashboard access: %v %v", access, err)
 	}
 	assign, err := stream.Recv()
 	if err != nil || assign.GetAssignJob().GetJobId() != jobID || assign.GetAssignJob().GetPages() != 3 || len(assign.GetAssignJob().GetSha256()) != 64 {
@@ -94,7 +98,7 @@ func TestPrintGatewayGRPC(t *testing.T) {
 		time.Sleep(50 * time.Millisecond)
 	}
 	gw := p.as(200, "GET", "/print/gateways", "")["items"].([]any)[0].(map[string]any)
-	if gw["online"] != true || gw["hostname"] != "pi" {
+	if gw["online"] != true || gw["hostname"] != "pi" || gw["maxParallelJobs"] != float64(2) || gw["dashboardTotp"] != true {
 		t.Fatalf("gateway after gRPC hello: %v", gw)
 	}
 }

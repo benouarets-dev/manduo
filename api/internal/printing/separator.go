@@ -15,6 +15,7 @@ import (
 	"github.com/pdfcpu/pdfcpu/pkg/api"
 	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu/model"
 
+	"github.com/benouarets-dev/manduo/api/internal/blobs"
 	"github.com/benouarets-dev/manduo/api/internal/collab"
 	"github.com/benouarets-dev/manduo/api/internal/customers"
 	"github.com/benouarets-dev/manduo/api/internal/database"
@@ -158,14 +159,19 @@ func JobPrintFile(ctx context.Context, tx pgx.Tx, a database.Actor, id uuid.UUID
 	}
 	var (
 		content   []byte
+		key       *string
 		quoteJSON []byte
 	)
-	err = tx.QueryRow(ctx, `SELECT content, quote FROM print_jobs WHERE tenant_id = $1 AND id = $2 AND content IS NOT NULL`,
-		a.TenantID, id).Scan(&content, &quoteJSON)
+	err = tx.QueryRow(ctx, `SELECT content, content_key, quote FROM print_jobs
+WHERE tenant_id = $1 AND id = $2 AND (content IS NOT NULL OR content_key IS NOT NULL)`,
+		a.TenantID, id).Scan(&content, &key, &quoteJSON)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return collab.File{}, customers.ErrNotFound
 	}
 	if err != nil {
+		return collab.File{}, err
+	}
+	if content, err = blobs.Resolve(ctx, content, key); err != nil {
 		return collab.File{}, err
 	}
 	var q Quote

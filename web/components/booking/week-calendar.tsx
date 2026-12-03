@@ -178,6 +178,16 @@ export function WeekCalendar({
     now.minute >= firstHour * 60 &&
     now.minute <= lastHour * 60
   const height = hours.length * hourHeight
+  // Liegt eine volle Stunde dicht an der Uhrzeit der Jetzt-Linie, rückt ihre Beschriftung
+  // so weit weg, dass beide lesbar bleiben.
+  const labelGap = 16
+  const labelTop = (h: number) => {
+    const at = top(h * 60)
+    if (!nowVisible) return at
+    const distance = at - top(now.minute)
+    if (Math.abs(distance) >= labelGap) return at
+    return top(now.minute) + (distance < 0 ? -labelGap : labelGap)
+  }
 
   return (
     <section aria-label="Wochenkalender" className="flex flex-col gap-3">
@@ -262,23 +272,19 @@ export function WeekCalendar({
 
           {/* Zeitspalte: Beschriftung mittig auf der Stundenlinie, die erste entfällt. */}
           <div className="relative" style={{ height }}>
-            {hours
-              .slice(1)
-              // Unter der Uhrzeit der Jetzt-Linie bleibt keine Stunde lesbar.
-              .filter((h) => !nowVisible || Math.abs(h * 60 - now.minute) >= 15)
-              .map((h) => (
-                <span
-                  key={h}
-                  style={{ top: top(h * 60) }}
-                  className="absolute right-2 -translate-y-1/2 text-[11px] text-muted-foreground tabular-nums"
-                >
-                  {String(h).padStart(2, "0")}:00
-                </span>
-              ))}
+            {hours.slice(1).map((h) => (
+              <span
+                key={h}
+                style={{ top: labelTop(h) }}
+                className="absolute right-2 -translate-y-1/2 text-[11px] text-muted-foreground tabular-nums"
+              >
+                {String(h).padStart(2, "0")}:00
+              </span>
+            ))}
             {nowVisible && (
               <span
                 style={{ top: top(now.minute) }}
-                className="absolute right-1 z-10 -translate-y-1/2 rounded bg-destructive px-1 text-[10px] font-semibold text-white tabular-nums"
+                className="absolute right-0 z-10 -translate-y-1/2 rounded-l-full bg-destructive py-0.5 pr-1.5 pl-2 text-[11px] leading-none font-semibold text-white tabular-nums shadow-sm"
               >
                 {String(Math.floor(now.minute / 60)).padStart(2, "0")}:
                 {String(now.minute % 60).padStart(2, "0")}
@@ -310,15 +316,23 @@ export function WeekCalendar({
                   />
                 </div>
               ))}
-              {day === now.date && nowVisible && (
-                <div
-                  aria-hidden
-                  style={{ top: top(now.minute) }}
-                  className="absolute inset-x-0 z-10 border-t-2 border-destructive"
-                >
-                  <span className="absolute -top-[5px] -left-[5px] size-2 rounded-full bg-destructive" />
-                </div>
-              )}
+              {/* Jetzt-Linie: kräftig am heutigen Tag, dezent über die übrige Woche. */}
+              {nowVisible &&
+                (day === now.date ? (
+                  <div
+                    aria-hidden
+                    style={{ top: top(now.minute) }}
+                    className="absolute inset-x-0 z-10 -translate-y-1/2 border-t-2 border-destructive"
+                  >
+                    <span className="absolute top-1/2 -left-[5px] size-2.5 -translate-y-1/2 rounded-full bg-destructive ring-2 ring-card" />
+                  </div>
+                ) : (
+                  <div
+                    aria-hidden
+                    style={{ top: top(now.minute) }}
+                    className="absolute inset-x-0 z-10 border-t border-destructive/35"
+                  />
+                ))}
               {place(byDay.get(day)!).map((p) => {
                 const b = p.booking
                 const accent = color.get(b.eventTypeId) ?? "#0052CC"

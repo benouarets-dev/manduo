@@ -213,6 +213,8 @@ type Integration struct {
 	Failed      int  `json:"failed"`
 	// PushError ist der letzte Fehler bei der Übertragung nach sevDesk.
 	PushError *string `json:"pushError"`
+	// Disabled: Die Integration ist auf dieser Installation abgeschaltet (MANDUO_SEVDESK_ENABLED).
+	Disabled bool `json:"disabled"`
 }
 
 const Provider = "sevdesk"

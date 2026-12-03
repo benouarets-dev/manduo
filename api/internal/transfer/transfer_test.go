@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/benouarets-dev/manduo/api/internal/blobs"
 	"github.com/benouarets-dev/manduo/api/internal/database"
 )
 
@@ -145,5 +146,167 @@ INSERT INTO identities (issuer, subject, user_id) VALUES ('dev', 'benouarets-adm
 	broken[len(broken)/2] ^= 0xff
 	if _, err := Import(ctx, freshDB(t), bytes.NewReader(broken)); err == nil {
 		t.Fatal("beschädigtes Archiv wurde eingespielt")
+	}
+}
+
+func TestReplaceTransfersEverythingButUsers(t *testing.T) {
+	ctx := context.Background()
+	src := freshDB(t)
+	seed, err := os.ReadFile("../../dev/seed.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	exec(t, src, string(seed))
+	// Ein zweiter Nutzer, den es im Ziel nicht gibt.
+	exec(t, src, `
+INSERT INTO users (id, email, display_name) VALUES ('00000000-0000-7000-8000-000000000013', 'praktikant@benouarets.example', 'Praktikant');
+INSERT INTO memberships (tenant_id, user_id, role) VALUES ('00000000-0000-7000-8000-000000000001', '00000000-0000-7000-8000-000000000013', 'sales');
+INSERT INTO tenants (id, slug, name, sandbox_of) VALUES
+  ('00000000-0000-7000-8000-0000000000a1', 'benouarets-test', 'Benouarets (Test)', '00000000-0000-7000-8000-000000000001');
+INSERT INTO customers (tenant_id, kind, display_name) VALUES
+  ('00000000-0000-7000-8000-000000000001', 'organization', 'Echt GmbH'),
+  ('00000000-0000-7000-8000-0000000000a1', 'organization', 'Probe AG');
+INSERT INTO saved_views (tenant_id, user_id, list, name, query) VALUES
+  ('00000000-0000-7000-8000-000000000001', '00000000-0000-7000-8000-000000000011', 'invoices', 'Offen', 'status=open'),
+  ('00000000-0000-7000-8000-000000000001', '00000000-0000-7000-8000-000000000013', 'invoices', 'Offen', 'status=open');
+INSERT INTO audit_events (tenant_id, actor_user_id, action, object_type, object_id) VALUES
+  ('00000000-0000-7000-8000-000000000001', '00000000-0000-7000-8000-000000000011', 'a', 'tenant', '00000000-0000-7000-8000-000000000001'),
+  ('00000000-0000-7000-8000-000000000001', '00000000-0000-7000-8000-000000000013', 'b', 'tenant', '00000000-0000-7000-8000-000000000001');`)
+	var archive bytes.Buffer
+	if _, err := Export(ctx, src, "benouarets", &archive); err != nil {
+		t.Fatal(err)
+	}
+
+	// Produktion: neuer Mandant mit opngw-Organisation, Testbereich und zwei Mitgliedern. Der
+	// Inhaber hat dieselbe E-Mail-Adresse wie der Admin aus der Entwicklung.
+	const target, owner, colleague = "00000000-0000-7000-8000-0000000000f1", "00000000-0000-7000-8000-0000000000f2", "00000000-0000-7000-8000-0000000000f3"
+	dst := freshDB(t)
+	exec(t, dst, `
+INSERT INTO tenants (id, slug, name, opngw_issuer, opngw_organization_id) VALUES
+  ('`+target+`', 'digital', 'Neu', 'https://id.example', '00000000-0000-7000-8000-0000000000f9');
+INSERT INTO tenants (id, slug, name, sandbox_of) VALUES ('00000000-0000-7000-8000-0000000000f4', 'digital-test', 'Neu (Test)', '`+target+`');
+INSERT INTO users (id, email, display_name) VALUES
+  ('`+owner+`', 'Admin@Benouarets.example', 'Admin'), ('`+colleague+`', 'kollege@example.com', 'Kollege');
+INSERT INTO identities (issuer, subject, user_id) VALUES ('https://id.example', 'admin', '`+owner+`');
+INSERT INTO memberships (tenant_id, user_id, role) VALUES
+  ('`+target+`', '`+owner+`', 'admin'), ('`+target+`', '`+colleague+`', 'accounting'),
+  ('00000000-0000-7000-8000-0000000000f4', '`+owner+`', 'admin');
+INSERT INTO audit_events (tenant_id, actor_user_id, action, object_type, object_id) VALUES
+  ('`+target+`', '`+owner+`', 'setup', 'tenant', '`+target+`');`)
+
+	exec(t, dst, `INSERT INTO customers (tenant_id, kind, display_name) VALUES ('`+target+`', 'organization', 'Schon da')`)
+	if _, err := Replace(ctx, dst, uuid.MustParse(target), uuid.MustParse(owner), bytes.NewReader(archive.Bytes())); !errors.Is(err, ErrNotEmpty) {
+		t.Fatalf("Mandant mit Kunden ersetzt: %v", err)
+	}
+	exec(t, dst, `DELETE FROM customers WHERE tenant_id = '`+target+`'`)
+
+	m, err := Replace(ctx, dst, uuid.MustParse(target), uuid.MustParse(owner), bytes.NewReader(archive.Bytes()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := m.Tenants[0].ID
+
+	var slug, org string
+	var old, users, customers int
+	if err := dst.QueryRow(ctx, `
+SELECT slug, opngw_organization_id::text,
+  (SELECT count(*) FROM tenants WHERE id = $2 OR sandbox_of = $2),
+  (SELECT count(*) FROM users),
+  (SELECT count(*) FROM customers WHERE tenant_id IN (SELECT id FROM tenants WHERE id = $1 OR sandbox_of = $1))
+FROM tenants WHERE id = $1`, root, target).Scan(&slug, &org, &old, &users, &customers); err != nil {
+		t.Fatal(err)
+	}
+	if slug != "digital" || org != "00000000-0000-7000-8000-0000000000f9" || old != 0 {
+		t.Fatalf("slug %q, organisation %q, alte Mandanten %d", slug, org, old)
+	}
+	if users != 2 || customers != 2 {
+		t.Fatalf("%d Nutzer (nur die des Ziels erwartet), %d Kunden", users, customers)
+	}
+	var members, sandboxMembers string
+	if err := dst.QueryRow(ctx, `
+SELECT (SELECT string_agg(u.email || ':' || m.role, ',' ORDER BY u.email) FROM memberships m JOIN users u ON u.id = m.user_id WHERE m.tenant_id = $1),
+       (SELECT string_agg(m.role, ',') FROM memberships m JOIN tenants t ON t.id = m.tenant_id WHERE t.sandbox_of = $1)`,
+		root).Scan(&members, &sandboxMembers); err != nil {
+		t.Fatal(err)
+	}
+	if members != "Admin@Benouarets.example:owner,kollege@example.com:accounting" || sandboxMembers == "" {
+		t.Fatalf("Mitglieder: %s / Testbereich: %s", members, sandboxMembers)
+	}
+	// Die Ansichten von Admin (gleiche E-Mail) und Praktikant (Pflichtspalte) gehen beide an den
+	// Inhaber und fallen dort zu einer zusammen.
+	var views int
+	if err := dst.QueryRow(ctx, `SELECT count(*) FROM saved_views WHERE tenant_id = $1 AND user_id = $2`, root, owner).Scan(&views); err != nil || views != 1 {
+		t.Fatalf("gespeicherte Ansichten des Inhabers: %d %v", views, err)
+	}
+	var actors string
+	if err := dst.QueryRow(ctx, `SELECT string_agg(coalesce(actor_user_id::text, '-'), ',' ORDER BY seq) FROM audit_events WHERE tenant_id = $1`,
+		root).Scan(&actors); err != nil {
+		t.Fatal(err)
+	}
+	if actors != owner+",-,"+owner {
+		t.Fatalf("Audit-Akteure: %s", actors)
+	}
+	tx, err := dst.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback(ctx)
+	v, err := database.VerifyAuditChain(ctx, tx, database.Actor{TenantID: root})
+	if err != nil || !v.Valid || v.Count != 3 {
+		t.Fatalf("Audit-Kette: %+v %v", v, err)
+	}
+}
+
+func TestExportCarriesObjectStorage(t *testing.T) {
+	ctx := context.Background()
+	src := freshDB(t)
+	seed, err := os.ReadFile("../../dev/seed.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	exec(t, src, string(seed))
+	store := blobs.NewMemory()
+	restore := blobs.Use(store)
+	tenant := uuid.MustParse("00000000-0000-7000-8000-000000000001")
+	_, key := blobs.Offload(ctx, tenant, "receipts", []byte("%PDF-Beleg"), "application/pdf")
+	if _, err := src.Exec(ctx, `
+INSERT INTO expenses (tenant_id, title, expense_date, net_cents, tax_cents, gross_cents, receipt_filename, receipt_mime, receipt_key)
+VALUES ($1, 'Server', '2026-11-15', 1000, 190, 1190, 'beleg.pdf', 'application/pdf', $2)`, tenant, key); err != nil {
+		t.Fatal(err)
+	}
+	var archive bytes.Buffer
+	m, err := Export(ctx, src, "benouarets", &archive)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(m.Blobs) != 1 || m.Blobs[0].Key != *key {
+		t.Fatalf("Dateien im Archiv: %+v", m.Blobs)
+	}
+
+	// Ziel mit Bucket: Das Objekt landet dort, die Zeile verweist weiter darauf.
+	target := blobs.NewMemory()
+	blobs.Use(target)
+	withStore := freshDB(t)
+	if _, err := Import(ctx, withStore, bytes.NewReader(archive.Bytes())); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := target.Get(ctx, *key); err != nil || string(got) != "%PDF-Beleg" {
+		t.Fatalf("Objekt im Ziel-Bucket: %q %v", got, err)
+	}
+
+	// Ziel ohne Bucket: Der Inhalt kommt zurück in die Spalte.
+	blobs.Use(nil)
+	defer restore()
+	without := freshDB(t)
+	if _, err := Import(ctx, without, bytes.NewReader(archive.Bytes())); err != nil {
+		t.Fatal(err)
+	}
+	var data []byte
+	var stored *string
+	if err := without.QueryRow(ctx, `SELECT receipt_data, receipt_key FROM expenses WHERE tenant_id = $1`, tenant).Scan(&data, &stored); err != nil {
+		t.Fatal(err)
+	}
+	if string(data) != "%PDF-Beleg" || stored != nil {
+		t.Fatalf("Beleg ohne Bucket: %q %v", data, stored)
 	}
 }

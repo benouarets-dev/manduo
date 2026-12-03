@@ -20,6 +20,7 @@ import (
 	"github.com/pdfcpu/pdfcpu/pkg/api"
 	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu/model"
 
+	"github.com/benouarets-dev/manduo/api/internal/blobs"
 	"github.com/benouarets-dev/manduo/api/internal/collab"
 	"github.com/benouarets-dev/manduo/api/internal/customers"
 	"github.com/benouarets-dev/manduo/api/internal/database"
@@ -108,16 +109,30 @@ type Job struct {
 	PostedAt    *time.Time `json:"postedAt"`
 	CancelledAt *time.Time `json:"cancelledAt"`
 	Events      []JobEvent `json:"events"`
+	// Held: nach MaxAttempts Druckfehlern angehalten, bis die Verwaltung ihn wieder freigibt.
+	Held bool `json:"held"`
+	// Attempts: Versuchsverlauf am Gateway (nur Verwaltung): Fehler und Umbuchungen je Drucker.
+	Attempts []JobAttempt `json:"attempts"`
 
 	requester uuid.UUID
+	failures  int
+}
+
+// JobAttempt ist ein gescheiterter oder umgebuchter Druckversuch.
+type JobAttempt struct {
+	Gateway   string    `json:"gateway"`
+	Printer   string    `json:"printer"`
+	Result    string    `json:"result"`
+	Note      string    `json:"note"`
+	CreatedAt time.Time `json:"createdAt"`
 }
 
 const jobSelect = `
-SELECT j.id, j.customer_id, coalesce(c.display_name, ''), j.title, j.filename, j.size_bytes, j.content IS NOT NULL,
+SELECT j.id, j.customer_id, coalesce(c.display_name, ''), j.title, j.filename, j.size_bytes, (j.content IS NOT NULL OR j.content_key IS NOT NULL),
        j.recipient, j.pages, j.sheets, j.duplex, j.color, j.service, j.envelope, j.postal_format, j.size,
        j.weight_g::float8, j.total_cents, j.booking_name, j.booking_text, j.status, j.status_note,
        j.created_at, j.printed_at, j.posted_at, j.cancelled_at,
-       coalesce(u.display_name, ''), j.requested_by
+       coalesce(u.display_name, ''), j.requested_by, j.attempts
 FROM print_jobs j
 LEFT JOIN customers c ON c.tenant_id = j.tenant_id AND c.id = j.customer_id
 LEFT JOIN users u ON u.id = j.requested_by
@@ -127,9 +142,10 @@ func scanJob(row pgx.CollectableRow) (j Job, err error) {
 	err = row.Scan(&j.ID, &j.CustomerID, &j.Customer, &j.Title, &j.Filename, &j.SizeBytes, &j.HasFile,
 		&j.Recipient, &j.Pages, &j.Sheets, &j.Duplex, &j.Color, &j.Service, &j.Envelope, &j.PostalFormat, &j.Size,
 		&j.WeightG, &j.TotalCents, &j.BookingName, &j.BookingText, &j.Status, &j.StatusNote,
-		&j.CreatedAt, &j.PrintedAt, &j.PostedAt, &j.CancelledAt, &j.RequestedBy, &j.requester)
+		&j.CreatedAt, &j.PrintedAt, &j.PostedAt, &j.CancelledAt, &j.RequestedBy, &j.requester, &j.failures)
 	j.CanCancel = j.Status == JobQueued || j.Status == JobApproval
 	j.Events = []JobEvent{}
+	j.Attempts = []JobAttempt{}
 	return j, err
 }
 
@@ -232,15 +248,16 @@ func CreateJob(ctx context.Context, tx pgx.Tx, a database.Actor, in JobInput, fi
 
 	var id uuid.UUID
 	err = withStaffScope(ctx, tx, a, func(staff database.Actor) error {
+		data, key := blobs.Offload(ctx, staff.TenantID, "print-uploads", content, "application/pdf")
 		if err := tx.QueryRow(ctx, `
-INSERT INTO print_jobs (tenant_id, customer_id, requested_by, title, filename, size_bytes, sha256, content, recipient,
+INSERT INTO print_jobs (tenant_id, customer_id, requested_by, title, filename, size_bytes, sha256, content, content_key, recipient,
   pages, sheets, duplex, color, service, envelope, postal_format, size, weight_g, total_cents, booking_name, booking_text, quote,
   status, status_note)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $25, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24)
 RETURNING id`,
-			staff.TenantID, a.CustomerID, a.UserID, in.Title, filename, len(content), sum[:], content, in.Recipient,
+			staff.TenantID, a.CustomerID, a.UserID, in.Title, filename, len(content), sum[:], data, in.Recipient,
 			q.Pages, q.Sheets, in.Duplex, in.Color, in.Service, q.Envelope, q.PostalFormat, q.Size, q.WeightG,
-			q.TotalCents, q.InvoiceName, q.InvoiceText, quoteJSON, status, statusNote).Scan(&id); err != nil {
+			q.TotalCents, q.InvoiceName, q.InvoiceText, quoteJSON, status, statusNote, key).Scan(&id); err != nil {
 			return err
 		}
 		if err := addEvent(ctx, tx, staff, id, status, "portal", statusNote, a.UserID); err != nil {
@@ -341,12 +358,18 @@ func ListJobs(ctx context.Context, tx pgx.Tx, a database.Actor, status string) (
 // JobFile liefert das PDF eines Auftrags (solange es noch gespeichert ist).
 func JobFile(ctx context.Context, tx pgx.Tx, a database.Actor, id uuid.UUID) (collab.File, error) {
 	var f collab.File
-	err := tx.QueryRow(ctx, `SELECT filename, content FROM print_jobs WHERE tenant_id = $1 AND id = $2 AND content IS NOT NULL`,
-		a.TenantID, id).Scan(&f.Name, &f.Content)
+	var key *string
+	err := tx.QueryRow(ctx, `SELECT filename, content, content_key FROM print_jobs
+WHERE tenant_id = $1 AND id = $2 AND (content IS NOT NULL OR content_key IS NOT NULL)`,
+		a.TenantID, id).Scan(&f.Name, &f.Content, &key)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return f, customers.ErrNotFound
 	}
+	if err != nil {
+		return f, err
+	}
 	f.Mime = "application/pdf"
+	f.Content, err = blobs.Resolve(ctx, f.Content, key)
 	return f, err
 }
 
@@ -457,6 +480,14 @@ func SetJobStatus(ctx context.Context, tx pgx.Tx, a database.Actor, id uuid.UUID
 		}
 		return GetJob(ctx, tx, a, id)
 	}
+	// Angehaltene Aufträge gibt die Verwaltung mit queued → queued wieder frei.
+	var held bool
+	if status == JobQueued && in.Status == JobQueued {
+		if err := tx.QueryRow(ctx, `SELECT attempts >= $3 FROM print_jobs WHERE tenant_id = $1 AND id = $2`,
+			a.TenantID, id, MaxAttempts).Scan(&held); err != nil {
+			return Job{}, err
+		}
+	}
 	if _, err := tx.Exec(ctx, `
 UPDATE print_jobs SET status = $3, status_note = $4,
   printing_at = CASE WHEN $3 = 'printing' THEN now() ELSE printing_at END,
@@ -471,10 +502,18 @@ UPDATE print_jobs SET status = $3, status_note = $4,
 WHERE tenant_id = $1 AND id = $2`, a.TenantID, id, in.Status, in.Note); err != nil {
 		return Job{}, err
 	}
-	if err := addEvent(ctx, tx, a, id, in.Status, source, in.Note, a.UserID); err != nil {
+	note := in.Note
+	if held && note == "" {
+		note = "Wieder freigegeben"
+	}
+	if err := addEvent(ctx, tx, a, id, in.Status, source, note, a.UserID); err != nil {
 		return Job{}, err
 	}
-	if err := database.Audit(ctx, tx, a, "print.job_"+in.Status, "print_job", id); err != nil {
+	action := "print.job_" + in.Status
+	if held {
+		action = "print.job_released"
+	}
+	if err := database.Audit(ctx, tx, a, action, "print_job", id); err != nil {
 		return Job{}, err
 	}
 	return GetJob(ctx, tx, a, id)
@@ -542,7 +581,8 @@ type Worker struct {
 	Log  *slog.Logger
 }
 
-// Run prüft jede Minute auf ausgefallene Gateways und stündlich auf abgelaufene Dateien.
+// Run prüft jede Minute auf ausgefallene Gateways (melden, Aufträge umbuchen) und stündlich auf
+// abgelaufene Dateien.
 func (w Worker) Run(ctx context.Context) {
 	ticker := time.NewTicker(time.Minute)
 	defer ticker.Stop()
@@ -550,6 +590,11 @@ func (w Worker) Run(ctx context.Context) {
 	for {
 		if _, err := w.NotifyOfflineGateways(ctx); err != nil {
 			w.Log.Error("print gateway check", "err", err)
+		}
+		if n, err := w.RebookLostJobs(ctx); err != nil {
+			w.Log.Error("print rebook", "err", err)
+		} else if n > 0 {
+			w.Log.Info("print jobs rebooked", "count", n)
 		}
 		if time.Since(lastPurge) >= time.Hour {
 			lastPurge = time.Now()
@@ -576,7 +621,8 @@ func (w Worker) Purge(ctx context.Context) (int, error) {
 		}
 		rows, err := tx.Query(ctx, `
 SELECT tenant_id, id FROM print_jobs
-WHERE (content IS NOT NULL OR print_file IS NOT NULL) AND finished_at < now() - make_interval(days => $1)
+WHERE (content IS NOT NULL OR print_file IS NOT NULL OR content_key IS NOT NULL OR print_file_key IS NOT NULL)
+  AND finished_at < now() - make_interval(days => $1)
 ORDER BY finished_at LIMIT 200`, RetentionDays)
 		if err != nil {
 			return err
@@ -597,8 +643,10 @@ ORDER BY finished_at LIMIT 200`, RetentionDays)
 	removed := 0
 	for _, item := range due {
 		err := database.WithWorkerTenant(ctx, w.Pool, item.Tenant, func(tx pgx.Tx, a database.Actor) error {
-			tag, err := tx.Exec(ctx, `UPDATE print_jobs SET content = NULL, print_file = NULL
-WHERE tenant_id = $1 AND id = $2 AND (content IS NOT NULL OR print_file IS NOT NULL)`, a.TenantID, item.ID)
+			// Objekte ohne Verweis löscht der Blob-Worker beim nächsten Aufräumen.
+			tag, err := tx.Exec(ctx, `UPDATE print_jobs SET content = NULL, print_file = NULL, content_key = NULL, print_file_key = NULL
+WHERE tenant_id = $1 AND id = $2
+  AND (content IS NOT NULL OR print_file IS NOT NULL OR content_key IS NOT NULL OR print_file_key IS NOT NULL)`, a.TenantID, item.ID)
 			if err != nil || tag.RowsAffected() == 0 {
 				return err
 			}
@@ -619,7 +667,10 @@ func canApprove(a database.Actor) bool {
 
 // decorateForActor setzt, ob die angemeldete Person über die Freigabe entscheiden darf.
 func decorateForActor(ctx context.Context, tx pgx.Tx, a database.Actor, jobs []Job) error {
-	if !a.IsPortal() || !canApprove(a) {
+	if !a.IsPortal() {
+		return decorateForStaff(ctx, tx, a, jobs)
+	}
+	if !canApprove(a) {
 		return nil
 	}
 	rule, err := sales.GetRule(ctx, tx, a, a.CustomerID)
@@ -631,6 +682,40 @@ func decorateForActor(ctx context.Context, tx pgx.Tx, a database.Actor, jobs []J
 		j.CanDecide = j.Status == JobApproval && (j.requester != a.UserID || rule.AllowSelf)
 	}
 	return nil
+}
+
+// decorateForStaff ergänzt „angehalten“ und den Versuchsverlauf (Gateway, Drucker, Ergebnis).
+func decorateForStaff(ctx context.Context, tx pgx.Tx, a database.Actor, jobs []Job) error {
+	ids := make([]uuid.UUID, 0, len(jobs))
+	index := map[uuid.UUID]int{}
+	for i := range jobs {
+		jobs[i].Held = jobs[i].Status == JobQueued && jobs[i].failures >= MaxAttempts
+		ids = append(ids, jobs[i].ID)
+		index[jobs[i].ID] = i
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	rows, err := tx.Query(ctx, `
+SELECT f.job_id, coalesce(g.name, ''), coalesce(nullif(p.name, ''), f.printer_id), f.result, f.note, f.created_at
+FROM print_job_attempts f
+LEFT JOIN print_gateways g ON g.tenant_id = f.tenant_id AND g.id = f.gateway_id
+LEFT JOIN print_printers p ON p.tenant_id = f.tenant_id AND p.gateway_id = f.gateway_id AND p.printer_id = f.printer_id
+WHERE f.tenant_id = $1 AND f.job_id = ANY($2) ORDER BY f.created_at, f.id`, a.TenantID, ids)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var job uuid.UUID
+		var at JobAttempt
+		if err := rows.Scan(&job, &at.Gateway, &at.Printer, &at.Result, &at.Note, &at.CreatedAt); err != nil {
+			return err
+		}
+		j := &jobs[index[job]]
+		j.Attempts = append(j.Attempts, at)
+	}
+	return rows.Err()
 }
 
 // DecisionInput gibt einen Druckauftrag frei oder lehnt ihn ab.
