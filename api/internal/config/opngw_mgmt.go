@@ -21,13 +21,14 @@ type OpngwManagement struct {
 }
 
 // LoadOpngwManagement liest die opngw Management-API-Konfiguration.
-// Ist keiner der Management-Parameter gesetzt, wird (nil, nil) zurückgegeben.
+// Ist keiner der Management-Parameter gesetzt, wird (nil, nil) zurückgegeben. Die ID des
+// Nutzerverzeichnisses zählt dabei nicht: opngw setzt sie immer (${auth-directory-id}).
 func LoadOpngwManagement() (*OpngwManagement, error) {
 	controlURL := strings.TrimRight(Env("MANDUO_OPNGW_CONTROL_URL"), "/")
 	tenantRaw := Env("MANDUO_OPNGW_TENANT_ID")
 	realmRaw := Env("MANDUO_OPNGW_REALM_ID")
 	token := Env("MANDUO_OPNGW_MANAGEMENT_TOKEN")
-	if controlURL == "" && tenantRaw == "" && realmRaw == "" && token == "" {
+	if controlURL == "" && tenantRaw == "" && token == "" {
 		return nil, nil
 	}
 	dev := os.Getenv("MANDUO_ENV") == "development"

@@ -71,3 +71,16 @@ func TestEnvTreatsDashAsUnset(t *testing.T) {
 		t.Fatalf("Env = %q", got)
 	}
 }
+
+// opngw setzt die ID des Nutzerverzeichnisses immer; ohne URL, Mandant und Token (oder mit "-")
+// bleibt die Management-API trotzdem aus.
+func TestOpngwManagementOffWithOnlyRealm(t *testing.T) {
+	t.Setenv("MANDUO_OPNGW_CONTROL_URL", "")
+	t.Setenv("MANDUO_OPNGW_TENANT_ID", "")
+	t.Setenv("MANDUO_OPNGW_REALM_ID", "01a24770-0100-755a-acbf-4a5b35f0d3cc")
+	t.Setenv("MANDUO_OPNGW_MANAGEMENT_TOKEN", "-")
+	m, err := LoadOpngwManagement()
+	if err != nil || m != nil {
+		t.Fatalf("LoadOpngwManagement = %+v, %v; want nil, nil", m, err)
+	}
+}
