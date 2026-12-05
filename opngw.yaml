@@ -51,7 +51,6 @@ variables:
   WEB_URL: { description: Adresse der Verwaltung für Links in Benachrichtigungen, default: "https://manduo.app" }
   MANAGEMENT_URL: { description: "opngw Management-API: Adresse, leer ohne automatische Organisationen", default: "" }
   MANAGEMENT_TENANT_ID: { description: "opngw Management-API: Mandanten-ID", default: "" }
-  MANAGEMENT_REALM_ID: { description: "opngw Management-API: ID des Nutzerverzeichnisses", default: "" }
   GEOCODER_URL: { description: "Ortsbestimmung bei Unterschriften (Reverse Geocoding), leer schaltet sie ab", default: "https://nominatim.openstreetmap.org/reverse" }
   DOWNLOAD_ORIGIN: { description: "Eigener HTTPS-Origin für Datei-Downloads, leer ohne", default: "" }
 
@@ -140,7 +139,8 @@ components:
       MANDUO_WEB_URL: "${WEB_URL}"
       MANDUO_OPNGW_CONTROL_URL: "${MANAGEMENT_URL}"
       MANDUO_OPNGW_TENANT_ID: "${MANAGEMENT_TENANT_ID}"
-      MANDUO_OPNGW_REALM_ID: "${MANAGEMENT_REALM_ID}"
+      # Das Nutzerverzeichnis „Manduo“ legt opngw selbst an (resources.auth) und kennt seine ID.
+      MANDUO_OPNGW_REALM_ID: "${auth-directory-id}"
     secrets:
       AWS_SECRET_ACCESS_KEY: files-secret-access-key
       MANDUO_MS_SHARED_CLIENT_SECRET: ms-shared-client-secret
