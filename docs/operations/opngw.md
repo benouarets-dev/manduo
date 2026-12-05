@@ -98,18 +98,21 @@ Scheitert die Anmeldung mit „Anmeldung unterbrochen“, steht der Grund im Log
 
 ## 7. Noch nicht eingerichtet
 
-- **Organisationen im Nutzerverzeichnis automatisch anlegen** (`MANDUO_OPNGW_CONTROL_URL`,
-  `…_TENANT_ID`, `…_REALM_ID`, `…_MANAGEMENT_TOKEN`): braucht die Management-API von opngw unter
-  einer öffentlichen Adresse, die die Installation noch nicht anbietet. Bis dahin legt man
-  Organisationen in der Konsole an.
+- **Organisationen im Nutzerverzeichnis automatisch anlegen:** Die Ressource `mgmt`
+  (`kind: management_access`, opngw ADR-0138) liefert Adresse, Mandant und Token der
+  Management-API (`${mgmt-url}`, `${mgmt-tenant-id}`, `mgmt-token`), beschränkt auf das
+  Nutzerverzeichnis aus `resources.auth`. Beim ersten Deployment wartet opngw auf eine Freigabe:
+  `opngw deploy` zeigt Link und Code, in der Konsole (oder mit `opngw grants approve <Code>`)
+  freigeben, danach läuft das Deployment weiter. Das Token gehört der Anwendung, nicht einer
+  Person, und opngw tauscht es selbst aus.
 - **Druck-Gateways per gRPC** (`MANDUO_PRINT_GRPC_LISTEN`): der WebSocket-Weg läuft immer; für
   gRPC fehlt noch eine TCP-Route.
 - **Dateien:** Der Bucket `files` (`kind: bucket`) wird beim ersten Deployment angelegt; API und
   Worker bekommen Endpunkt und Schlüssel. Vorhandene Dateien zieht der Worker danach selbst um
   (README, „Dateien im Objektspeicher“). Das GoBD-Rechnungsarchiv bleibt in PostgreSQL.
-- **Integrationen:** Microsoft (vier Entra-Apps), Mistral, ClamAV, sevDesk, die opngw
-  Management-API, Geocoder und Download-Origin stehen in `opngw.yaml` unter `variables` und
-  `secrets`. Variablen haben einen Standard (leer heißt: nicht eingerichtet) und lassen sich in der
-  Konsole je Umgebung ändern. Secrets fragt opngw vor dem ersten Deployment ab; für eine
-  Integration, die nicht genutzt wird, trägt man `-` ein, Manduo behandelt das wie nicht gesetzt.
-  Metriken (`MANDUO_METRICS_LISTEN`) bei Bedarf als Variable ergänzen.
+- **Integrationen:** Microsoft (vier Entra-Apps), Mistral, ClamAV, sevDesk, Geocoder und
+  Download-Origin stehen in `opngw.yaml` unter `variables` und `secrets`. Variablen haben einen
+  Standard (leer heißt: nicht eingerichtet) und lassen sich in der Konsole je Umgebung ändern.
+  Secrets fragt opngw vor dem ersten Deployment ab; für eine Integration, die nicht genutzt wird,
+  trägt man `-` ein, Manduo behandelt das wie nicht gesetzt. Metriken (`MANDUO_METRICS_LISTEN`)
+  bei Bedarf als Variable ergänzen.
