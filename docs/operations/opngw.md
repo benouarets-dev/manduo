@@ -87,6 +87,25 @@ braucht ein Konto in Manduo mit Mitgliedschaft. Für den ersten Mandanten:
 Scheitert die Anmeldung mit „Anmeldung unterbrochen“, steht der Grund im Log von `web`
 (`sign-in callback failed: …`, z. B. `unauthenticated`, wenn das Konto in Manduo fehlt).
 
+## 5a. Testinstallation im Labor (`lab`)
+
+Dieselbe Anwendung läuft auf einer Testinstallation unter `*.manduo.app.lab` als Umgebung `lab`
+(`environments.lab` in `opngw.yaml`, opngw ADR-0137, ab opngw 0.2.0): `hosts` verschiebt
+`manduo.app`, `api.manduo.app`, `*.manduo.app` und die Anmeldeseiten `id.manduo.app` unter
+`manduo.app.lab`; die Adressen in `env` (JWKS, Web-Origin, API-URL, `MANDUO_WEB_URL`) sind dort
+ausdrücklich überschrieben. Das Verzeichnis „Manduo“ legt opngw auf `id.manduo.app.lab` an.
+
+```sh
+opngw app import https://github.com/benouarets-dev/manduo   # einmalig
+opngw link --app manduo
+echo - | opngw env add --env lab ms-shared-client-secret   # ebenso die übrigen fünf Zugänge
+opngw deploy --env lab --wait
+```
+
+Die Zertifikate stellt die PKI der Installation aus; der Runner gibt ihr Wurzelzertifikat an die
+Container weiter (`NODE_EXTRA_CA_CERTS`, `SSL_CERT_DIR`), damit `web` die Anmeldung und die API
+über HTTPS erreicht.
+
 ## 6. Betrieb
 
 - **Backups:** opngw sichert PostgreSQL laufend (WAL alle fünf Minuten, Basis-Backup täglich,

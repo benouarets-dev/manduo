@@ -181,3 +181,30 @@ components:
       # Mandanten in opngw).
       - host: "*.manduo.app"
         access: { public: true }
+
+environments:
+  # Produktion: der Standard-Branch, die Hosts wie oben.
+  production: {}
+  # Testinstallation im Labor (opngw ADR-0137): dieselbe Anwendung unter *.manduo.app.lab
+  # (manduo.app.lab, api.manduo.app.lab, id.manduo.app.lab, Portale auf *.manduo.app.lab).
+  # `hosts` verschiebt die Routen und die Domain der Anmeldung; Adressen in `env` werden
+  # ausdrücklich überschrieben. Bereitstellen mit `opngw deploy --env lab`; der Branch `lab`
+  # entscheidet nur über Pushes.
+  lab:
+    branch: lab
+    hosts:
+      manduo.app: manduo.app.lab
+    components:
+      api:
+        env:
+          MANDUO_OPNGW_JWKS_URL: https://api.manduo.app.lab/.well-known/opngw/jwks.json
+      worker:
+        env:
+          MANDUO_OPNGW_JWKS_URL: https://api.manduo.app.lab/.well-known/opngw/jwks.json
+          MANDUO_WEB_URL: https://manduo.app.lab
+      web:
+        env:
+          MANDUO_BASE_HOST: manduo.app.lab
+          APP_ORIGIN: https://manduo.app.lab
+          MANDUO_API_URL: https://api.manduo.app.lab
+          MANDUO_PUBLIC_API_URL: https://api.manduo.app.lab
