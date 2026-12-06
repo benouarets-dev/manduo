@@ -162,7 +162,8 @@ aktualisieren. Dazu werden dem Worker und den CLI-Befehlen die Management-API-Da
 - `MANDUO_OPNGW_CONTROL_CA_FILE` (optional: eigene CA für die Control-API; Fallback auf `MANDUO_OPNGW_CA_FILE`)
 - `MANDUO_OPNGW_TENANT_ID` (UUID des opngw-Mandanten)
 - `MANDUO_OPNGW_REALM_ID` (UUID des Nutzerverzeichnisses, z. B. „Manduo Dev“)
-- `MANDUO_OPNGW_MANAGEMENT_TOKEN` (`opngw_pat_…`)
+- `MANDUO_OPNGW_MANAGEMENT_TOKEN` (`opngw_pat_…` lokal; auf opngw stellt die Ressource `mgmt`
+  (`kind: management_access`) ein eigenes `opngw_mgmt_…`-Token der Anwendung aus)
 - `OIDC_ISSUER` (exakter Aussteller des Nutzerverzeichnisses)
 
 Sobald diese Variablen gesetzt sind, prüft `bin/manduo worker` beim Start und danach minütlich

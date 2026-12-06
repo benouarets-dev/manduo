@@ -26,6 +26,13 @@ resources:
     scopes: ["manduo:api"]
     # Ohne Organisation fehlt org_id im Token, und Manduo kann keinen Mandanten zuordnen.
     organizations: optional
+  # Zugang zur opngw Management-API für das Nutzerverzeichnis aus resources.auth (Organisationen
+  # anlegen und pflegen). opngw stellt das Token selbst aus, sobald jemand im Mandanten die Anfrage
+  # einmal freigegeben hat (Konsole oder `opngw grants approve`), und tauscht es selbst aus.
+  mgmt:
+    kind: management_access
+    scopes: [people:read, people:manage]
+    directory: auth
 
 secrets:
   secret-key: { generate: base64, length: 32, description: Schlüssel für gespeicherte Zugangsdaten }
@@ -37,7 +44,6 @@ secrets:
   ms-mail-shared-client-secret: { description: "Microsoft Entra-App Shared Mailboxes: Client-Secret, sonst -" }
   ms-mail-personal-client-secret: { description: "Microsoft Entra-App persönliches Postfach: Client-Secret, sonst -" }
   mistral-api-key: { description: "Mistral Document AI für die Belegerkennung: API-Schlüssel, sonst -" }
-  opngw-management-token: { description: "Token der opngw Management-API (Organisationen anlegen), sonst -" }
 
 # Einstellungen der Integrationen, in der Konsole je Umgebung änderbar (Anwendung → Variablen).
 # Leer heißt: nicht eingerichtet.
@@ -51,8 +57,6 @@ variables:
   CLAMAV: { description: "Adresse von clamd für den Virenscan von Uploads (host:3310), leer ohne Scan", default: "" }
   PRIVATE_INTEGRATION_HOSTS: { description: "Interne Hosts, die Integrationen erreichen dürfen (kommagetrennt)", default: "" }
   WEB_URL: { description: Adresse der Verwaltung für Links in Benachrichtigungen, default: "https://manduo.app" }
-  MANAGEMENT_URL: { description: "opngw Management-API: Adresse, leer ohne automatische Organisationen", default: "" }
-  MANAGEMENT_TENANT_ID: { description: "opngw Management-API: Mandanten-ID", default: "" }
   GEOCODER_URL: { description: "Ortsbestimmung bei Unterschriften (Reverse Geocoding), leer schaltet sie ab", default: "https://nominatim.openstreetmap.org/reverse" }
   DOWNLOAD_ORIGIN: { description: "Eigener HTTPS-Origin für Datei-Downloads, leer ohne", default: "" }
 
@@ -139,8 +143,8 @@ components:
       MANDUO_SEVDESK_ENABLED: "${SEVDESK_ENABLED}"
       MANDUO_PRIVATE_INTEGRATION_HOSTS: "${PRIVATE_INTEGRATION_HOSTS}"
       MANDUO_WEB_URL: "${WEB_URL}"
-      MANDUO_OPNGW_CONTROL_URL: "${MANAGEMENT_URL}"
-      MANDUO_OPNGW_TENANT_ID: "${MANAGEMENT_TENANT_ID}"
+      MANDUO_OPNGW_CONTROL_URL: "${mgmt-url}"
+      MANDUO_OPNGW_TENANT_ID: "${mgmt-tenant-id}"
       # Das Nutzerverzeichnis „Manduo“ legt opngw selbst an (resources.auth) und kennt seine ID.
       MANDUO_OPNGW_REALM_ID: "${auth-directory-id}"
     secrets:
@@ -149,7 +153,7 @@ components:
       MANDUO_MS_PERSONAL_CLIENT_SECRET: ms-personal-client-secret
       MANDUO_MS_MAIL_SHARED_CLIENT_SECRET: ms-mail-shared-client-secret
       MANDUO_MS_MAIL_PERSONAL_CLIENT_SECRET: ms-mail-personal-client-secret
-      MANDUO_OPNGW_MANAGEMENT_TOKEN: opngw-management-token
+      MANDUO_OPNGW_MANAGEMENT_TOKEN: mgmt-token
       MANDUO_DATABASE_URL: db-url
       MANDUO_SECRET_KEY: secret-key
 
