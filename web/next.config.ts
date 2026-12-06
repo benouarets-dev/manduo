@@ -5,6 +5,9 @@ const nextConfig: NextConfig = {
   output: "standalone",
   logging: { incomingRequests: { ignore: [/^\/(auth|datei)\//] } },
   productionBrowserSourceMaps: false,
+  // Der Dev-Server lauscht auf allen Schnittstellen; Seiten über private Adressen (WLAN, Ethernet,
+  // Hotspot, VPN/CGNAT) dürfen Dev-Assets und HMR laden.
+  allowedDevOrigins: ["10.*.*.*", "172.*.*.*", "192.168.*.*", "100.*.*.*"],
   // Dateien bis 25 MB gehen über Server Actions.
   // Persistenten Turbopack-Disk-Cache abschalten, damit .next nicht auf mehrere GB anwächst.
   experimental: {
