@@ -24,6 +24,8 @@ resources:
     component: web
     redirect: /auth/callback
     scopes: ["manduo:api"]
+    # Ohne Organisation fehlt org_id im Token, und Manduo kann keinen Mandanten zuordnen.
+    organizations: optional
 
 secrets:
   secret-key: { generate: base64, length: 32, description: Schlüssel für gespeicherte Zugangsdaten }
