@@ -112,9 +112,10 @@ func StandardRoles() []RoleInput {
 	}
 }
 
-// StandardGroups liefert die Manduo-Standardgruppen im opngw-Verzeichnis.
-func StandardGroups(tenantSlug string) []string {
-	groups := []string{
+// StandardGroups liefert die Manduo-Standardgruppen im opngw-Verzeichnis. Eine Gruppe je Mandant
+// gibt es nicht: Der Mandant ist die Organisation, die Mitgliedschaft steht dort.
+func StandardGroups() []string {
+	return []string{
 		"manduo-staff",
 		"manduo-portal",
 		"manduo-approver",
@@ -129,10 +130,6 @@ func StandardGroups(tenantSlug string) []string {
 		"manduo-portal-accounting",
 		"manduo-portal-readonly",
 	}
-	if s := strings.TrimSpace(tenantSlug); s != "" {
-		groups = append(groups, "manduo-tenant-"+s)
-	}
-	return groups
 }
 
 // StandardAttributes liefert die Manduo-Profilfelder im opngw-Verzeichnis.
@@ -152,7 +149,7 @@ func StandardAttributes() []Attribute {
 // Manduo-Definitionen anzulegen. Lehnt opngw Schema-Änderungen mit HTTP 403 ab (z. B. weil
 // persönliche API-Tokens nur people:manage und kein MembersManage besitzen), bleibt der Sync
 // für bestehende Definitionen und Mitgliedschaften dennoch funktionsfähig.
-func (c *Client) EnsureDirectorySchema(ctx context.Context, tenantSlug string) (DirectorySchema, error) {
+func (c *Client) EnsureDirectorySchema(ctx context.Context) (DirectorySchema, error) {
 	schema := DirectorySchema{
 		Roles:      map[string]Role{},
 		Groups:     map[string]bool{},
@@ -193,7 +190,7 @@ func (c *Client) EnsureDirectorySchema(ctx context.Context, tenantSlug string) (
 	for _, g := range groups {
 		schema.Groups[g] = true
 	}
-	for _, want := range StandardGroups(tenantSlug) {
+	for _, want := range StandardGroups() {
 		if schema.Groups[want] {
 			continue
 		}
@@ -377,11 +374,8 @@ func desiredRoleNames(p TenantPerson) []string {
 	return slices.Compact(names)
 }
 
-func desiredGroupNames(tenantSlug string, p TenantPerson) []string {
+func desiredGroupNames(p TenantPerson) []string {
 	var groups []string
-	if s := strings.TrimSpace(tenantSlug); s != "" {
-		groups = append(groups, "manduo-tenant-"+s)
-	}
 	if p.StaffRole != nil && *p.StaffRole != "" {
 		groups = append(groups, "manduo-staff", "manduo-"+*p.StaffRole)
 	}
@@ -440,7 +434,7 @@ FROM opngw_tenant_people($1, $2)`, tenantID, issuer)
 }
 
 func syncTenantDirectory(ctx context.Context, client *Client, log *slog.Logger, orgID uuid.UUID, tenantSlug string, people []TenantPerson) error {
-	schema, err := client.EnsureDirectorySchema(ctx, tenantSlug)
+	schema, err := client.EnsureDirectorySchema(ctx)
 	if err != nil {
 		return err
 	}
@@ -473,7 +467,7 @@ func syncTenantDirectory(ctx context.Context, client *Client, log *slog.Logger, 
 		// 2. Gruppen synchronisieren (nur im Verzeichnis vorhandene Gruppen).
 		if len(schema.Groups) > 0 {
 			var groups []string
-			for _, g := range desiredGroupNames(tenantSlug, person) {
+			for _, g := range desiredGroupNames(person) {
 				if schema.Groups[g] {
 					groups = append(groups, g)
 				}
@@ -533,7 +527,7 @@ func EnqueueIfLinked(ctx context.Context, tx pgx.Tx, a database.Actor) error {
 }
 
 // Bootstrap legt beim ersten Start (Zero-Hands-Deployment) alle Manduo-Standardrollen,
-// Standardgruppen (inkl. manduo-tenant-<slug>) und Profilfelder im opngw-Verzeichnis an.
+// Standardgruppen und Profilfelder im opngw-Verzeichnis an.
 // Werden neue Schema-Elemente angelegt oder fehlen Mandantenverknüpfungen, werden die
 // betroffenen Mandanten automatisch für den Mitglieder-/Rollen-/Attribut-Sync eingereiht.
 func Bootstrap(ctx context.Context, client *Client, pool *pgxpool.Pool, log *slog.Logger) (DirectorySchema, int, error) {
@@ -564,32 +558,10 @@ ORDER BY created_at, id`)
 		return DirectorySchema{}, 0, err
 	}
 
-	schema, err := client.EnsureDirectorySchema(ctx, "")
+	schema, err := client.EnsureDirectorySchema(ctx)
 	if err != nil {
 		return schema, 0, err
 	}
-	for _, t := range tenants {
-		groupName := "manduo-tenant-" + t.slug
-		if schema.Groups[groupName] {
-			continue
-		}
-		status, err := client.CreateGroup(ctx, groupName)
-		if err == nil {
-			schema.Groups[groupName] = true
-			schema.CreatedGroups = append(schema.CreatedGroups, groupName)
-			continue
-		}
-		if status == http.StatusConflict {
-			schema.Groups[groupName] = true
-			continue
-		}
-		if status == http.StatusForbidden {
-			schema.MissingGroups = append(schema.MissingGroups, groupName)
-			continue
-		}
-		return schema, 0, err
-	}
-
 	if log != nil {
 		if schema.Complete() {
 			log.Info("opngw directory bootstrap complete",

@@ -172,13 +172,13 @@ Organization in opngw an. Dabei synchronisiert Manduo außerdem die verifizierte
 (Mitarbeiter und aktive Portalkontakte), Organisationsrollen (`owner`, `admin`, `accounting`,
 `sales`, `support`, `readonly`, `portal-admin`, `portal-employee`, `portal-accounting`,
 `portal-readonly`, `portal-approver`), Gruppen (`manduo-staff`, `manduo-portal`, `manduo-approver`,
-`manduo-tenant-<slug>`, Rollen-Gruppen) und Profilfelder (`manduo-user-id`, `manduo-tenant-slug`,
+Rollen-Gruppen; keine Gruppe je Mandant, der Mandant ist die Organisation) und Profilfelder (`manduo-user-id`, `manduo-tenant-slug`,
 `manduo-kind`, `manduo-role`, `manduo-customer-id`, `manduo-customer-name`, `manduo-approver`).
-Hinweis: Persönliche opngw-API-Tokens (`people:manage`) können Mitgliedschaften, Rollenzuweisungen,
-Gruppenmitgliedschaften und Profilwerte setzen; das erstmalige Anlegen der Rollen-, Gruppen- und
-Profilfeld-Definitionen im Verzeichnis erfordert in opngw `MembersManage` (Konsolen-Sitzung) –
-fehlen einzelne Definitionen, läuft der Mitglieder-Sync dennoch durch und protokolliert die fehlenden
-Einträge. Neue Mandanten lassen sich zusätzlich direkt anlegen, und ein Abgleich bestehender
+Die Definitionen der Rollen, Gruppen und Profilfelder stehen unter `resources.auth` in
+`opngw.yaml`; opngw legt sie beim Deployment an. Manduos Token (`people:manage`) setzt nur
+Mitgliedschaften, Rollenzuweisungen, Gruppenmitgliedschaften und Profilwerte. Fehlen einzelne
+Definitionen (etwa außerhalb von opngw), läuft der Mitglieder-Sync dennoch durch und protokolliert die
+fehlenden Einträge. Neue Mandanten lassen sich zusätzlich direkt anlegen, und ein Abgleich bestehender
 Organisationen kann jederzeit angestoßen werden (auch über `POST /v1/tenant/opngw-organization/sync`):
 
 ```sh

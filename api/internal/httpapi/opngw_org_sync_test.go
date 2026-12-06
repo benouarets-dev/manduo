@@ -442,7 +442,7 @@ SELECT $1, $2, user_id FROM identities WHERE issuer = 'dev' AND subject = 'muste
 	if len(ctrl.roles) != len(opngw.StandardRoles()) {
 		t.Fatalf("expected %d standard roles created, got %d", len(opngw.StandardRoles()), len(ctrl.roles))
 	}
-	if !ctrl.groups["manduo-staff"] || !ctrl.groups["manduo-portal"] || !ctrl.groups["manduo-tenant-benouarets"] {
+	if !ctrl.groups["manduo-staff"] || !ctrl.groups["manduo-portal"] || ctrl.groups["manduo-tenant-benouarets"] {
 		t.Fatalf("missing expected groups: %+v", ctrl.groups)
 	}
 	if len(ctrl.attributes) != len(opngw.StandardAttributes()) {
@@ -665,8 +665,8 @@ SELECT $1, $2, user_id FROM identities WHERE issuer = 'dev' AND subject = $3`,
 		t.Fatalf("expected complete+changed bootstrap with 2 queued tenants, got complete=%t changed=%t queued=%d",
 			schema.Complete(), schema.Changed(), queued)
 	}
-	if !schema.Groups["manduo-tenant-benouarets"] || !schema.Groups["manduo-tenant-hma-bau"] {
-		t.Fatalf("expected per-tenant groups bootstrapped: %+v", schema.Groups)
+	if schema.Groups["manduo-tenant-benouarets"] || len(schema.Groups) != len(opngw.StandardGroups()) {
+		t.Fatalf("expected only the standard groups, no group per tenant: %+v", schema.Groups)
 	}
 
 	// Worker verarbeitet beide Jobs.

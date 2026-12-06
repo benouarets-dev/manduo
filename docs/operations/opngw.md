@@ -73,6 +73,9 @@ braucht ein Konto in Manduo mit Mitgliedschaft. Für den ersten Mandanten:
    - **Anwendungen → manduo:** Organisationen stehen auf **optional**; das setzt
      `organizations: optional` in `opngw.yaml` bei jedem Deployment. Steht dort „nie“, trägt das
      ID-Token kein `org_id`, und die Anmeldung scheitert mit `MANDUO_TENANT is not set`.
+   - **Rollen, Gruppen, Profilfelder** legt das Deployment ebenfalls an (`roles`, `groups`,
+     `attributes` unter `resources.auth`); in der Konsole sind sie als vom Manifest verwaltet
+     gesperrt.
 2. Auf dem Server im Container der API (`docker ps --filter name=api`):
 
    ```sh
