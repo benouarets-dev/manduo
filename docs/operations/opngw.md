@@ -1,6 +1,6 @@
 # Manduo mit opngw veröffentlichen
 
-> **Stand:** 2026-12-02 · **Manifest:** [opngw.yaml](../../opngw.yaml) · **opngw:** ab v0.1.8
+> **Stand:** 2026-12-06 · **Manifest:** [opngw.yaml](../../opngw.yaml) · **opngw:** ab v0.1.8
 > (`grants: explicit` und `owner: bypass-rls` für PostgreSQL, `kind: oidc` für die Anmeldung,
 > Manifest wird bei jedem Deployment aus dem Repository gelesen)
 
@@ -70,6 +70,9 @@ braucht ein Konto in Manduo mit Mitgliedschaft. Für den ersten Mandanten:
      kopieren.
    - **Organisationen:** Organisation anlegen (z. B. „Benouarets Digital“), sich selbst als
      Mitglied hinzufügen und die Kennung (`org_id`) unter dem Namen kopieren.
+   - **Anwendungen → manduo:** Organisationen stehen auf **optional**; das setzt
+     `organizations: optional` in `opngw.yaml` bei jedem Deployment. Steht dort „nie“, trägt das
+     ID-Token kein `org_id`, und die Anmeldung scheitert mit `MANDUO_TENANT is not set`.
 2. Auf dem Server im Container der API (`docker ps --filter name=api`):
 
    ```sh
