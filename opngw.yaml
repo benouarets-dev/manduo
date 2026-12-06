@@ -26,6 +26,68 @@ resources:
     scopes: ["manduo:api"]
     # Ohne Organisation fehlt org_id im Token, und Manduo kann keinen Mandanten zuordnen.
     organizations: optional
+    # Rollen, Gruppen und Profilfelder des Verzeichnisses legt opngw beim Deployment an; Manduo
+    # weist sie zur Laufzeit nur zu. Muss zu StandardRoles/-Groups/-Attributes in
+    # api/internal/opngw/directory.go passen (Test TestManifestDirectorySchema).
+    roles:
+      - name: owner
+        description: Manduo Inhaber mit Vollzugriff
+        permissions: [customers:read, customers:write, sales:read, sales:write, billing:read, billing:write, projects:read, projects:write, documents:read, documents:write, tickets:read, tickets:write, settings:manage]
+        manage_members: true
+      - name: admin
+        description: Manduo Administrator mit Vollzugriff
+        permissions: [customers:read, customers:write, sales:read, sales:write, billing:read, billing:write, projects:read, projects:write, documents:read, documents:write, tickets:read, tickets:write, settings:manage]
+        manage_members: true
+      - name: accounting
+        description: Manduo Buchhaltung und Abrechnung
+        permissions: [customers:read, customers:write, billing:read, billing:write, projects:read, documents:read]
+      - name: sales
+        description: Manduo Vertrieb, Angebote und Kunden
+        permissions: [customers:read, customers:write, sales:read, sales:write, billing:read, projects:read, projects:write, documents:read, documents:write]
+      - name: support
+        description: Manduo Support, Tickets und Projekte
+        permissions: [customers:read, projects:read, projects:write, documents:read, documents:write, tickets:read, tickets:write]
+      - name: readonly
+        description: Manduo Mitarbeiter (nur Lesen)
+        permissions: [customers:read, projects:read, documents:read, tickets:read]
+      - name: portal-admin
+        description: Kundenportal Administrator
+        permissions: [portal:access, portal:order, portal:approve, portal:billing, portal:members]
+        manage_members: true
+      - name: portal-employee
+        description: Kundenportal Mitarbeiter
+        permissions: [portal:access, portal:order]
+      - name: portal-accounting
+        description: Kundenportal Buchhaltung
+        permissions: [portal:access, portal:billing]
+      - name: portal-readonly
+        description: Kundenportal nur Lesen
+        permissions: [portal:access]
+      - name: portal-approver
+        description: Kundenportal Freigabeberechtigter
+        permissions: [portal:approve]
+    groups:
+      - manduo-staff
+      - manduo-portal
+      - manduo-approver
+      - manduo-owner
+      - manduo-admin
+      - manduo-accounting
+      - manduo-sales
+      - manduo-support
+      - manduo-readonly
+      - manduo-portal-admin
+      - manduo-portal-employee
+      - manduo-portal-accounting
+      - manduo-portal-readonly
+    attributes:
+      - { key: manduo-user-id, label: Manduo Benutzer-ID }
+      - { key: manduo-tenant-slug, label: Manduo Mandant }
+      - { key: manduo-kind, label: Manduo Benutzertyp }
+      - { key: manduo-role, label: Manduo Rolle }
+      - { key: manduo-customer-id, label: Manduo Kunden-ID }
+      - { key: manduo-customer-name, label: Manduo Kundenname }
+      - { key: manduo-approver, label: Manduo Freigabeberechtigt, kind: boolean }
 
 secrets:
   secret-key: { generate: base64, length: 32, description: Schlüssel für gespeicherte Zugangsdaten }
