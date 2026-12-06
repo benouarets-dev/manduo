@@ -214,7 +214,16 @@ func (c *Client) EnsureDirectorySchema(ctx context.Context, tenantSlug string) (
 		return schema, err
 	}
 
-	attrs, err := c.ListAttributes(ctx)
+	attrs, status, err := c.ListAttributes(ctx)
+	if status == http.StatusForbidden {
+		// Ältere opngw-Versionen lassen den Management-Zugang einer Anwendung (kind:
+		// management_access) die Profilfelder nicht lesen; anlegen darf er sie nie (403 beim PUT
+		// unten). Dann bleiben sie aus, Rollen, Gruppen und Mitgliedschaften laufen weiter.
+		for _, want := range StandardAttributes() {
+			schema.MissingAttributes = append(schema.MissingAttributes, want.Key)
+		}
+		return schema, nil
+	}
 	if err != nil {
 		return schema, err
 	}
@@ -268,12 +277,13 @@ func (c *Client) CreateGroup(ctx context.Context, name string) (int, error) {
 	return c.requestJSON(ctx, http.MethodPost, c.baseURL+"/groups", map[string]string{"name": name}, http.StatusCreated, &out)
 }
 
-func (c *Client) ListAttributes(ctx context.Context) ([]Attribute, error) {
+func (c *Client) ListAttributes(ctx context.Context) ([]Attribute, int, error) {
 	var out []Attribute
-	if _, err := c.requestJSON(ctx, http.MethodGet, c.baseURL+"/attributes", nil, http.StatusOK, &out); err != nil {
-		return nil, err
+	status, err := c.requestJSON(ctx, http.MethodGet, c.baseURL+"/attributes", nil, http.StatusOK, &out)
+	if err != nil {
+		return nil, status, err
 	}
-	return out, nil
+	return out, status, nil
 }
 
 func (c *Client) SaveAttribute(ctx context.Context, attr Attribute) (Attribute, int, error) {

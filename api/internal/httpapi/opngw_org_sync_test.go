@@ -30,6 +30,7 @@ type fakeOpngwControl struct {
 	userGroups       map[uuid.UUID][]string
 	userAttributes   map[uuid.UUID]map[string]any
 	forbidSchemaEdit bool
+	forbidAttributes bool
 	failNext         bool
 	puts             int
 	posts            int
@@ -205,6 +206,9 @@ func (f *fakeOpngwControl) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		f.groups[in.Name] = true
 		w.WriteHeader(http.StatusCreated)
 		_ = json.NewEncoder(w).Encode(in.Name)
+	case strings.HasPrefix(sub, "/attributes") && f.forbidAttributes:
+		w.WriteHeader(http.StatusForbidden)
+		_, _ = w.Write([]byte(`{"error":"management_access_scope"}`))
 	case sub == "/attributes" && r.Method == http.MethodGet:
 		list := []opngw.Attribute{}
 		for _, a := range f.attributes {
@@ -520,6 +524,63 @@ SELECT $1, $2, user_id FROM identities WHERE issuer = 'dev' AND subject = $3`,
 	defer ctrl.mu.Unlock()
 	if _, ok := ctrl.orgMembers[orgID][staffSub]; !ok {
 		t.Fatalf("expected staff user added as organization member even without schema rights")
+	}
+}
+
+func TestOpngwDirectorySyncWithoutAttributeAccess(t *testing.T) {
+	p, _ := setupPortal(t)
+	ctx := context.Background()
+	const issuer = "https://id.manduo.example"
+
+	staffSub := uuid.New()
+	if _, err := p.owner.Exec(ctx, `
+INSERT INTO identities (issuer, subject, user_id)
+SELECT $1, $2, user_id FROM identities WHERE issuer = 'dev' AND subject = $3`,
+		issuer, staffSub.String(), userA); err != nil {
+		t.Fatal(err)
+	}
+
+	// Der Management-Zugang einer Anwendung (kind: management_access) erreicht die Profilfelder
+	// nicht: Bootstrap und Sync laufen ohne sie durch.
+	ctrl := newFakeOpngwControl()
+	ctrl.forbidAttributes = true
+	srv := httptest.NewServer(ctrl)
+	defer srv.Close()
+
+	client, err := opngw.NewClient(srv.URL, ctrl.tenantID, ctrl.realmID, ctrl.token, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	schema, _, err := opngw.Bootstrap(ctx, client, p.app, nil)
+	if err != nil {
+		t.Fatalf("bootstrap without attribute access: %v", err)
+	}
+	if len(schema.MissingAttributes) != len(opngw.StandardAttributes()) || len(schema.MissingRoles) != 0 {
+		t.Fatalf("unexpected schema: missing roles %v, missing attributes %v", schema.MissingRoles, schema.MissingAttributes)
+	}
+
+	worker := jobs.Worker{Pool: p.app}
+	worker.Register(opngw.JobKindSyncOrg, opngw.SyncHandler(client, issuer, nil))
+	st, _ := p.do("POST", "/v1/tenant/opngw-organization/sync", userA, tenantA, "")
+	p.expect(202, st, nil)
+	for {
+		worked, err := worker.Once(ctx)
+		if err != nil {
+			t.Fatalf("worker.Once without attribute access: %v", err)
+		}
+		if !worked {
+			break
+		}
+	}
+
+	st, statusBody := p.do("GET", "/v1/tenant/opngw-organization", userA, tenantA, "")
+	p.expect(200, st, statusBody)
+	orgID := uuid.MustParse(statusBody["organizationId"].(string))
+
+	ctrl.mu.Lock()
+	defer ctrl.mu.Unlock()
+	if _, ok := ctrl.orgMembers[orgID][staffSub]; !ok {
+		t.Fatalf("expected staff user added as organization member without attribute access")
 	}
 }
 

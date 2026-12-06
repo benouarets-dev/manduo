@@ -331,16 +331,17 @@ func ReconcileLoop(ctx context.Context, client *Client, pool *pgxpool.Pool, log 
 	bootstrapped := false
 	run := func() {
 		if client != nil && !bootstrapped {
-			schema, queued, err := Bootstrap(ctx, client, pool, log)
+			_, queued, err := Bootstrap(ctx, client, pool, log)
 			if err != nil {
 				if ctx.Err() == nil && log != nil {
 					log.Error("opngw directory bootstrap", "error", err)
 				}
 				return
 			}
-			if schema.Complete() {
-				bootstrapped = true
-			}
+			// Ein unvollständiges Schema wird nicht jede Minute neu versucht: Der Management-Zugang
+			// einer Anwendung erreicht die Profilfelder nie, und der Sync je Mandant legt fehlende
+			// Definitionen ohnehin an, sobald die Rechte reichen.
+			bootstrapped = true
 			if queued > 0 && log != nil {
 				log.Info("queued tenants for opngw directory sync", "count", queued)
 			}
