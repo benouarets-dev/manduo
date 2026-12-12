@@ -1,13 +1,18 @@
 "use client"
 
-import { XIcon } from "lucide-react"
+import { SlidersHorizontalIcon, XIcon } from "lucide-react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import * as React from "react"
 
-import { OptionSelect } from "@/components/option-select"
 import { SavedViews } from "@/components/saved-views"
 import { SearchField } from "@/components/search-field"
 import { Button } from "@/components/ui/button"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTitle,
+  PopoverTrigger,
+} from "@/components/ui/popover"
 import {
   fieldName,
   listFilters,
@@ -25,7 +30,7 @@ export function ToolbarFrame({
     <form
       role="search"
       className={cn(
-        "flex flex-col gap-1 rounded-xl border bg-kumo-recessed p-1 md:flex-row md:items-center",
+        "flex flex-col gap-2 sm:flex-row sm:items-center",
         className
       )}
       {...props}
@@ -49,9 +54,8 @@ export function ListToolbar({
   const [pending, start] = React.useTransition()
   const { placeholder, filters: standardFilters } = listFilters(list)
   const filters = [...standardFilters, ...extraFilters]
-  const names = ["q", ...filters.map((filter) => filter.name)]
   const value = (name: string) => searchParams.get(fieldName(param, name)) ?? ""
-  const active = names.some((name) => value(name) !== "")
+  const activeFilters = filters.filter(({ name }) => value(name) !== "")
 
   function apply(changes: Record<string, string>) {
     const params = new URLSearchParams(searchParams)
@@ -69,57 +73,120 @@ export function ListToolbar({
   }
 
   return (
-    <ToolbarFrame
-      aria-busy={pending}
-      onSubmit={(event) => {
-        event.preventDefault()
-        const q = new FormData(event.currentTarget).get("q")
-        apply({ q: String(q ?? "").trim() })
-      }}
-    >
-      <SearchField
-        key={value("q")}
-        name="q"
-        defaultValue={value("q")}
-        placeholder={placeholder}
-        maxLength={200}
-        // Das Leeren-Kreuz des Suchfelds löst kein Absenden aus.
-        onChange={(event) => {
-          if (event.target.value === "" && value("q")) apply({ q: "" })
+    <div className="flex flex-col gap-2" aria-busy={pending}>
+      <ToolbarFrame
+        onSubmit={(event) => {
+          event.preventDefault()
+          const q = new FormData(event.currentTarget).get("q")
+          apply({ q: String(q ?? "").trim() })
         }}
-      />
-      <div className="flex flex-wrap items-center gap-1">
-        {filters.map((filter) => (
-          <OptionSelect
-            key={filter.name}
-            aria-label={filter.label}
-            className="w-auto min-w-36 flex-1 md:flex-none"
-            value={value(filter.name)}
-            onValueChange={(value) => apply({ [filter.name]: value })}
-          >
-            <option value="">{filter.label}</option>
-            {filter.options.map(([option, label]) => (
-              <option key={option} value={option}>
-                {label}
-              </option>
-            ))}
-          </OptionSelect>
-        ))}
-        {active && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label="Suche und Filter zurücksetzen"
-            onClick={() =>
-              apply(Object.fromEntries(names.map((name) => [name, ""])))
-            }
-          >
-            <XIcon />
-          </Button>
-        )}
-        <SavedViews list={list} pageParam={param} />
-      </div>
-    </ToolbarFrame>
+      >
+        <SearchField
+          key={value("q")}
+          name="q"
+          defaultValue={value("q")}
+          placeholder={placeholder}
+          maxLength={200}
+          enterKeyHint="search"
+          onChange={(event) => {
+            if (event.target.value === "" && value("q")) apply({ q: "" })
+          }}
+        />
+        <div className="flex flex-wrap items-center gap-2">
+          {value("q") && (
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              aria-label="Suche löschen"
+              title="Suche löschen"
+              onClick={() => apply({ q: "" })}
+            >
+              <XIcon aria-hidden />
+            </Button>
+          )}
+          {filters.length > 0 && (
+            <Popover>
+              <PopoverTrigger
+                render={<Button type="button" variant="outline" />}
+              >
+                <SlidersHorizontalIcon aria-hidden />
+                Filter
+              </PopoverTrigger>
+              <PopoverContent align="end" className="gap-3 overflow-y-auto p-3">
+                <PopoverTitle>Filter</PopoverTitle>
+                {filters.map(({ name, label, options }) => (
+                  <label key={name} className="grid gap-1 text-sm font-medium">
+                    {label}
+                    <select
+                      className="h-9 w-full rounded-md border bg-background px-2 font-normal text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                      value={value(name)}
+                      onChange={(event) =>
+                        apply({ [name]: event.target.value })
+                      }
+                    >
+                      <option value="">
+                        {name === "archived"
+                          ? "Nicht archiviert"
+                          : name === "sort"
+                            ? "Standard"
+                            : "Alle"}
+                      </option>
+                      {options.map(([option, label]) => (
+                        <option key={option} value={option}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ))}
+              </PopoverContent>
+            </Popover>
+          )}
+          <SavedViews list={list} pageParam={param} />
+        </div>
+      </ToolbarFrame>
+      {activeFilters.length > 0 && (
+        <div
+          role="group"
+          aria-label="Aktive Filter"
+          className="flex flex-wrap gap-1.5"
+        >
+          {activeFilters.map(({ name, label, options }) => {
+            const selected = options.find(([option]) => option === value(name))
+            return (
+              <Button
+                key={name}
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="rounded-full"
+                aria-label={`Filter ${label} entfernen`}
+                onClick={() => apply({ [name]: "" })}
+              >
+                {selected?.[1] ?? label}
+                <XIcon aria-hidden />
+              </Button>
+            )
+          })}
+          {activeFilters.length > 1 && (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() =>
+                apply(
+                  Object.fromEntries(
+                    activeFilters.map(({ name }) => [name, ""])
+                  )
+                )
+              }
+            >
+              Filter zurücksetzen
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
   )
 }

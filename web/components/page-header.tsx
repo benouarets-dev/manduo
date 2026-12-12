@@ -30,20 +30,20 @@ export function PageHeader({
   return (
     <div
       className={cn(
-        "flex flex-col gap-4 border-b pb-5 sm:flex-row sm:items-center sm:justify-between",
+        "flex flex-wrap items-start justify-between gap-x-6 gap-y-3 border-b pb-4 sm:items-center",
         className
       )}
     >
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
+      <div className="flex min-w-0 basis-full flex-col gap-1 sm:flex-[1_1_16rem]">
         <div className="flex items-center gap-2">
-          <h1 className="flex min-w-0 items-center gap-2 text-2xl font-semibold tracking-tight">
+          <h1 className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-2xl leading-tight font-semibold tracking-tight">
             {Icon && (
               <Icon
                 className="size-6 shrink-0 text-muted-foreground"
                 aria-hidden
               />
             )}
-            <span>{title}</span>
+            <span className="min-w-0 wrap-anywhere">{title}</span>
             {titleBadge}
           </h1>
           {info && <InfoHint title={title} content={info} />}
@@ -55,7 +55,7 @@ export function PageHeader({
         )}
       </div>
       {children && (
-        <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">
+        <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2">
           {children}
         </div>
       )}

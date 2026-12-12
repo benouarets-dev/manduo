@@ -1,6 +1,7 @@
 import type { NextConfig } from "next"
 
 const nextConfig: NextConfig = {
+  devIndicators: false,
   ...(process.env.OPNGW_DEV_PORT && {
     distDir: `.next/opngw-${process.env.OPNGW_DEV_PORT}`,
     typescript: { tsconfigPath: `tsconfig.opngw-${process.env.OPNGW_DEV_PORT}.json` },

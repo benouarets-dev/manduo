@@ -24,7 +24,9 @@ export function SettingsSection({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-col gap-0.5">
           <div className="flex items-center gap-1.5">
-            <h2 className="text-base font-semibold">{title}</h2>
+            <h2 className="min-w-0 text-base leading-tight font-semibold wrap-anywhere">
+              {title}
+            </h2>
             {description && <InfoHint title={title} content={description} />}
           </div>
           {subtitle && (
@@ -68,14 +70,16 @@ export function SettingsRow({
     >
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="inline-flex items-center gap-1.5 text-sm font-medium">
-          <span>{label}</span>
+          <span className="min-w-0 wrap-anywhere">{label}</span>
           {description && <InfoHint title={label} content={description} />}
         </span>
         {subtitle && (
           <span className="text-xs text-muted-foreground">{subtitle}</span>
         )}
       </div>
-      {children && <div className="shrink-0">{children}</div>}
+      {children && (
+        <div className="min-w-0 wrap-anywhere sm:max-w-[65%]">{children}</div>
+      )}
     </div>
   )
 }

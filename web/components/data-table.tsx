@@ -1,7 +1,6 @@
 import { InboxIcon } from "lucide-react"
 
 import {
-  KumoEmpty,
   KumoTable,
   KumoTableBody,
   KumoTableCell,
@@ -10,6 +9,8 @@ import {
   KumoTableRow,
 } from "@/components/kumo"
 import { RowCheckbox, SelectAllCheckbox } from "@/components/bulk-selection"
+import { TableViewport } from "@/components/table-viewport"
+import { cn } from "@/lib/utils"
 
 function isActionColumn(columns: string[], index: number) {
   if (index !== columns.length - 1) return false
@@ -17,7 +18,32 @@ function isActionColumn(columns: string[], index: number) {
   return label === "" || label === "aktionen" || label === "aktion"
 }
 
-/** Server-rendered table with an empty state (Kumo Table and Empty). */
+export function ListEmpty({
+  message,
+  action,
+  embedded = false,
+}: {
+  message: string
+  action?: React.ReactNode
+  embedded?: boolean
+}) {
+  return (
+    <div
+      className={cn(
+        "flex min-h-14 flex-wrap items-center justify-between gap-3 px-4 py-3",
+        !embedded && "rounded-lg border bg-card"
+      )}
+    >
+      <p className="flex min-w-0 items-center gap-2.5 text-sm text-muted-foreground">
+        <InboxIcon aria-hidden className="size-4 shrink-0" />
+        <span>{message}</span>
+      </p>
+      {action}
+    </div>
+  )
+}
+
+/** Server-rendered table with an empty state. */
 export function DataTable({
   columns,
   rows,
@@ -45,28 +71,11 @@ export function DataTable({
   const select = selectable && rowKeys !== undefined
   if (rows.length === 0) {
     return (
-      <KumoEmpty
-        size="sm"
-        icon={
-          <InboxIcon
-            aria-hidden="true"
-            className="size-8 text-muted-foreground"
-          />
-        }
-        title={empty}
-        contents={emptyAction}
-        className={embedded ? undefined : "rounded-lg border border-dashed"}
-      />
+      <ListEmpty message={empty} action={emptyAction} embedded={embedded} />
     )
   }
   return (
-    <div
-      className={
-        embedded
-          ? "overflow-x-auto"
-          : "overflow-x-auto rounded-lg border bg-card"
-      }
-    >
+    <TableViewport embedded={embedded}>
       <KumoTable
         className={
           embedded
@@ -140,6 +149,6 @@ export function DataTable({
           ))}
         </KumoTableBody>
       </KumoTable>
-    </div>
+    </TableViewport>
   )
 }

@@ -107,8 +107,6 @@ export function SettingsWorkspace({
 }) {
   const router = useRouter()
   const ActiveIcon = ICONS[activeKey] ?? SlidersHorizontalIcon
-  const allItems = groups.flatMap((g) => g.items)
-
   const handleClose = React.useCallback(() => {
     if (isModal) {
       router.back()
@@ -195,7 +193,7 @@ export function SettingsWorkspace({
           </aside>
 
           {/* Rechter Hauptbereich: zentrierte Spalte + dezentes X oben rechts */}
-          <div className="relative flex flex-1 flex-col overflow-hidden bg-muted/15">
+          <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-muted/15">
             <div className="absolute top-3.5 right-3.5 z-10">
               <DialogPrimitive.Close
                 render={
@@ -212,28 +210,31 @@ export function SettingsWorkspace({
             </div>
 
             {/* Mobile Navigationsleiste */}
-            <div className="flex items-center gap-2 overflow-x-auto border-b bg-background px-4 py-2.5 pr-12 md:hidden">
-              {allItems.map((item) => {
-                const active = item.key === activeKey
-                return (
-                  <Link
-                    key={item.key}
-                    replace
-                    scroll={false}
-                    href={`/settings?tab=${encodeURIComponent(item.key)}`}
-                    className={`shrink-0 rounded-md px-2.5 py-1 text-xs font-medium ${
-                      active
-                        ? "bg-muted text-foreground"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                )
-              })}
+            <div className="border-b bg-background px-4 py-2.5 pr-14 md:hidden">
+              <select
+                aria-label="Einstellungsbereich"
+                className="h-9 w-full rounded-md border bg-background px-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                value={activeKey}
+                onChange={(event) =>
+                  router.replace(
+                    `/settings?tab=${encodeURIComponent(event.target.value)}`,
+                    { scroll: false }
+                  )
+                }
+              >
+                {groups.map((group) => (
+                  <optgroup key={group.label} label={group.label}>
+                    {group.items.map((item) => (
+                      <option key={item.key} value={item.key}>
+                        {item.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
             </div>
 
-            <div className="flex-1 overflow-y-auto px-5 py-8 sm:px-8 lg:px-10">
+            <div className="flex-1 overflow-y-auto px-4 py-5 sm:px-8 lg:px-10 lg:py-8">
               <div className="mx-auto w-full max-w-7xl">
                 <header className="mb-6 border-b pb-4">
                   <div className="flex items-center gap-2.5">
@@ -250,7 +251,7 @@ export function SettingsWorkspace({
                   </DialogPrimitive.Description>
                 </header>
 
-                <div className="flex flex-col gap-8 pb-16">{children}</div>
+                <div className="flex flex-col gap-6 pb-8">{children}</div>
               </div>
             </div>
           </div>

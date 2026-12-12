@@ -3,6 +3,7 @@ import Link from "next/link"
 
 import { SettingsSection } from "@/components/settings-list"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import {
   api,
   type ExternalQuotePage,
@@ -25,18 +26,21 @@ function WorkList({ items }: { items: Item[] }) {
         <li key={href}>
           <Link
             href={href}
-            className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-muted/50"
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 px-4 py-3 hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:grid-cols-[minmax(0,1fr)_auto_auto]"
           >
             <span className="min-w-0 text-sm font-medium wrap-anywhere">
               {title}
             </span>
-            <span className="flex shrink-0 items-center gap-2">
-              <Badge variant="outline">{status}</Badge>
-              <ArrowRightIcon
-                className="size-4 text-muted-foreground"
-                aria-hidden
-              />
-            </span>
+            <Badge
+              variant="outline"
+              className="col-start-1 row-start-2 w-fit sm:col-start-2 sm:row-start-1"
+            >
+              {status}
+            </Badge>
+            <ArrowRightIcon
+              className="col-start-2 row-span-2 row-start-1 size-4 text-muted-foreground sm:col-start-3 sm:row-span-1"
+              aria-hidden
+            />
           </Link>
         </li>
       ))}
@@ -141,13 +145,14 @@ export async function PortalWork({ me }: { me: PortalMe }) {
               ? [["Rechnung klären", "/tickets?new=billing"]]
               : []),
           ].map(([label, href]) => (
-            <Link
+            <Button
               key={href}
-              href={href}
-              className="rounded-lg border bg-card px-3 py-2 text-sm font-medium hover:bg-muted"
+              variant="outline"
+              nativeButton={false}
+              render={<Link href={href} />}
             >
               {label}
-            </Link>
+            </Button>
           ))}
         </nav>
       )}

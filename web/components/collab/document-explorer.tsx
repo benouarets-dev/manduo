@@ -714,24 +714,29 @@ export function DocumentExplorerHeader({
       ? folders.filter((f) => f.parentPath === "")
       : []
 
+  const showPath = Boolean(segments.length || rootOnly || unassignedOnly)
+  if (!showPath && childFolders.length === 0) return null
+
   return (
     <div className="flex flex-col gap-3">
-      <DocumentBreadcrumb
-        segments={[
-          ...(rootOnly ? [{ label: "Ohne Ordner" }] : []),
-          ...(unassignedOnly ? [{ label: "Allgemein" }] : []),
-          ...segments.map((label, index) => {
-            const path = segments.slice(0, index + 1).join("/")
-            return index === segments.length - 1
-              ? { label }
-              : {
-                  label,
-                  href: `/documents?folder=${encodeURIComponent(path)}`,
-                  onClick: () => persistExpandedPath(path),
-                }
-          }),
-        ]}
-      />
+      {showPath && (
+        <DocumentBreadcrumb
+          segments={[
+            ...(rootOnly ? [{ label: "Ohne Ordner" }] : []),
+            ...(unassignedOnly ? [{ label: "Allgemein" }] : []),
+            ...segments.map((label, index) => {
+              const path = segments.slice(0, index + 1).join("/")
+              return index === segments.length - 1
+                ? { label }
+                : {
+                    label,
+                    href: `/documents?folder=${encodeURIComponent(path)}`,
+                    onClick: () => persistExpandedPath(path),
+                  }
+            }),
+          ]}
+        />
+      )}
 
       {/* Unterordner-Kacheln */}
       {childFolders.length > 0 && (

@@ -3,7 +3,9 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 
-import { DataTable } from "@/components/data-table"
+import { DataTable, ListEmpty } from "@/components/data-table"
+import { InvoiceNav } from "@/components/billing/invoice-nav"
+import { HeaderBreadcrumbDetail } from "@/components/header-breadcrumb"
 import { PageHeader } from "@/components/page-header"
 import { SettingsSection } from "@/components/settings-list"
 import { Badge } from "@/components/ui/badge"
@@ -37,95 +39,109 @@ export default async function Page() {
   ])
   if (!projects || !drafts || !installments || !transfers) notFound()
   const unresolved = transfers.items.filter((item) => item.status !== "synced")
+  const hasWork =
+    projects.total > 0 ||
+    installments.total > 0 ||
+    drafts.total > 0 ||
+    unresolved.length > 0
 
   return (
     <>
-      <PageHeader icon={InboxIcon} title="Abrechnungs-Eingang">
-        <Link href="/invoices" className={linkStyle}>
-          Alle Rechnungen
-        </Link>
-      </PageHeader>
-      <p className="text-sm text-muted-foreground">
-        {me.managed ? "sevdesk" : "Manduo"} führt die Abrechnung.
-      </p>
-      <SettingsSection title={`Projekte zur Abrechnung (${projects.total})`}>
-        <DataTable
-          columns={["Projekt", "Kunde", "Offene Zeit", "Entwürfe", "Weiter"]}
-          empty="Keine abrechenbaren Zeiten oder ausstehenden Projektentwürfe."
-          rows={projects.items.map((project) => [
-            project.title,
-            project.customer,
-            project.unbilledMinutes
-              ? formatMinutes(project.unbilledMinutes)
-              : "–",
-            project.failedDrafts > 0 ? (
-              <Badge key="state" variant="destructive">
-                {project.failedDrafts} mit Fehler
-              </Badge>
-            ) : project.pendingDrafts > 0 ? (
-              `${project.pendingDrafts} ausstehend`
-            ) : (
-              "–"
-            ),
-            <Link
-              key="project"
-              href={`/projects/${project.id}?tab=billing`}
-              className={linkStyle}
-            >
-              Abrechnung öffnen
-            </Link>,
-          ])}
-        />
-      </SettingsSection>
-      <SettingsSection
-        title={`Offene Abschläge und Teilleistungen (${installments.total})`}
-      >
-        <DataTable
-          columns={[
-            "Entwurf",
-            "Art",
-            "Projekt",
-            "Leistungsdatum",
-            "Netto",
-            "Weiter",
-          ]}
-          empty="Keine offenen Abschläge oder Teilleistungen."
-          rows={installments.items.map((item) => [
-            item.title,
-            item.kind === "advance" ? "Abschlag" : "Teilleistung",
-            item.projectTitle,
-            item.serviceDate ? formatDate(item.serviceDate) : "–",
-            formatCents(item.netCents),
-            <Link
-              key="installment"
-              href={`/projects/${item.projectId}?tab=billing`}
-              className={linkStyle}
-            >
-              Projekt öffnen
-            </Link>,
-          ])}
-        />
-      </SettingsSection>
-      <SettingsSection title={`Rechnungsentwürfe (${drafts.total})`}>
-        <DataTable
-          columns={["Entwurf", "Kunde", "Datum", "Brutto", "Weiter"]}
-          empty="Keine offenen Rechnungsentwürfe."
-          rows={drafts.items.map((invoice) => [
-            invoice.title || invoice.number || "Rechnungsentwurf",
-            invoice.customer,
-            formatDate(invoice.date),
-            formatAmount(invoice.grossCents, invoice.currency),
-            <Link
-              key="invoice"
-              href={`/invoices/${invoice.id}`}
-              className={linkStyle}
-            >
-              Entwurf öffnen
-            </Link>,
-          ])}
-        />
-      </SettingsSection>
-      {(me.managed || unresolved.length > 0) && (
+      <HeaderBreadcrumbDetail
+        href="/invoices/inbox"
+        label="Abrechnungs-Eingang"
+      />
+      <PageHeader
+        icon={InboxIcon}
+        title="Abrechnungs-Eingang"
+        description={`${me.managed ? "sevdesk" : "Manduo"} führt die Abrechnung.`}
+      />
+      <InvoiceNav active="inbox" />
+      {!hasWork && <ListEmpty message="Keine offenen Abrechnungsaufgaben." />}
+      {projects.total > 0 && (
+        <SettingsSection title={`Projekte zur Abrechnung (${projects.total})`}>
+          <DataTable
+            columns={["Projekt", "Kunde", "Offene Zeit", "Entwürfe", "Weiter"]}
+            empty="Keine abrechenbaren Zeiten oder ausstehenden Projektentwürfe."
+            rows={projects.items.map((project) => [
+              project.title,
+              project.customer,
+              project.unbilledMinutes
+                ? formatMinutes(project.unbilledMinutes)
+                : "–",
+              project.failedDrafts > 0 ? (
+                <Badge key="state" variant="destructive">
+                  {project.failedDrafts} mit Fehler
+                </Badge>
+              ) : project.pendingDrafts > 0 ? (
+                `${project.pendingDrafts} ausstehend`
+              ) : (
+                "–"
+              ),
+              <Link
+                key="project"
+                href={`/projects/${project.id}?tab=billing`}
+                className={linkStyle}
+              >
+                Abrechnung öffnen
+              </Link>,
+            ])}
+          />
+        </SettingsSection>
+      )}
+      {installments.total > 0 && (
+        <SettingsSection
+          title={`Offene Abschläge und Teilleistungen (${installments.total})`}
+        >
+          <DataTable
+            columns={[
+              "Entwurf",
+              "Art",
+              "Projekt",
+              "Leistungsdatum",
+              "Netto",
+              "Weiter",
+            ]}
+            empty="Keine offenen Abschläge oder Teilleistungen."
+            rows={installments.items.map((item) => [
+              item.title,
+              item.kind === "advance" ? "Abschlag" : "Teilleistung",
+              item.projectTitle,
+              item.serviceDate ? formatDate(item.serviceDate) : "–",
+              formatCents(item.netCents),
+              <Link
+                key="installment"
+                href={`/projects/${item.projectId}?tab=billing`}
+                className={linkStyle}
+              >
+                Projekt öffnen
+              </Link>,
+            ])}
+          />
+        </SettingsSection>
+      )}
+      {drafts.total > 0 && (
+        <SettingsSection title={`Rechnungsentwürfe (${drafts.total})`}>
+          <DataTable
+            columns={["Entwurf", "Kunde", "Datum", "Brutto", "Weiter"]}
+            empty="Keine offenen Rechnungsentwürfe."
+            rows={drafts.items.map((invoice) => [
+              invoice.title || invoice.number || "Rechnungsentwurf",
+              invoice.customer,
+              formatDate(invoice.date),
+              formatAmount(invoice.grossCents, invoice.currency),
+              <Link
+                key="invoice"
+                href={`/invoices/${invoice.id}`}
+                className={linkStyle}
+              >
+                Entwurf öffnen
+              </Link>,
+            ])}
+          />
+        </SettingsSection>
+      )}
+      {unresolved.length > 0 && (
         <SettingsSection title="sevdesk-Übertragungen">
           <DataTable
             columns={["Auftrag", "Kunde", "Status", "Fehler", "Weiter"]}

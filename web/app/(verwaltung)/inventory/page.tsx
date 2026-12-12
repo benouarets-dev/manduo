@@ -129,22 +129,24 @@ export default async function Page({ searchParams }: PageProps<"/inventory">) {
         <>
           <div className="flex flex-col gap-3">
             <ListToolbar list="inventory" />
-            <FilterTags
-              label="Bestand nach Standort filtern"
-              active={selectedWarehouse}
-              items={[
-                {
-                  value: "",
-                  label: "Alle Standorte",
-                  href: viewHref({ warehouse: "" }),
-                },
-                ...warehouses.map(({ id, name }) => ({
-                  value: id,
-                  label: name,
-                  href: viewHref({ warehouse: id }),
-                })),
-              ]}
-            />
+            {(warehouses.length > 0 || selectedWarehouse) && (
+              <FilterTags
+                label="Bestand nach Standort filtern"
+                active={selectedWarehouse}
+                items={[
+                  {
+                    value: "",
+                    label: "Alle Standorte",
+                    href: viewHref({ warehouse: "" }),
+                  },
+                  ...warehouses.map(({ id, name }) => ({
+                    value: id,
+                    label: name,
+                    href: viewHref({ warehouse: id }),
+                  })),
+                ]}
+              />
+            )}
           </div>
           <InventoryStock
             stockItems={stockItems}

@@ -20,6 +20,7 @@ import { IconTip } from "@/components/icon-tip"
 import { ListToolbar } from "@/components/list-toolbar"
 import { ListView } from "@/components/list-view"
 import { PageHeader } from "@/components/page-header"
+import { InvoiceNav } from "@/components/billing/invoice-nav"
 import { Pager } from "@/components/pager"
 import { PositionsDialog } from "@/components/positions-dialog"
 import { Badge } from "@/components/ui/badge"
@@ -135,14 +136,6 @@ export function InvoiceList({
         description={description}
       >
         {staff && (
-          <Link
-            href="/invoices/inbox"
-            className="text-sm font-medium text-kumo-link hover:underline"
-          >
-            Abrechnungs-Eingang
-          </Link>
-        )}
-        {staff && (
           <Button
             variant="outline"
             nativeButton={false}
@@ -169,6 +162,7 @@ export function InvoiceList({
           />
         )}
       </PageHeader>
+      {staff && <InvoiceNav active="invoices" />}
       <ListView>
         <ListToolbar list="invoices" />
         <DataTable

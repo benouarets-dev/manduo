@@ -70,16 +70,14 @@ export function HeaderBreadcrumb({
   const detailLabel = detail?.href === pathname ? detail.label : null
   const params = useSearchParams()
   const workspace =
-    area === "staff"
-      ? staffWorkspace(pathname, params.get("area"))
-      : undefined
+    area === "staff" ? staffWorkspace(pathname, params.get("area")) : undefined
   const place = navigationLinks(
     sectionsFor(area, managed, workspace, hasBrandKit, canShop)
   ).find((item) => isActive(pathname, item.href))
   if (!place) return null
   return (
-    <Breadcrumb className={detailLabel ? "min-w-0" : undefined}>
-      <BreadcrumbList className={detailLabel ? "flex-nowrap" : undefined}>
+    <Breadcrumb className="min-w-0">
+      <BreadcrumbList className="flex-nowrap">
         {place.section && (
           <>
             <BreadcrumbItem className="hidden shrink-0 md:inline-flex">
@@ -88,11 +86,12 @@ export function HeaderBreadcrumb({
             <BreadcrumbSeparator className="hidden md:block" />
           </>
         )}
-        <BreadcrumbItem className="shrink-0">
+        <BreadcrumbItem className={detailLabel ? "shrink-0" : "min-w-0"}>
           {pathname === place.href ? (
-            <BreadcrumbPage>{place.label}</BreadcrumbPage>
+            <BreadcrumbPage className="truncate">{place.label}</BreadcrumbPage>
           ) : (
             <BreadcrumbLink
+              className="truncate"
               render={<Link href={workspaceHref(place.href, workspace)} />}
             >
               {place.label}

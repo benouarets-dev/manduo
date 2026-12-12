@@ -50,7 +50,7 @@ export function Shell({
               hasBrandKit={sidebar.hasBrandKit}
               canShop={sidebar.canShop}
             />
-            <div className="ml-auto flex items-center gap-3">
+            <div className="ml-auto flex shrink-0 items-center gap-2">
               {actions}
               <ThemeToggle />
             </div>
@@ -69,7 +69,7 @@ export function Shell({
             <main
               id="main-content"
               tabIndex={-1}
-              className="mx-auto flex w-full max-w-[1400px] flex-1 flex-col gap-8 px-6 py-8 outline-none lg:px-10"
+              className="mx-auto flex w-full max-w-[1400px] min-w-0 flex-1 flex-col gap-6 px-4 py-6 outline-none sm:px-6 lg:px-10 lg:py-8"
             >
               {children}
             </main>

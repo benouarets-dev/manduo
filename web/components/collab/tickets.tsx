@@ -138,8 +138,7 @@ export function TicketTable({
       selectable={selectable}
       rowKeys={tickets.map((t) => t.id)}
       columns={[
-        "Nummer",
-        "Betreff",
+        "Ticket",
         ...(staff ? ["Kunde", "Zuständig", "Erstantwort bis"] : []),
         "Art",
         "Priorität",
@@ -151,11 +150,11 @@ export function TicketTable({
         <Link
           key="n"
           href={`/tickets/${ticket.id}`}
-          className="font-medium text-kumo-link hover:underline"
+          className="grid min-w-36 gap-0.5 whitespace-normal hover:underline"
         >
-          {ticket.number}
+          <span className="font-medium text-kumo-link">{ticket.subject}</span>
+          <span className="text-xs text-muted-foreground">{ticket.number}</span>
         </Link>,
-        ticket.subject,
         ...(staff
           ? [
               ticket.customer,

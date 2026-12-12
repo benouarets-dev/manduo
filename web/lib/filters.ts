@@ -155,7 +155,7 @@ export const lists = {
     filters: [
       {
         name: "kind",
-        label: "Alle Arten",
+        label: "Art",
         options: [
           ["document", "Dokument"],
           ["letter", "Geschäftsbrief"],
@@ -177,7 +177,7 @@ export const lists = {
     filters: [
       {
         name: "kind",
-        label: "Alle Arten",
+        label: "Art",
         options: [
           ["document", "Dokument"],
           ["letter", "Geschäftsbrief"],
@@ -190,7 +190,7 @@ export const lists = {
     filters: [
       {
         name: "kind",
-        label: "Alle Arten",
+        label: "Art",
         options: [
           ["quote", "Angebot"],
           ["order", "Auftrag"],
@@ -220,7 +220,7 @@ export const lists = {
     filters: [
       {
         name: "kind",
-        label: "Alle Arten",
+        label: "Art",
         options: [
           ["quote", "Angebot"],
           ["order", "Auftrag"],
@@ -234,7 +234,7 @@ export const lists = {
     filters: [
       {
         name: "kind",
-        label: "Alle Arten",
+        label: "Art",
         options: Object.entries(customerDocumentKinds),
       },
     ],
