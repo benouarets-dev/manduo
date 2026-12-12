@@ -141,12 +141,24 @@ func GetQuote(ctx context.Context, tx pgx.Tx, a database.Actor, id uuid.UUID) (I
 
 // listDocuments sortiert nach Belegdatum.
 func listDocuments(ctx context.Context, tx pgx.Tx, a database.Actor, kind string, p database.Paging) (database.List[Invoice], error) {
+	query := selectDocument
+	args := []any{a.TenantID, kind}
+	if request := p.Filter["request"]; request != "" {
+		query += ` AND (q.request_id::text = $3 OR EXISTS (
+			SELECT 1 FROM project_invoice_links l
+			JOIN projects p ON (p.tenant_id, p.id) = (l.tenant_id, l.project_id)
+			JOIN orders o ON (o.tenant_id, o.id) = (p.tenant_id, p.order_id)
+			JOIN quotes origin ON (origin.tenant_id, origin.id) = (o.tenant_id, o.quote_id)
+			WHERE l.tenant_id = i.tenant_id AND l.invoice_id = i.id AND origin.request_id::text = $3
+		))`
+		args = append(args, request)
+	}
 	return database.SelectPage(ctx, tx, p, database.PageQuery{
-		Select:  selectDocument,
+		Select:  query,
 		After:   "(i.invoice_date, i.id) < (SELECT invoice_date, id FROM invoices WHERE tenant_id = $1 AND id = $%d)",
 		Order:   "i.invoice_date DESC, i.id DESC",
-		Filters: map[string]string{"id": "i.id::text"},
-	}, []any{a.TenantID, kind}, scanDocument, func(i Invoice) uuid.UUID { return i.ID })
+		Filters: map[string]string{"id": "i.id::text", "status": "i.status"},
+	}, args, scanDocument, func(i Invoice) uuid.UUID { return i.ID })
 }
 
 // Document liefert die neueste Kopie der PDF-Datei (ZUGFeRD-PDF/A-3 bei Manduo, Original-PDF bei sevDesk).

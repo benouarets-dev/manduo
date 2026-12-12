@@ -142,7 +142,9 @@ const administration: Section[] = [
 ]
 
 const portal: Section[] = [
-  { items: [{ href: "/", label: "Übersicht", icon: LayoutDashboardIcon }] },
+  {
+    items: [{ href: "/", label: "Meine Vorgänge", icon: LayoutDashboardIcon }],
+  },
   { label: "Vorgänge", items: portalSales },
   {
     label: "Kommunikation",

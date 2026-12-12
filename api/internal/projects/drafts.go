@@ -28,6 +28,36 @@ type Draft struct {
 	CreatedAt time.Time `json:"createdAt"`
 }
 
+type BillingWork struct {
+	ID              uuid.UUID `json:"id"`
+	Title           string    `json:"title"`
+	Customer        string    `json:"customer"`
+	UnbilledMinutes int64     `json:"unbilledMinutes"`
+	PendingDrafts   int       `json:"pendingDrafts"`
+	FailedDrafts    int       `json:"failedDrafts"`
+}
+
+func ListBillingWork(ctx context.Context, tx pgx.Tx, a database.Actor, p database.Paging) (database.List[BillingWork], error) {
+	const query = `
+SELECT p.id, p.title, c.display_name, hours.minutes, drafts.pending, drafts.failed
+FROM projects p JOIN customers c ON c.tenant_id = p.tenant_id AND c.id = p.customer_id
+CROSS JOIN LATERAL (
+  SELECT coalesce(sum(` + billable + `), 0)::bigint AS minutes
+  FROM time_entries e
+  WHERE e.tenant_id = p.tenant_id AND e.project_id = p.id AND e.ended_at IS NOT NULL AND e.deleted_at IS NULL
+    AND e.billable AND e.draft_id IS NULL AND e.invoice_id IS NULL AND (p.billing = 'hourly' OR e.extra_work)
+) hours
+CROSS JOIN LATERAL (
+  SELECT count(*)::int AS pending, count(*) FILTER (WHERE d.error IS NOT NULL)::int AS failed
+  FROM invoice_drafts d WHERE d.tenant_id = p.tenant_id AND d.project_id = p.id AND d.status = 'pending'
+) drafts
+WHERE p.tenant_id = $1 AND p.archived_at IS NULL AND (c.source = 'sevdesk' OR NOT app_managed())
+  AND (hours.minutes > 0 OR drafts.pending > 0) `
+	return database.SelectPage(ctx, tx, p, database.PageQuery{
+		Select: query, Order: "p.id DESC", After: "p.id < $%d",
+	}, []any{a.TenantID}, pgx.RowToStructByPos[BillingWork], func(item BillingWork) uuid.UUID { return item.ID })
+}
+
 // ExtraTimeEntry beschreibt eine als Zusatzleistung erfasste, abgeschlossene Zeit.
 type ExtraTimeEntry struct {
 	ID              uuid.UUID  `json:"id"`

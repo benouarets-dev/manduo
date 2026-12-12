@@ -337,6 +337,38 @@ func TestTickets(t *testing.T) {
 	}
 }
 
+func TestTicketQueuesAndFirstResponse(t *testing.T) {
+	e := setupSales(t)
+	p := e.portalEnv
+	status, ticket := p.portal("POST", "/tickets", "otto", `{"type":"billing","subject":"Rechnung","body":"Bitte prüfen"}`)
+	e.expect(201, status, ticket)
+	if ticket["type"] != "billing" || ticket["responseDueAt"] != nil {
+		t.Fatalf("portal ticket: %v", ticket)
+	}
+	id := ticket["id"].(string)
+	if _, err := e.owner.Exec(context.Background(), `UPDATE tickets SET created_at=now()-interval '25 hours' WHERE id=$1`, id); err != nil {
+		t.Fatal(err)
+	}
+	checkQueue := func(queue string, want float64) {
+		t.Helper()
+		if got := p.as(200, "GET", "/tickets?queue="+queue, "")["total"]; got != want {
+			t.Fatalf("queue %s has %v tickets, want %v", queue, got, want)
+		}
+	}
+	checkQueue("new", 1)
+	p.as(201, "POST", "/tickets/"+id+"/messages", `{"body":"Nur intern","internal":true}`)
+	if got := p.as(200, "GET", "/tickets/"+id, "")["responseDueAt"]; got == nil {
+		t.Fatal("internal note cleared first response deadline")
+	}
+	checkQueue("due", 1)
+	p.as(201, "POST", "/tickets/"+id+"/messages", `{"body":"Wir prüfen"}`)
+	if got := p.as(200, "GET", "/tickets/"+id, "")["responseDueAt"]; got != nil {
+		t.Fatalf("public reply retained first response deadline: %v", got)
+	}
+	checkQueue("due", 0)
+	checkQueue("waiting", 1)
+}
+
 func TestTicketSearchVisibility(t *testing.T) {
 	p, _ := setupPortal(t)
 	status, ticket := p.portal("POST", "/tickets", "muster", `{"type":"message","subject":"Rückfrage","body":"Öffentliche Kennung"}`)

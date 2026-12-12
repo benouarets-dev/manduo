@@ -1434,11 +1434,18 @@ paths:
       responses:
         "201": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Request" } } } }
         default: { $ref: "#/components/responses/Problem" }
+  /v1/portal/requests/{id}:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }, { $ref: "#/components/parameters/Customer" }, { $ref: "#/components/parameters/ID" }]
+    get:
+      operationId: portalGetRequest
+      responses:
+        "200": { description: Anfrage, content: { application/json: { schema: { $ref: "#/components/schemas/Request" } } } }
+        default: { $ref: "#/components/responses/Problem" }
   /v1/portal/quotes:
     parameters: [{ $ref: "#/components/parameters/Tenant" }, { $ref: "#/components/parameters/Customer" }]
     get:
       operationId: portalListQuotes
-      parameters: [{ $ref: "#/components/parameters/Cursor" }, { $ref: "#/components/parameters/Page" }, { $ref: "#/components/parameters/Limit" }]
+      parameters: [{ $ref: "#/components/parameters/Cursor" }, { $ref: "#/components/parameters/Page" }, { $ref: "#/components/parameters/Limit" }, { $ref: "#/components/parameters/RequestFilter" }]
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/QuotePage" } } } }
         default: { $ref: "#/components/responses/Problem" }
@@ -1504,7 +1511,7 @@ paths:
     parameters: [{ $ref: "#/components/parameters/Tenant" }, { $ref: "#/components/parameters/Customer" }]
     get:
       operationId: portalListOrders
-      parameters: [{ $ref: "#/components/parameters/Cursor" }, { $ref: "#/components/parameters/Page" }, { $ref: "#/components/parameters/Limit" }]
+      parameters: [{ $ref: "#/components/parameters/Cursor" }, { $ref: "#/components/parameters/Page" }, { $ref: "#/components/parameters/Limit" }, { $ref: "#/components/parameters/RequestFilter" }]
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/OrderPage" } } } }
         default: { $ref: "#/components/responses/Problem" }
@@ -1643,6 +1650,24 @@ paths:
       operationId: sendDraftInvoice
       responses:
         "200": { description: Rechnung ausgestellt und festgeschrieben, content: { application/json: { schema: { $ref: "#/components/schemas/Invoice" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/billing/work-projects:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }]
+    get:
+      operationId: listBillingWorkProjects
+      parameters: [{ $ref: "#/components/parameters/Cursor" }, { $ref: "#/components/parameters/Page" }, { $ref: "#/components/parameters/Limit" }]
+      responses:
+        "200":
+          description: Projekte mit offenen Zeiten oder Übertragungen
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total, nextCursor]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/BillingWorkProject" } }
+                  total: { type: integer }
+                  nextCursor: { type: [string, "null"], format: uuid }
         default: { $ref: "#/components/responses/Problem" }
   /v1/invoice-installment-drafts:
     parameters: [{ $ref: "#/components/parameters/Tenant" }]
@@ -1893,7 +1918,7 @@ paths:
     parameters: [{ $ref: "#/components/parameters/Tenant" }, { $ref: "#/components/parameters/Customer" }]
     get:
       operationId: portalListInvoices
-      parameters: [{ $ref: "#/components/parameters/Cursor" }, { $ref: "#/components/parameters/Page" }, { $ref: "#/components/parameters/Limit" }]
+      parameters: [{ $ref: "#/components/parameters/Cursor" }, { $ref: "#/components/parameters/Page" }, { $ref: "#/components/parameters/Limit" }, { $ref: "#/components/parameters/RequestFilter" }]
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/InvoicePage" } } } }
         default: { $ref: "#/components/responses/Problem" }
@@ -2642,7 +2667,7 @@ paths:
     parameters: [{ $ref: "#/components/parameters/Tenant" }]
     get:
       operationId: listTickets
-      description: Die Suche umfasst auch Nachrichtentexte und interne Notizen.
+      description: Die Suche umfasst auch Nachrichtentexte und interne Notizen. Der Filter queue unterstützt new (offen und unzugewiesen), waiting (wartet auf Kunden) und due (Erstantwort heute fällig oder überfällig).
       parameters: [{ $ref: "#/components/parameters/Cursor" }, { $ref: "#/components/parameters/Page" }, { $ref: "#/components/parameters/Limit" }, { $ref: "#/components/parameters/Search" }, { name: filter, in: query, style: form, explode: true, schema: { type: object, additionalProperties: { type: string } } }]
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/TicketPage" } } } }
@@ -5575,6 +5600,7 @@ components:
     Item: { name: item, in: path, required: true, schema: { type: string, format: uuid } }
     Contact: { name: contact, in: path, required: true, schema: { type: string, format: uuid } }
     Cursor: { name: cursor, in: query, schema: { type: string, format: uuid } }
+    RequestFilter: { name: request, in: query, description: ID der zugehörigen Anfrage, schema: { type: string, format: uuid } }
     Search: { name: search, in: query, schema: { type: string, maxLength: 200 } }
     Page: { name: page, in: query, description: Ab 1, statt cursor, schema: { type: integer, minimum: 1 } }
     Limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
@@ -6165,6 +6191,7 @@ components:
       properties:
         id: { type: string, format: uuid }
         customerId: { type: string, format: uuid }
+        customer: { type: string }
         invoiceId: { type: [string, "null"], format: uuid }
         kind: { type: string, enum: [create_invoice, cancel_invoice] }
         status: { type: string, enum: [pending, synced, conflict, rejected] }
@@ -7448,13 +7475,23 @@ components:
         side: { type: string, enum: [staff, customer] }
         author: { type: string }
         createdAt: { type: string, format: date-time }
+    BillingWorkProject:
+      type: object
+      required: [id, title, customer, unbilledMinutes, pendingDrafts, failedDrafts]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        customer: { type: string }
+        unbilledMinutes: { type: integer }
+        pendingDrafts: { type: integer }
+        failedDrafts: { type: integer }
     TicketInput:
       type: object
       required: [type, subject, body]
       properties:
         customerId: { type: string, format: uuid }
         projectId: { type: [string, "null"], format: uuid }
-        type: { type: string, enum: [support, bug, message] }
+        type: { type: string, enum: [support, bug, message, billing] }
         subject: { type: string }
         priority: { type: string, enum: [low, medium, high] }
         body: { type: string }
@@ -7475,7 +7512,7 @@ components:
         projectId: { type: [string, "null"], format: uuid }
         project: { type: [string, "null"] }
         number: { type: string }
-        type: { type: string, enum: [support, bug, message] }
+        type: { type: string, enum: [support, bug, message, billing] }
         subject: { type: string }
         status: { type: string, enum: [open, in_progress, waiting, closed] }
         priority: { type: string, enum: [low, medium, high] }
@@ -7486,6 +7523,7 @@ components:
         archivedAt: { type: [string, "null"], format: date-time }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
+        responseDueAt: { type: string, format: date-time, description: Frist für die erste öffentliche Antwort, nur für Mitarbeiter }
     MessageInput:
       type: object
       required: [body]

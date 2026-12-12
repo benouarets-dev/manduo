@@ -273,6 +273,7 @@ func TestRequestToQuote(t *testing.T) {
 	body := strings.Replace(quoteBody(e.customer, 100, ""), `{"customerId"`, `{"requestId":"`+id+`","customerId"`, 1)
 	status, q := e.do("POST", "/v1/quotes", userA, tenantA, body)
 	e.expect(201, status, q)
+	quoteID := q["id"].(string)
 	status, q = e.do("POST", "/v1/quotes", userA, tenantA, body)
 	e.expect(422, status, q)
 	// Wer angefragt hat, gibt nicht frei, auch wenn ein Kollege die Freigabe anstößt.
@@ -286,6 +287,47 @@ func TestRequestToQuote(t *testing.T) {
 
 	status, q = e.do("POST", "/v1/requests/"+id+"/close", userA, tenantA, "")
 	e.expect(409, status, q)
+
+	status, detail := e.portal("GET", "/requests/"+id, "otto", "")
+	e.expect(200, status, detail)
+	if detail["title"] != "Neue Website" {
+		t.Fatalf("unexpected request: %v", detail)
+	}
+	e.post(200, quoteID, "send")
+	e.as(200, "otto", quoteID, "accept", choice)
+	var orderID string
+	for _, path := range []string{"/quotes", "/orders"} {
+		status, linked := e.portal("GET", path+"?request="+id, "otto", "")
+		e.expect(200, status, linked)
+		if linked["total"] != float64(1) {
+			t.Fatalf("unexpected records linked to request at %s: %v", path, linked)
+		}
+		if path == "/orders" {
+			orderID = linked["items"].([]any)[0].(map[string]any)["id"].(string)
+		}
+	}
+	status, project := e.do("POST", "/v1/orders/"+orderID+"/project", userA, tenantA, "")
+	e.expect(200, status, project)
+	makeInvoice := func(title string) map[string]any {
+		t.Helper()
+		status, invoice := e.do("POST", "/v1/invoices", userA, tenantA, fmt.Sprintf(
+			`{"customerId":%q,"title":%q,"taxRegime":"small_business","items":[{"name":"Leistung","quantityMilli":1000,"priceCents":25000}]}`, e.customer, title))
+		e.expect(201, status, invoice)
+		return invoice
+	}
+	invoice := makeInvoice("Zum Projekt")
+	makeInvoice("Ohne Bezug")
+	status, linked := e.do("POST", "/v1/projects/"+project["id"].(string)+"/invoice-links", userA, tenantA,
+		fmt.Sprintf(`{"number":%q,"issuer":"manduo"}`, invoice["number"]))
+	e.expect(200, status, linked)
+	invoicePath := "/invoices?request=" + id
+	status, visible := e.portal("GET", invoicePath, "muster", "")
+	e.expect(200, status, visible)
+	if visible["total"] != float64(1) || visible["items"].([]any)[0].(map[string]any)["id"] != invoice["id"] {
+		t.Fatalf("unexpected project invoices linked to request: %v", visible)
+	}
+	status, denied := e.portal("GET", invoicePath, "otto", "")
+	e.expect(403, status, denied)
 }
 
 func TestSalesIsolationAndImmutability(t *testing.T) {

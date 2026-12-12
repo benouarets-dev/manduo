@@ -2576,6 +2576,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/portal/requests/{id}": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+                "X-Manduo-Customer": components["parameters"]["Customer"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        get: operations["portalGetRequest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/portal/quotes": {
         parameters: {
             query?: never;
@@ -3007,6 +3029,25 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["sendDraftInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/billing/work-projects": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listBillingWorkProjects"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4928,7 +4969,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Die Suche umfasst auch Nachrichtentexte und interne Notizen. */
+        /** @description Die Suche umfasst auch Nachrichtentexte und interne Notizen. Der Filter queue unterstützt new (offen und unzugewiesen), waiting (wartet auf Kunden) und due (Erstantwort heute fällig oder überfällig). */
         get: operations["listTickets"];
         put?: never;
         post: operations["createTicket"];
@@ -11057,6 +11098,7 @@ export interface components {
             id: string;
             /** Format: uuid */
             customerId: string;
+            customer?: string;
             /** Format: uuid */
             invoiceId?: string | null;
             /** @enum {string} */
@@ -12418,13 +12460,22 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        BillingWorkProject: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            customer: string;
+            unbilledMinutes: number;
+            pendingDrafts: number;
+            failedDrafts: number;
+        };
         TicketInput: {
             /** Format: uuid */
             customerId?: string;
             /** Format: uuid */
             projectId?: string | null;
             /** @enum {string} */
-            type: "support" | "bug" | "message";
+            type: "support" | "bug" | "message" | "billing";
             subject: string;
             /** @enum {string} */
             priority?: "low" | "medium" | "high";
@@ -12449,7 +12500,7 @@ export interface components {
             project: string | null;
             number: string;
             /** @enum {string} */
-            type: "support" | "bug" | "message";
+            type: "support" | "bug" | "message" | "billing";
             subject: string;
             /** @enum {string} */
             status: "open" | "in_progress" | "waiting" | "closed";
@@ -12466,6 +12517,11 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
+            /**
+             * Format: date-time
+             * @description Frist für die erste öffentliche Antwort
+             */
+            responseDueAt?: string;
         };
         MessageInput: {
             body: string;
@@ -15293,6 +15349,8 @@ export interface components {
         Item: string;
         Contact: string;
         Cursor: string;
+        /** @description ID der zugehörigen Anfrage */
+        RequestFilter: string;
         Search: string;
         /** @description Ab 1 */
         Page: number;
@@ -20171,6 +20229,33 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    portalGetRequest: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+                "X-Manduo-Customer": components["parameters"]["Customer"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Anfrage */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Request"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
     portalListQuotes: {
         parameters: {
             query?: {
@@ -20178,6 +20263,8 @@ export interface operations {
                 /** @description Ab 1 */
                 page?: components["parameters"]["Page"];
                 limit?: components["parameters"]["Limit"];
+                /** @description ID der zugehörigen Anfrage */
+                request?: components["parameters"]["RequestFilter"];
             };
             header: {
                 /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
@@ -20397,6 +20484,8 @@ export interface operations {
                 /** @description Ab 1 */
                 page?: components["parameters"]["Page"];
                 limit?: components["parameters"]["Limit"];
+                /** @description ID der zugehörigen Anfrage */
+                request?: components["parameters"]["RequestFilter"];
             };
             header: {
                 /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
@@ -20916,6 +21005,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Invoice"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listBillingWorkProjects: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Ab 1 */
+                page?: components["parameters"]["Page"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Projekte mit offenen Zeiten oder Übertragungen */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["BillingWorkProject"][];
+                        total: number;
+                        /** Format: uuid */
+                        nextCursor: string | null;
+                    };
                 };
             };
             default: components["responses"]["Problem"];
@@ -21613,6 +21736,8 @@ export interface operations {
                 /** @description Ab 1 */
                 page?: components["parameters"]["Page"];
                 limit?: components["parameters"]["Limit"];
+                /** @description ID der zugehörigen Anfrage */
+                request?: components["parameters"]["RequestFilter"];
             };
             header: {
                 /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */

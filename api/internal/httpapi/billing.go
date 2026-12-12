@@ -369,6 +369,7 @@ func (s *server) billingRoutes(mux *http.ServeMux) {
 		return result{status: http.StatusNoContent}, nil
 	}))
 	mux.HandleFunc("GET /v1/invoices", s.staff(nobody, readable(list(billing.ListInvoices))))
+	mux.HandleFunc("GET /v1/billing/work-projects", s.staff(nobody, readable(list(projects.ListBillingWork))))
 	mux.HandleFunc("GET /v1/invoices/{id}", s.staff(nobody, readable(act(billing.GetInvoice))))
 	mux.HandleFunc("GET /v1/signed-agreements", s.staff(nobody, readable(func(c call) (result, error) {
 		var customerID *uuid.UUID

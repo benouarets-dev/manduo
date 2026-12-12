@@ -562,6 +562,7 @@ export const lists = {
           ["support", "Support"],
           ["bug", "Fehler"],
           ["message", "Nachricht"],
+          ["billing", "Rechnungsfrage"],
         ],
       },
       priority,

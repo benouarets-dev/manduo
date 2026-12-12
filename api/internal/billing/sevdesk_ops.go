@@ -36,6 +36,7 @@ type SevdeskCommand struct {
 	Attempts          int        `json:"attempts"`
 	CreatedAt         time.Time  `json:"createdAt"`
 	TransferredAt     *time.Time `json:"transferredAt,omitempty"`
+	Customer          string     `json:"customer,omitempty"`
 }
 
 // QueueSevdeskInvoice beauftragt eine Rechnungserstellung über sevDesk (Outbox + Steuervorschau).
@@ -157,16 +158,16 @@ RETURNING id, customer_id, invoice_id, kind, status, preview_gross_cents, extern
 
 func ListSevdeskCommands(ctx context.Context, tx pgx.Tx, a database.Actor) ([]SevdeskCommand, error) {
 	rows, err := tx.Query(ctx, `
-SELECT id, customer_id, invoice_id, kind, status, preview_gross_cents, external_id, error, attempts, created_at, transferred_at
-FROM sevdesk_commands
-WHERE tenant_id = $1
-ORDER BY id DESC LIMIT 100`, a.TenantID)
+SELECT s.id, s.customer_id, s.invoice_id, s.kind, s.status, s.preview_gross_cents, s.external_id, s.error, s.attempts, s.created_at, s.transferred_at, c.display_name
+FROM sevdesk_commands s JOIN customers c ON c.tenant_id = s.tenant_id AND c.id = s.customer_id
+WHERE s.tenant_id = $1
+ORDER BY (s.status <> 'synced') DESC, s.id DESC LIMIT 100`, a.TenantID)
 	if err != nil {
 		return nil, err
 	}
 	items, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (c SevdeskCommand, err error) {
 		err = row.Scan(&c.ID, &c.CustomerID, &c.InvoiceID, &c.Kind, &c.Status, &c.PreviewGrossCents,
-			&c.ExternalID, &c.Error, &c.Attempts, &c.CreatedAt, &c.TransferredAt)
+			&c.ExternalID, &c.Error, &c.Attempts, &c.CreatedAt, &c.TransferredAt, &c.Customer)
 		return c, err
 	})
 	if items == nil {

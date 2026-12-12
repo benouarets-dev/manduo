@@ -1,5 +1,6 @@
 import { InboxIcon } from "lucide-react"
 import type { Metadata } from "next"
+import Link from "next/link"
 
 import { ListToolbar } from "@/components/list-toolbar"
 import { ListView } from "@/components/list-view"
@@ -23,8 +24,9 @@ export default async function Page({
 }: PageProps<"/portal/[slug]/requests">) {
   const me = await getPortalMe()
   if (!me) return null
+  const params = await searchParams
   const page = await api<RequestPage>(
-    `/v1/portal/requests?${pageQuery(await searchParams, "requests")}`
+    `/v1/portal/requests?${pageQuery(params, "requests")}`
   )
   return (
     <>
@@ -35,9 +37,11 @@ export default async function Page({
       >
         {canOrder(me) && (
           <CreateDialog
+            key={String(params.new === "1")}
+            defaultOpen={params.new === "1"}
             trigger="Neue Anfrage"
-            title="Neue Anfrage"
-            description="Beschreibe kurz, was du brauchst."
+            title={params.new === "1" ? "Änderung anfragen" : "Neue Anfrage"}
+            description="Beschreibe, was geändert werden soll. Daraus kann dein Dienstleister ein Angebot erstellen."
             action={createRequest}
             submit="Anfragen"
           >
@@ -54,7 +58,12 @@ export default async function Page({
           empty="Noch keine Anfragen."
           rows={page.items.map((request) => [
             <span key="t" className="flex max-w-xl flex-col gap-0.5">
-              <span className="font-medium">{request.title}</span>
+              <Link
+                href={`/requests/${request.id}`}
+                className="font-medium text-kumo-link hover:underline"
+              >
+                {request.title}
+              </Link>
               <span className="text-sm whitespace-pre-wrap text-muted-foreground">
                 {request.description}
               </span>

@@ -17,8 +17,11 @@ export default async function Page({
 }: PageProps<"/portal/[slug]/tickets">) {
   const me = await getPortalMe()
   if (!me) return null
+  const params = await searchParams
+  const preset =
+    params.new === "bug" || params.new === "billing" ? params.new : undefined
   const page = await api<TicketPage>(
-    `/v1/portal/tickets?${pageQuery(await searchParams, "tickets")}`
+    `/v1/portal/tickets?${pageQuery(params, "tickets")}`
   )
   return (
     <>
@@ -27,7 +30,7 @@ export default async function Page({
         title="Tickets"
         description={`Support und Nachrichten an ${me.tenant}.`}
       >
-        {canOrder(me) && <TicketDialog />}
+        {canOrder(me) && <TicketDialog key={preset} preset={preset} />}
       </PageHeader>
       <ListView>
         <ListToolbar list="tickets" />

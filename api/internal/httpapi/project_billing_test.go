@@ -214,6 +214,15 @@ func TestExtraWorkTimeTrackingAndCompletionDraft(t *testing.T) {
 	if billing["openExtraMinutes"] != float64(105) || billing["openExtraNetCents"] != float64(22500) || billing["openExtraCount"] != float64(3) {
 		t.Fatalf("unexpected open extra summary: %v", billing)
 	}
+	st, work := e.do("GET", "/v1/billing/work-projects", userA, tenantA, "")
+	e.expect(200, st, work)
+	if work["total"] != float64(1) {
+		t.Fatalf("unexpected billing work: %v", work)
+	}
+	row := work["items"].([]any)[0].(map[string]any)
+	if row["id"] != project || row["unbilledMinutes"] != float64(105) {
+		t.Fatalf("unexpected billing work row: %v", row)
+	}
 
 	// Projekt abschließen & Rechnungsentwurf aus allen offenen Zusatzleistungen anlegen.
 	st, inv := e.do("POST", path+"/extra-work-invoice-draft", userA, tenantA, `{"completeProject":true}`, "Idempotency-Key", "complete-extra-1")
@@ -232,6 +241,11 @@ func TestExtraWorkTimeTrackingAndCompletionDraft(t *testing.T) {
 	e.expect(200, st, fetched)
 	if fetched["id"] != invID || fetched["status"] != "draft" {
 		t.Fatalf("unexpected fetched invoice: %v", fetched)
+	}
+	st, openDrafts := e.do("GET", "/v1/invoices?status=draft", userA, tenantA, "")
+	e.expect(200, st, openDrafts)
+	if openDrafts["total"] != float64(1) || openDrafts["items"].([]any)[0].(map[string]any)["id"] != invID {
+		t.Fatalf("unexpected open drafts: %v", openDrafts)
 	}
 
 	// Projekt ist abgeschlossen und die Rechnung verknüpft; keine offenen Zusatzleistungen mehr.

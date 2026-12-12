@@ -135,6 +135,14 @@ export function InvoiceList({
         description={description}
       >
         {staff && (
+          <Link
+            href="/invoices/inbox"
+            className="text-sm font-medium text-kumo-link hover:underline"
+          >
+            Abrechnungs-Eingang
+          </Link>
+        )}
+        {staff && (
           <Button
             variant="outline"
             nativeButton={false}

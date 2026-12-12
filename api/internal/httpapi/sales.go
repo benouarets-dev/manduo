@@ -45,6 +45,7 @@ func (s *server) salesRoutes(mux *http.ServeMux) {
 	}
 	portal("GET /v1/portal/records", anyContact, list(listPortalRecords))
 	portal("GET /v1/portal/requests", anyContact, list(sales.ListRequests))
+	portal("GET /v1/portal/requests/{id}", anyContact, act(sales.GetRequest))
 	portal("POST /v1/portal/requests", sales.CanOrder, createRequest)
 	portal("GET /v1/portal/quotes", anyContact, list(sales.ListQuotes))
 	portal("GET /v1/portal/quotes/{id}", anyContact, getOffer)

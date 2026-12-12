@@ -11,7 +11,9 @@ import {
 } from "@/components/settings-list"
 import { getPortalMe } from "@/lib/portal"
 
-export const metadata: Metadata = { title: "Übersicht" }
+import { PortalWork } from "./portal-work"
+
+export const metadata: Metadata = { title: "Meine Vorgänge" }
 
 export default async function Page() {
   const me = await getPortalMe()
@@ -22,9 +24,10 @@ export default async function Page() {
     <>
       <PageHeader
         icon={LayoutDashboardIcon}
-        title={`Willkommen, ${contact.firstName} ${contact.lastName}`}
+        title="Meine Vorgänge"
         description={`Dein Portal bei ${me.tenant}.`}
       />
+      <PortalWork me={me} />
       {organization && (
         <SettingsSection title="Dein Zugang">
           <SettingsCard>

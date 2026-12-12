@@ -148,7 +148,7 @@ func ListRequests(ctx context.Context, tx pgx.Tx, a database.Actor, p database.P
 		[]any{a.TenantID}, scanRequest, func(x Request) uuid.UUID { return x.ID })
 }
 
-func getRequest(ctx context.Context, tx pgx.Tx, a database.Actor, id uuid.UUID) (Request, error) {
+func GetRequest(ctx context.Context, tx pgx.Tx, a database.Actor, id uuid.UUID) (Request, error) {
 	rows, err := tx.Query(ctx, selectRequest+`AND r.id = $2`, a.TenantID, id)
 	return one(rows, err, scanRequest)
 }
@@ -173,7 +173,7 @@ func CreateRequest(ctx context.Context, tx pgx.Tx, a database.Actor, in RequestI
 	if err := database.Audit(ctx, tx, a, "request.created", "request", id); err != nil {
 		return Request{}, err
 	}
-	return getRequest(ctx, tx, a, id)
+	return GetRequest(ctx, tx, a, id)
 }
 
 func CloseRequest(ctx context.Context, tx pgx.Tx, a database.Actor, id uuid.UUID) (Request, error) {
@@ -182,7 +182,7 @@ func CloseRequest(ctx context.Context, tx pgx.Tx, a database.Actor, id uuid.UUID
 		return Request{}, err
 	}
 	if tag.RowsAffected() == 0 {
-		if _, err := getRequest(ctx, tx, a, id); err != nil {
+		if _, err := GetRequest(ctx, tx, a, id); err != nil {
 			return Request{}, err
 		}
 		return Request{}, ErrStatus
@@ -190,7 +190,7 @@ func CloseRequest(ctx context.Context, tx pgx.Tx, a database.Actor, id uuid.UUID
 	if err := database.Audit(ctx, tx, a, "request.closed", "request", id); err != nil {
 		return Request{}, err
 	}
-	return getRequest(ctx, tx, a, id)
+	return GetRequest(ctx, tx, a, id)
 }
 
 func (in *QuoteInput) validate() error {
@@ -258,7 +258,7 @@ func scanQuote(row pgx.CollectableRow) (q Quote, err error) {
 
 func ListQuotes(ctx context.Context, tx pgx.Tx, a database.Actor, p database.Paging) (database.List[Quote], error) {
 	return database.SelectPage(ctx, tx, p, database.PageQuery{Select: selectQuote, After: "q.id < $%d", Order: "q.id DESC",
-		Search: []string{"coalesce(q.number, '')", "v.title", "c.display_name"}, Filters: map[string]string{"status": "q.status", "billing": "v.billing", "customer": "q.customer_id::text", "id": "q.id::text"}},
+		Search: []string{"coalesce(q.number, '')", "v.title", "c.display_name"}, Filters: map[string]string{"status": "q.status", "billing": "v.billing", "customer": "q.customer_id::text", "id": "q.id::text", "request": "q.request_id::text"}},
 		[]any{a.TenantID}, scanQuote, func(x Quote) uuid.UUID { return x.ID })
 }
 
@@ -528,7 +528,7 @@ func scanOrder(row pgx.CollectableRow) (o Order, err error) {
 
 func ListOrders(ctx context.Context, tx pgx.Tx, a database.Actor, p database.Paging) (database.List[Order], error) {
 	return database.SelectPage(ctx, tx, p, database.PageQuery{Select: selectOrder, After: "o.id < $%d", Order: "o.id DESC",
-		Search: []string{"o.number", "v.title", "c.display_name", "q.number"}, Filters: map[string]string{"customer": "o.customer_id::text", "id": "o.id::text"}},
+		Search: []string{"o.number", "v.title", "c.display_name", "q.number"}, Filters: map[string]string{"customer": "o.customer_id::text", "id": "o.id::text", "request": "q.request_id::text"}},
 		[]any{a.TenantID}, scanOrder, func(x Order) uuid.UUID { return x.ID })
 }
 

@@ -14,6 +14,7 @@ const ticketTypes = {
   support: "Support",
   bug: "Fehler",
   message: "Nachricht",
+  billing: "Rechnungsfrage",
 } as const
 
 export function TicketTypeTag({ type }: { type: Ticket["type"] }) {
@@ -47,16 +48,25 @@ export function TicketStatus({
 
 export function TicketDialog({
   customers,
+  preset,
 }: {
   /** In der Verwaltung; im Portal gilt der eigene Kunde. */
   customers?: { id: string; name: string }[]
+  preset?: "bug" | "billing"
 }) {
   return (
     <CreateDialog
       trigger="Neues Ticket"
-      title="Neues Ticket"
+      title={
+        preset === "bug"
+          ? "Störung melden"
+          : preset === "billing"
+            ? "Rechnung klären"
+            : "Neues Ticket"
+      }
       action={createTicket}
       submit="Senden"
+      defaultOpen={Boolean(preset)}
     >
       <IdempotencyKey />
       {customers && (
@@ -70,13 +80,17 @@ export function TicketDialog({
         </SelectField>
       )}
       <div className="flex flex-wrap gap-4">
-        <SelectField name="type" label="Art">
-          {Object.entries(ticketTypes).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </SelectField>
+        {preset ? (
+          <input type="hidden" name="type" value={preset} />
+        ) : (
+          <SelectField name="type" label="Art">
+            {Object.entries(ticketTypes).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </SelectField>
+        )}
         <SelectField name="priority" label="Priorität" defaultValue="medium">
           {Object.entries(priorities).map(([value, label]) => (
             <option key={value} value={value}>
@@ -86,7 +100,25 @@ export function TicketDialog({
         </SelectField>
       </div>
       <TextField name="subject" label="Betreff" required />
-      <TextAreaField name="body" label="Nachricht" maxLength={10000} required />
+      <TextAreaField
+        name="body"
+        label={
+          preset === "bug"
+            ? "Was funktioniert nicht?"
+            : preset === "billing"
+              ? "Frage zur Rechnung"
+              : "Nachricht"
+        }
+        hint={
+          preset === "bug"
+            ? "Beschreibe den betroffenen Dienst und seit wann die Störung auftritt."
+            : preset === "billing"
+              ? "Nenne nach Möglichkeit die Rechnungsnummer."
+              : undefined
+        }
+        maxLength={10000}
+        required
+      />
     </CreateDialog>
   )
 }
@@ -108,7 +140,7 @@ export function TicketTable({
       columns={[
         "Nummer",
         "Betreff",
-        ...(staff ? ["Kunde", "Zuständig"] : []),
+        ...(staff ? ["Kunde", "Zuständig", "Erstantwort bis"] : []),
         "Art",
         "Priorität",
         "Status",
@@ -124,7 +156,13 @@ export function TicketTable({
           {ticket.number}
         </Link>,
         ticket.subject,
-        ...(staff ? [ticket.customer, ticket.assignee ?? "–"] : []),
+        ...(staff
+          ? [
+              ticket.customer,
+              ticket.assignee ?? "–",
+              ticket.responseDueAt ? formatDateTime(ticket.responseDueAt) : "–",
+            ]
+          : []),
         <TicketTypeTag key="t" type={ticket.type} />,
         <PriorityTag key="p" priority={ticket.priority} />,
         <TicketStatus key="s" ticket={ticket} staff={staff} />,

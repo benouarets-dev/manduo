@@ -27,23 +27,24 @@ type TicketUpdate struct {
 }
 
 type Ticket struct {
-	ID         uuid.UUID  `json:"id"`
-	CustomerID uuid.UUID  `json:"customerId"`
-	Customer   string     `json:"customer"`
-	ProjectID  *uuid.UUID `json:"projectId"`
-	Project    *string    `json:"project"`
-	Number     string     `json:"number"`
-	Type       string     `json:"type"`
-	Subject    string     `json:"subject"`
-	Status     string     `json:"status"`
-	Priority   string     `json:"priority"`
-	AssigneeID *uuid.UUID `json:"assigneeId"`
-	Assignee   *string    `json:"assignee"`
-	Author     string     `json:"author"`
-	Version    int        `json:"version"`
-	ArchivedAt *time.Time `json:"archivedAt"`
-	CreatedAt  time.Time  `json:"createdAt"`
-	UpdatedAt  time.Time  `json:"updatedAt"`
+	ID            uuid.UUID  `json:"id"`
+	CustomerID    uuid.UUID  `json:"customerId"`
+	Customer      string     `json:"customer"`
+	ProjectID     *uuid.UUID `json:"projectId"`
+	Project       *string    `json:"project"`
+	Number        string     `json:"number"`
+	Type          string     `json:"type"`
+	Subject       string     `json:"subject"`
+	Status        string     `json:"status"`
+	Priority      string     `json:"priority"`
+	AssigneeID    *uuid.UUID `json:"assigneeId"`
+	Assignee      *string    `json:"assignee"`
+	Author        string     `json:"author"`
+	Version       int        `json:"version"`
+	ArchivedAt    *time.Time `json:"archivedAt"`
+	CreatedAt     time.Time  `json:"createdAt"`
+	UpdatedAt     time.Time  `json:"updatedAt"`
+	ResponseDueAt *time.Time `json:"responseDueAt,omitempty"`
 }
 
 type MessageInput struct {
@@ -71,9 +72,16 @@ type Message struct {
 	CreatedAt time.Time `json:"createdAt"`
 }
 
+const responseDue = `CASE WHEN app_customer_id() IS NULL AND t.status <> 'closed' AND t.archived_at IS NULL
+  AND NOT EXISTS (
+    SELECT 1 FROM ticket_messages m WHERE m.tenant_id = t.tenant_id AND m.ticket_id = t.id
+      AND m.side = 'staff' AND NOT m.internal
+  ) THEN t.created_at + interval '24 hours' END`
+
 const selectTicket = `
 SELECT t.id, t.customer_id, c.display_name, t.project_id, p.title, t.number, t.type, t.subject, t.status, t.priority,
-       CASE WHEN app_customer_id() IS NULL THEN t.assignee_id END, u.display_name, t.author, t.version, t.archived_at, t.created_at, t.updated_at
+       CASE WHEN app_customer_id() IS NULL THEN t.assignee_id END, u.display_name, t.author, t.version, t.archived_at, t.created_at, t.updated_at,
+       ` + responseDue + ` AS response_due_at
 FROM tickets t
 JOIN customers c ON c.tenant_id = t.tenant_id AND c.id = t.customer_id
 LEFT JOIN projects p ON p.tenant_id = t.tenant_id AND p.id = t.project_id
@@ -82,13 +90,24 @@ WHERE t.tenant_id = $1 AND ` + visible + ` `
 
 func scanTicket(row pgx.CollectableRow) (t Ticket, err error) {
 	err = row.Scan(&t.ID, &t.CustomerID, &t.Customer, &t.ProjectID, &t.Project, &t.Number, &t.Type, &t.Subject, &t.Status, &t.Priority,
-		&t.AssigneeID, &t.Assignee, &t.Author, &t.Version, &t.ArchivedAt, &t.CreatedAt, &t.UpdatedAt)
+		&t.AssigneeID, &t.Assignee, &t.Author, &t.Version, &t.ArchivedAt, &t.CreatedAt, &t.UpdatedAt, &t.ResponseDueAt)
 	return t, err
 }
 
 func ListTickets(ctx context.Context, tx pgx.Tx, a database.Actor, p database.Paging) (database.List[Ticket], error) {
+	query := selectTicket
+	if !a.IsPortal() {
+		switch p.Filter["queue"] {
+		case "new":
+			query += " AND t.status = 'open' AND t.assignee_id IS NULL AND t.archived_at IS NULL"
+		case "waiting":
+			query += " AND t.status = 'waiting' AND t.archived_at IS NULL"
+		case "due":
+			query += " AND (" + responseDue + ") < ((date_trunc('day', now() AT TIME ZONE 'Europe/Berlin') + interval '1 day') AT TIME ZONE 'Europe/Berlin')"
+		}
+	}
 	return database.SelectPage(ctx, tx, p, database.PageQuery{
-		Select: selectTicket, After: "t.id < $%d", Order: "t.id DESC",
+		Select: query, After: "t.id < $%d", Order: "t.id DESC",
 		Search: []string{"t.number", "t.subject", "c.display_name", "t.author"},
 		SearchPredicate: `EXISTS (
 			SELECT 1 FROM ticket_messages m
@@ -124,7 +143,7 @@ func CreateTicket(ctx context.Context, tx pgx.Tx, a database.Actor, in TicketInp
 	if in.Priority == "" {
 		in.Priority = "medium"
 	}
-	oneOf(v, "type", in.Type, "support", "bug", "message")
+	oneOf(v, "type", in.Type, "support", "bug", "message", "billing")
 	oneOf(v, "priority", in.Priority, "low", "medium", "high")
 	if err := checked(v); err != nil {
 		return Ticket{}, err
