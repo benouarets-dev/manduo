@@ -1,15 +1,14 @@
-import { ArrowRightIcon, Trash2Icon, WarehouseIcon } from "lucide-react"
+import { ArrowRightIcon, WarehouseIcon } from "lucide-react"
 import type { Metadata } from "next"
 
-import { ActionForm } from "@/components/action-form"
 import { DataTable } from "@/components/data-table"
 import { ListToolbar } from "@/components/list-toolbar"
 import { PageHeader } from "@/components/page-header"
-import { deleteWarehouse } from "@/components/sales/article-actions"
 import { WarehouseDialog } from "@/components/sales/inventory-dialogs"
 import { WarehouseActionsGroup } from "@/components/sales/warehouse-actions-group"
 import { SettingsSection } from "@/components/settings-list"
 import { Badge } from "@/components/ui/badge"
+import { TabLinks } from "@/components/ui/tabs"
 import {
   api,
   type ArticlePage,
@@ -23,6 +22,8 @@ import { formatQuantity } from "@/lib/money"
 import { listSearch } from "@/lib/paging"
 import { canWriteSales, optionalFeature } from "@/lib/roles"
 
+import { WarehouseLocations } from "./warehouse-locations"
+
 export const metadata: Metadata = { title: "Lager" }
 
 const movementKindLabels = {
@@ -34,6 +35,7 @@ const movementKindLabels = {
 
 export default async function Page({ searchParams }: PageProps<"/inventory">) {
   const params = await searchParams
+  const isLocations = params.view === "locations"
   const selectedWarehouse =
     typeof params.warehouse === "string" && params.warehouse !== ""
       ? params.warehouse
@@ -55,44 +57,94 @@ export default async function Page({ searchParams }: PageProps<"/inventory">) {
   const [me, allArticlesRes, warehousesRes, stockRes, movementsRes] =
     await Promise.all([
       api<Me>("/v1/me"),
-      optionalFeature(api<ArticlePage>("/v1/articles?limit=200")),
+      isLocations
+        ? null
+        : optionalFeature(api<ArticlePage>("/v1/articles?limit=200")),
       optionalFeature(api<{ items: Warehouse[] }>("/v1/warehouses")),
-      optionalFeature(
-        api<{ items: StockItem[] }>(`/v1/inventory/stock?${stockQuery}`)
-      ),
-      optionalFeature(
-        api<{ items: InventoryMovement[] }>(
-          `/v1/inventory/movements?${movParams.toString()}`
-        )
-      ),
+      isLocations
+        ? null
+        : optionalFeature(
+            api<{ items: StockItem[] }>(`/v1/inventory/stock?${stockQuery}`)
+          ),
+      isLocations
+        ? null
+        : optionalFeature(
+            api<{ items: InventoryMovement[] }>(
+              `/v1/inventory/movements?${movParams.toString()}`
+            )
+          ),
     ])
 
   const allArticles = allArticlesRes?.items ?? []
   const warehouses = warehousesRes?.items ?? []
-  const matchingWarehouses = search
-    ? warehouses.filter((w) =>
-        [w.name, w.code, w.location, w.description]
-          .join(" ")
-          .toLowerCase()
-          .includes(search.toLowerCase())
-      )
-    : warehouses
   const stockItems = stockRes?.items ?? []
   const movements = movementsRes?.items ?? []
   const canManageInventory = canWriteSales(me)
 
+  function viewHref(locations: boolean) {
+    const query = new URLSearchParams()
+    if (locations) query.set("view", "locations")
+    if (search) query.set("q", search)
+    if (!locations && selectedWarehouse)
+      query.set("warehouse", selectedWarehouse)
+    if (!locations && selectedKind) query.set("kind", selectedKind)
+    return query.size ? `/inventory?${query}` : "/inventory"
+  }
+
   return (
     <>
       <PageHeader icon={WarehouseIcon} title="Lager">
-        {canManageInventory && (
-          <WarehouseActionsGroup
-            articles={allArticles}
-            warehouses={warehouses}
-            selectedWarehouseId={selectedWarehouse || undefined}
-          />
-        )}
+        {canManageInventory &&
+          (isLocations ? (
+            <WarehouseDialog suggestedCode={nextWarehouseCode(warehouses)} />
+          ) : (
+            <WarehouseActionsGroup
+              articles={allArticles}
+              warehouses={warehouses}
+              selectedWarehouseId={selectedWarehouse || undefined}
+            />
+          ))}
       </PageHeader>
 
+      <TabLinks
+        label="Lageransichten"
+        items={[
+          { href: viewHref(false), label: "Inventar", active: !isLocations },
+          { href: viewHref(true), label: "Standorte", active: isLocations },
+        ]}
+      />
+
+      {isLocations ? (
+        <WarehouseLocations
+          warehouses={warehouses}
+          search={search}
+          canManageInventory={canManageInventory}
+        />
+      ) : (
+        <InventoryTables
+          warehouses={warehouses}
+          stockItems={stockItems}
+          movements={movements}
+          search={search}
+        />
+      )}
+    </>
+  )
+}
+
+function InventoryTables({
+  warehouses,
+  stockItems,
+  movements,
+  search,
+}: {
+  warehouses: Warehouse[]
+  stockItems: StockItem[]
+  movements: InventoryMovement[]
+  search: string
+}) {
+  return (
+    <>
       <ListToolbar
         list="inventory"
         extraFilters={[
@@ -118,70 +170,6 @@ export default async function Page({ searchParams }: PageProps<"/inventory">) {
         ]}
       />
       <div className="flex flex-col gap-8">
-        <SettingsSection
-          title={`Lager & Standorte (${matchingWarehouses.length})`}
-          description="Verwalte mehrere Lager, Regale, Büros oder Servicefahrzeuge."
-        >
-          <DataTable
-            columns={[
-              "Lager",
-              "Kürzel",
-              "Standort",
-              "Artikel",
-              "Gesamtbestand",
-              ...(canManageInventory ? ["Aktionen"] : []),
-            ]}
-            empty={
-              search
-                ? "Keine passenden Lager-Standorte gefunden."
-                : "Noch keine Lager-Standorte angelegt. Lege dein erstes Lager (z. B. Hauptlager) an, um Warenein- und Warenausgänge zu buchen."
-            }
-            rows={matchingWarehouses.map((w) => [
-              <div key="name" className="flex flex-col gap-0.5">
-                <span className="flex items-center gap-2 font-medium">
-                  {w.name}
-                  {w.isDefault && <Badge variant="secondary">Standard</Badge>}
-                </span>
-                {w.description && (
-                  <span className="text-xs text-muted-foreground">
-                    {w.description}
-                  </span>
-                )}
-              </div>,
-              w.code ? (
-                <span key="code" className="font-mono text-xs">
-                  {w.code}
-                </span>
-              ) : (
-                "–"
-              ),
-              w.location || "–",
-              <Badge key="count" variant="outline" className="tabular-nums">
-                {w.articleCount}
-              </Badge>,
-              <span key="qty" className="font-mono text-xs tabular-nums">
-                {formatQuantity(w.totalStockMilli)}
-              </span>,
-              ...(canManageInventory
-                ? [
-                    <div
-                      key="actions"
-                      className="flex items-center justify-end gap-1"
-                    >
-                      <WarehouseDialog warehouse={w} />
-                      <ActionForm
-                        action={deleteWarehouse.bind(null, w.id)}
-                        submit="Lager löschen"
-                        icon={<Trash2Icon />}
-                        confirm={`Lager „${w.name}“ löschen? Dies ist nur möglich, wenn kein Bestand und keine Buchungen vorhanden sind.`}
-                      />
-                    </div>,
-                  ]
-                : []),
-            ])}
-          />
-        </SettingsSection>
-
         <SettingsSection
           title="Bestand je Lager-Standort"
           description="Aktuelle Lagerbestände aufgeteilt nach Standort."
@@ -301,4 +289,17 @@ export default async function Page({ searchParams }: PageProps<"/inventory">) {
       </div>
     </>
   )
+}
+
+function nextWarehouseCode(warehouses: Warehouse[]) {
+  const existing = new Set(
+    warehouses.map((w) => (w.code ?? "").trim().toUpperCase())
+  )
+  let number = warehouses.length + 1
+  let code = `LG-${String(number).padStart(2, "0")}`
+  while (existing.has(code)) {
+    number += 1
+    code = `LG-${String(number).padStart(2, "0")}`
+  }
+  return code
 }

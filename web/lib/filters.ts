@@ -138,6 +138,10 @@ export const lists = {
     placeholder: "Nach Artikel, Lager, Standort oder Beleg suchen …",
     filters: [],
   },
+  warehouseLocations: {
+    placeholder: "Nach Name, Kürzel, Adresse oder Beschreibung suchen …",
+    filters: [],
+  },
   bookings: {
     placeholder: "Nach Buchungsnummer, Terminart oder Gast suchen …",
     filters: [],
