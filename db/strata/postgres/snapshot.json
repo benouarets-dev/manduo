@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "dialect": "postgres",
+  "extensions": [],
+  "enums": {},
+  "tables": {
+    "web_auth": {
+      "name": "web_auth",
+      "columns": {
+        "key_hash": {
+          "name": "key_hash",
+          "type": "text",
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "notNull": true
+        },
+        "origin": {
+          "name": "origin",
+          "type": "text",
+          "notNull": true
+        },
+        "binding_hash": {
+          "name": "binding_hash",
+          "type": "text",
+          "notNull": true
+        },
+        "payload": {
+          "name": "payload",
+          "type": "text",
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamptz",
+          "notNull": true
+        }
+      },
+      "constraints": {},
+      "references": {},
+      "indexes": {
+        "web_auth_expiry": "CREATE INDEX \"web_auth_expiry\" ON \"web_auth\" (\"expires_at\")"
+      },
+      "primaryKey": [
+        "key_hash"
+      ],
+      "rls": {
+        "enabled": true,
+        "force": true
+      },
+      "policies": {
+        "web_auth_origin": "CREATE POLICY \"web_auth_origin\" ON \"web_auth\" AS PERMISSIVE FOR ALL TO \"manduo_app\" USING (\"origin\" = current_setting('app.web_auth_origin', true))"
+      }
+    }
+  }
+}

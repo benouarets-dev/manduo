@@ -1,0 +1,22 @@
+version: 1
+name: manduo
+
+components:
+  api:
+    kind: api
+    build: { context: api, dockerfile: Dockerfile }
+    dev: exec bash ../scripts/opngw-dev.sh api
+    port: 8089
+    routes:
+      - { host: manduo.localhost, prefix: /v1, access: { public: true } }
+  worker:
+    kind: worker
+    build: { context: api, dockerfile: Dockerfile }
+    dev: exec bash ../scripts/opngw-dev.sh worker
+  web:
+    kind: application
+    build: { context: web, dockerfile: Dockerfile }
+    dev: { command: exec bash ../scripts/opngw-dev.sh web, watch: false }
+    port: 3000
+    routes:
+      - { host: manduo.localhost, prefix: /, access: { public: true } }

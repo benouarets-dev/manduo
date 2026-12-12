@@ -119,6 +119,34 @@ Verwaltung von App-Passwörtern und Konto-Speicherkontingenten.
 Die Verwaltung läuft unter `http://localhost:<Port>`, Portale unter `http://<slug>.localhost:<Port>`, zum Beispiel
 `benouarets.localhost`. `scripts/dev.sh` startet den isolierten Entwicklungsmodus mit frei gewählter Identität.
 
+### Lokale Entwicklung mit `opngw dev`
+
+In diesem Verzeichnis starten:
+
+```bash
+opngw dev
+opngw dev --port 8788   # in einem zweiten Terminal für eine unabhängige Instanz
+```
+
+Die CLI lädt `opngw.dev.yaml`, startet API, Worker und Next.js als lokale Prozesse und
+leitet die Anfragen über den Gateway-Port weiter. Die Verwaltung ist unter
+`http://localhost:8787`, das Beispielportal unter `http://benouarets.localhost:8787` erreichbar.
+Die Entwicklungsidentität und die Beispieldaten entsprechen dem Standalone-Modus.
+
+Vorausgesetzt sind Go, Node.js mit pnpm, eine gebaute Strata-CLI und native PostgreSQL-18-Programme.
+Die CLI wird unter `../opngw-platform/opngw-strata/dist` gesucht. Mit `MANDUO_STRATA_DIST`
+lässt sich das Verzeichnis angeben. Auf macOS erkennt
+das Startskript Homebrews `postgresql@18`. Alternativ kann `MANDUO_PG_BIN` auf dessen
+`bin`-Verzeichnis zeigen. Jede Instanz startet ihre eigene Datenbank über einen privaten
+Unix-Socket und speichert sie im Zustandsverzeichnis für ihren Port. `Ctrl+C` stoppt die
+Prozesse. Der lokale Gateway samt Entwicklungsidentität ist für Loopback gedacht.
+
+`strata.config.tsx` und `strata.dev.config.tsx` beschreiben aktuell die Web-Sitzungen. Der
+Web-Prozess wendet bei `opngw dev` die SQLite-Migration an und kann die Sitzungen in der
+SQLite-Datei seiner Instanz speichern. Der Entwicklungslogin nutzt die Testidentität.
+Goose verwaltet weiterhin PostgreSQL einschließlich der bestehenden Tabelle `web_auth`.
+Die Strata-Migration unter `db/strata/postgres` ist ein Schemaentwurf für die spätere Übernahme.
+
 ### Lokaler Login mit opngw
 
 Vorausgesetzt sind das lokale opngw-Verzeichnis „Manduo Dev“, Mailpit und der laufende Gateway aus

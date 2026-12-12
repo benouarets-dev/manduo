@@ -45,6 +45,8 @@ export function proxy(request: NextRequest) {
     return NextResponse.next()
   }
   if (slug === null || pathname.startsWith("/api/")) return NextResponse.next()
+  // The local Next.js rewrites route portal hosts behind the dev gateway.
+  if (process.env.OPNGW_DEV_PORT) return NextResponse.next()
   const url = request.nextUrl.clone()
   url.pathname = `/portal/${slug}${pathname === "/" ? "" : pathname}`
   return NextResponse.rewrite(url)

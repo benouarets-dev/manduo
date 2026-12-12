@@ -2,6 +2,11 @@
 /bin/
 /graphify-out/
 /.dev/
+/.opngw/dev/
+/.opngw/dev-*/
+/.opngw/strata-dev/
+/.dev.vars
+/web/tsconfig.opngw-*.json
 
 # Local working notes, never published
 /HANDOFF.md

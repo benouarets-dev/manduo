@@ -4,6 +4,7 @@ import postgres from "postgres"
 
 import { env, required } from "./env"
 import { readProfile, refresh } from "./oidc"
+import { localSessionStore } from "./session-sqlite"
 
 export interface AccountProfile {
   name?: string
@@ -109,6 +110,18 @@ export async function save(
 ) {
   const key = opaqueCode()
   const payload = await seal(kind, value, seconds)
+  const local = localSessionStore()
+  if (local) {
+    await local.save({
+      id: hash(key),
+      kind,
+      origin,
+      binding: hash(binding),
+      payload,
+      expiresAt: new Date(Date.now() + seconds * 1000).toISOString(),
+    })
+    return key
+  }
   await withOrigin(origin, async (tx) => {
     await tx`insert into web_auth (key_hash, kind, origin, binding_hash, payload, expires_at)
       values (${hash(key)}, ${kind}, ${origin}, ${hash(binding)}, ${payload}, now() + ${seconds} * interval '1 second')`
@@ -128,6 +141,11 @@ export async function take<T>(
   binding = ""
 ) {
   if (!validCode(key)) return null
+  const local = localSessionStore()
+  if (local) {
+    const payload = await local.take(kind, origin, hash(key), hash(binding))
+    return payload ? open<T>(kind, payload) : null
+  }
   const [row] = await withOrigin(
     origin,
     (tx) =>
@@ -138,35 +156,46 @@ export async function take<T>(
   return row ? open<T>(kind, row.payload) : null
 }
 
+async function updateStoredSession(payload: string) {
+  const previous = await open<Session>("session", payload)
+  const session =
+    previous.expiresAt > Date.now() / 1000 + 30 ? previous : await refresh(previous)
+  if (!session) return { result: null, replacement: null }
+  // Bestehende Sitzungen bekommen ihr eigenes Profil beim ersten Zugriff.
+  const profile = session.profile ?? (await readProfile(session))
+  const updated = profile && !session.profile ? { ...session, profile } : session
+  return {
+    result: updated,
+    replacement: updated === previous ? undefined : await seal("session", updated, SESSION_SECONDS),
+  }
+}
+
 export async function getSession(origin: string, key: string | undefined) {
   if (!validCode(key)) return null
   const id = hash(key)
+  const local = localSessionStore()
+  if (local) return local.withSession(origin, id, updateStoredSession)
   return withOrigin(origin, async (tx) => {
     const [row] = await tx<[{ payload: string }]>`select payload from web_auth
       where key_hash = ${id} and kind = 'session' and origin = ${origin} and expires_at > now() for update`
     if (!row) return null
-    const previous = await open<Session>("session", row.payload)
-    const session =
-      previous.expiresAt > Date.now() / 1000 + 30
-        ? previous
-        : await refresh(previous)
-    if (!session) {
+    const { result, replacement } = await updateStoredSession(row.payload)
+    if (replacement === null) {
       await tx`delete from web_auth where key_hash = ${id}`
-      return null
+    } else if (replacement !== undefined) {
+      await tx`update web_auth set payload = ${replacement} where key_hash = ${id}`
     }
-    // Bestehende Sitzungen bekommen ihr eigenes Profil beim ersten Zugriff.
-    const profile = session.profile ?? (await readProfile(session))
-    const updated =
-      profile && !session.profile ? { ...session, profile } : session
-    if (updated !== previous) {
-      await tx`update web_auth set payload = ${await seal("session", updated, SESSION_SECONDS)} where key_hash = ${id}`
-    }
-    return updated
+    return result
   })
 }
 
 export async function retireSession(origin: string, key: string | undefined) {
   if (!validCode(key)) return null
+  const local = localSessionStore()
+  if (local) {
+    const payload = await local.take("session", origin, hash(key))
+    return payload ? open<Session>("session", payload) : null
+  }
   const [row] = await withOrigin(
     origin,
     (tx) =>
@@ -181,6 +210,17 @@ export async function selectCustomer(
   key: string,
   customer: string
 ) {
+  const local = localSessionStore()
+  if (local) {
+    await local.withSession(origin, hash(key), async (payload) => {
+      const latest = await open<Session>("session", payload)
+      return {
+        result: undefined,
+        replacement: await seal("session", { ...latest, customer }, SESSION_SECONDS),
+      }
+    })
+    return
+  }
   await withOrigin(origin, async (tx) => {
     const [row] = await tx<[{ payload: string }]>`select payload from web_auth
       where key_hash = ${hash(key)} and kind = 'session' and origin = ${origin} and expires_at > now() for update`
