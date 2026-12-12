@@ -108,6 +108,10 @@
   html {
     @apply font-sans;
   }
+  /* Keep the sticky app header in place during vertical overscroll at the viewport edge. */
+  html:has([data-slot="sidebar-inset"]) {
+    overscroll-behavior-y: none;
+  }
   /* WCAG 2.2 AA (2.4.7 Focus Visible & 2.4.11 Focus Not Obscured bei festem Kopfbereich). */
   :focus-visible {
     outline: 2px solid var(--ring);
