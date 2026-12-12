@@ -1,12 +1,10 @@
-import { ArrowRightIcon, WarehouseIcon } from "lucide-react"
+import { WarehouseIcon } from "lucide-react"
 import type { Metadata } from "next"
 
 import { DataTable } from "@/components/data-table"
 import { ListToolbar } from "@/components/list-toolbar"
 import { PageHeader } from "@/components/page-header"
 import { WarehouseDialog } from "@/components/sales/inventory-dialogs"
-import { WarehouseActionsGroup } from "@/components/sales/warehouse-actions-group"
-import { SettingsSection } from "@/components/settings-list"
 import { Badge } from "@/components/ui/badge"
 import { TabLinks } from "@/components/ui/tabs"
 import {
@@ -22,16 +20,11 @@ import { formatQuantity } from "@/lib/money"
 import { listSearch } from "@/lib/paging"
 import { canWriteSales, optionalFeature } from "@/lib/roles"
 
+import { FilterTags } from "./filter-tags"
 import { WarehouseLocations } from "./warehouse-locations"
+import { movementKinds, WarehouseMovements } from "./warehouse-movements"
 
 export const metadata: Metadata = { title: "Lager" }
-
-const movementKindLabels = {
-  in: ["Wareneingang", "success"],
-  out: ["Warenausgang", "destructive"],
-  transfer: ["Umlagerung", "outline"],
-  adjustment: ["Korrektur", "secondary"],
-} as const
 
 export default async function Page({ searchParams }: PageProps<"/inventory">) {
   const params = await searchParams
@@ -41,8 +34,7 @@ export default async function Page({ searchParams }: PageProps<"/inventory">) {
       ? params.warehouse
       : ""
   const selectedKind =
-    typeof params.kind === "string" &&
-    ["in", "out", "transfer", "adjustment"].includes(params.kind)
+    typeof params.kind === "string" && Object.hasOwn(movementKinds, params.kind)
       ? params.kind
       : ""
 
@@ -81,36 +73,49 @@ export default async function Page({ searchParams }: PageProps<"/inventory">) {
   const movements = movementsRes?.items ?? []
   const canManageInventory = canWriteSales(me)
 
-  function viewHref(locations: boolean) {
+  function viewHref({
+    locations = false,
+    warehouse = selectedWarehouse,
+    kind = selectedKind,
+  }: { locations?: boolean; warehouse?: string; kind?: string } = {}) {
     const query = new URLSearchParams()
     if (locations) query.set("view", "locations")
     if (search) query.set("q", search)
-    if (!locations && selectedWarehouse)
-      query.set("warehouse", selectedWarehouse)
-    if (!locations && selectedKind) query.set("kind", selectedKind)
+    if (!locations && warehouse) query.set("warehouse", warehouse)
+    if (!locations && kind) query.set("kind", kind)
     return query.size ? `/inventory?${query}` : "/inventory"
   }
 
   return (
     <>
       <PageHeader icon={WarehouseIcon} title="Lager">
-        {canManageInventory &&
-          (isLocations ? (
+        {isLocations ? (
+          canManageInventory && (
             <WarehouseDialog suggestedCode={nextWarehouseCode(warehouses)} />
-          ) : (
-            <WarehouseActionsGroup
-              articles={allArticles}
-              warehouses={warehouses}
-              selectedWarehouseId={selectedWarehouse || undefined}
-            />
-          ))}
+          )
+        ) : (
+          <WarehouseMovements
+            articles={allArticles}
+            warehouses={warehouses}
+            movements={movements}
+            selectedWarehouse={selectedWarehouse}
+            selectedKind={selectedKind}
+            search={search}
+            canBook={canManageInventory}
+            filterHref={(kind) => viewHref({ kind })}
+          />
+        )}
       </PageHeader>
 
       <TabLinks
         label="Lageransichten"
         items={[
-          { href: viewHref(false), label: "Inventar", active: !isLocations },
-          { href: viewHref(true), label: "Standorte", active: isLocations },
+          { href: viewHref(), label: "Inventar", active: !isLocations },
+          {
+            href: viewHref({ locations: true }),
+            label: "Standorte",
+            active: isLocations,
+          },
         ]}
       />
 
@@ -121,173 +126,70 @@ export default async function Page({ searchParams }: PageProps<"/inventory">) {
           canManageInventory={canManageInventory}
         />
       ) : (
-        <InventoryTables
-          warehouses={warehouses}
-          stockItems={stockItems}
-          movements={movements}
-          search={search}
-        />
+        <>
+          <div className="flex flex-col gap-3">
+            <ListToolbar list="inventory" />
+            <FilterTags
+              label="Bestand nach Standort filtern"
+              active={selectedWarehouse}
+              items={[
+                {
+                  value: "",
+                  label: "Alle Standorte",
+                  href: viewHref({ warehouse: "" }),
+                },
+                ...warehouses.map(({ id, name }) => ({
+                  value: id,
+                  label: name,
+                  href: viewHref({ warehouse: id }),
+                })),
+              ]}
+            />
+          </div>
+          <InventoryStock
+            stockItems={stockItems}
+            filtered={Boolean(search || selectedWarehouse)}
+          />
+        </>
       )}
     </>
   )
 }
 
-function InventoryTables({
-  warehouses,
+function InventoryStock({
   stockItems,
-  movements,
-  search,
+  filtered,
 }: {
-  warehouses: Warehouse[]
   stockItems: StockItem[]
-  movements: InventoryMovement[]
-  search: string
+  filtered: boolean
 }) {
   return (
-    <>
-      <ListToolbar
-        list="inventory"
-        extraFilters={[
-          ...(warehouses.length > 1
-            ? [
-                {
-                  name: "warehouse",
-                  label: "Lager",
-                  options: warehouses.map((w): [string, string] => [
-                    w.id,
-                    w.name,
-                  ]),
-                },
-              ]
-            : []),
-          {
-            name: "kind",
-            label: "Vorgang",
-            options: Object.entries(movementKindLabels).map(
-              ([kind, [label]]): [string, string] => [kind, label]
-            ),
-          },
-        ]}
-      />
-      <div className="flex flex-col gap-8">
-        <SettingsSection
-          title="Bestand je Lager-Standort"
-          description="Aktuelle Lagerbestände aufgeteilt nach Standort."
-        >
-          <DataTable
-            columns={[
-              "Lager",
-              "Artikelnummer",
-              "Artikel",
-              "Bestand",
-              "Aktualisiert",
-            ]}
-            empty={
-              search
-                ? "Keine passenden Bestände gefunden."
-                : "Noch kein Bestand eingebucht."
-            }
-            rows={stockItems.map((item) => [
-              <span key="wh" className="font-medium">
-                {item.warehouseName}
-                {item.warehouseCode ? (
-                  <span className="ml-1.5 font-mono text-xs text-muted-foreground">
-                    ({item.warehouseCode})
-                  </span>
-                ) : null}
-              </span>,
-              <span
-                key="num"
-                className="font-mono text-xs text-muted-foreground"
-              >
-                {item.articleNumber}
-              </span>,
-              item.articleName,
-              <Badge key="qty" variant="outline" className="font-mono">
-                {formatQuantity(item.quantityMilli)} {item.articleUnit || "Stk"}
-              </Badge>,
-              formatDateTime(item.updatedAt),
-            ])}
-          />
-        </SettingsSection>
-
-        <SettingsSection
-          title={`Warenbewegungen (${movements.length})`}
-          description="Chronologische Übersicht aller Warenein-, Warenausgänge, Umlagerungen und Bestandskorrekturen."
-        >
-          <DataTable
-            columns={[
-              "Zeitpunkt",
-              "Vorgang",
-              "Artikel",
-              "Lager",
-              "Menge",
-              "Beleg / Notiz",
-              "Person",
-            ]}
-            empty={
-              search
-                ? "Keine passenden Bewegungen gefunden."
-                : "Noch keine Warenbewegungen gebucht."
-            }
-            rows={movements.map((m) => {
-              const [label, variant] = movementKindLabels[
-                m.kind as keyof typeof movementKindLabels
-              ] ?? [m.kind, "outline"]
-              const signedQty =
-                m.kind === "in"
-                  ? `+${formatQuantity(m.quantityMilli)}`
-                  : m.kind === "out"
-                    ? `−${formatQuantity(m.quantityMilli)}`
-                    : m.kind === "adjustment" && m.quantityMilli > 0
-                      ? `+${formatQuantity(m.quantityMilli)}`
-                      : formatQuantity(m.quantityMilli)
-              return [
-                formatDateTime(m.createdAt),
-                <Badge key="kind" variant={variant}>
-                  {label}
-                </Badge>,
-                <div key="art" className="flex flex-col">
-                  <span className="font-medium">{m.articleName}</span>
-                  <span className="font-mono text-xs text-muted-foreground">
-                    {m.articleNumber}
-                  </span>
-                </div>,
-                <span key="wh" className="inline-flex items-center gap-1.5">
-                  <span>{m.warehouseName}</span>
-                  {m.targetWarehouseName && (
-                    <>
-                      <ArrowRightIcon className="size-3 text-muted-foreground" />
-                      <span>{m.targetWarehouseName}</span>
-                    </>
-                  )}
-                </span>,
-                <span
-                  key="qty"
-                  className="font-mono text-xs font-medium whitespace-nowrap tabular-nums"
-                >
-                  {signedQty} {m.articleUnit || "Stk"}
-                </span>,
-                <div key="ref" className="flex max-w-xs flex-col">
-                  {m.reference && (
-                    <span className="font-mono text-xs">{m.reference}</span>
-                  )}
-                  {m.note && (
-                    <span className="text-xs text-muted-foreground">
-                      {m.note}
-                    </span>
-                  )}
-                  {!m.reference && !m.note && (
-                    <span className="text-muted-foreground">–</span>
-                  )}
-                </div>,
-                m.createdBy,
-              ]
-            })}
-          />
-        </SettingsSection>
-      </div>
-    </>
+    <DataTable
+      columns={["Lager", "Artikelnummer", "Artikel", "Bestand", "Aktualisiert"]}
+      empty={
+        filtered
+          ? "Keine passenden Bestände gefunden."
+          : "Noch kein Bestand eingebucht."
+      }
+      rows={stockItems.map((item) => [
+        <span key="wh" className="font-medium">
+          {item.warehouseName}
+          {item.warehouseCode ? (
+            <span className="ml-1.5 font-mono text-xs text-muted-foreground">
+              ({item.warehouseCode})
+            </span>
+          ) : null}
+        </span>,
+        <span key="num" className="font-mono text-xs text-muted-foreground">
+          {item.articleNumber}
+        </span>,
+        item.articleName,
+        <Badge key="qty" variant="outline" className="font-mono">
+          {formatQuantity(item.quantityMilli)} {item.articleUnit || "Stk"}
+        </Badge>,
+        formatDateTime(item.updatedAt),
+      ])}
+    />
   )
 }
 
