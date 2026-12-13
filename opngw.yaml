@@ -163,6 +163,12 @@ components:
       MANDUO_OWNER_DATABASE_URL: db-owner-url
       MANDUO_SECRET_KEY: secret-key
     routes:
+      # MCP authenticates scoped Manduo API keys in the API process.
+      - host: api.manduo.app
+        prefix: /mcp
+        access: { public: true }
+        rate_limits:
+          - { key: ip, requests: 120, window_seconds: 60 }
       # Portal-Metadaten werden vor der Anmeldung gebraucht.
       - host: api.manduo.app
         prefix: /v1/portals

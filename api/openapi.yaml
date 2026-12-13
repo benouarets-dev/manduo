@@ -7608,7 +7608,7 @@ components:
       required: [name, scopes]
       properties:
         name: { type: string }
-        scopes: { type: array, items: { type: string, enum: [read, write, admin, "billing:read"] } }
+        scopes: { type: array, items: { type: string, enum: [read, write, admin, "billing:read", mcp] } }
     APIKey:
       type: object
       required: [id, name, prefix, scopes, createdBy, createdAt, lastUsedAt, revokedAt]

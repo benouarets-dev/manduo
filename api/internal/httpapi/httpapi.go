@@ -159,6 +159,7 @@ func newHandlerWithServer(pool *pgxpool.Pool, auth identity.Authenticator, box *
 	s.printGatewayRoutes(mux)
 	s.platformRoutes(mux)
 	s.opngwRoutes(mux)
+	mux.Handle("/mcp", s.mcpHandler(mux))
 
 	mux.HandleFunc("GET /v1/portals/{slug}", s.public(s.portalInfo))
 	mux.HandleFunc("GET /v1/portals/by-host/{host}", s.public(s.portalByHost))

@@ -23,6 +23,7 @@ import (
 	"github.com/benouarets-dev/manduo/api/internal/httpapi"
 	"github.com/benouarets-dev/manduo/api/internal/identity"
 	"github.com/benouarets-dev/manduo/api/internal/jobs"
+	"github.com/benouarets-dev/manduo/api/internal/manduomcp"
 	"github.com/benouarets-dev/manduo/api/internal/opngw"
 	"github.com/benouarets-dev/manduo/api/internal/outlook"
 	"github.com/benouarets-dev/manduo/api/internal/printing"
@@ -41,6 +42,8 @@ func main() {
 	switch {
 	case len(os.Args) == 2 && os.Args[1] == "serve":
 		err = serve(ctx)
+	case len(os.Args) == 2 && os.Args[1] == "mcp":
+		err = manduomcp.Stdio(ctx, os.Getenv("MANDUO_MCP_URL"), os.Getenv("MANDUO_MCP_API_KEY"), os.Getenv("MANDUO_MCP_TENANT"))
 	case len(os.Args) == 2 && os.Args[1] == "worker":
 		err = worker(ctx)
 	case len(os.Args) == 2 && os.Args[1] == "migrate":
@@ -65,7 +68,7 @@ func main() {
 		var handled bool
 		handled, err = runDevelopmentCommand(ctx, os.Args[1:])
 		if !handled {
-			err = errors.New("usage: manduo serve|worker|migrate|create-tenant <slug> <name>|add-owner <tenant-slug> <subject> <email>|sync-organizations [--all]|export-tenant <tenant-slug> <file>|import-tenant <file>|reissue-invoice <tenant-slug> <invoice-number>|link-organization <tenant-slug> <organization-uuid>" + devUsage)
+			err = errors.New("usage: manduo serve|mcp|worker|migrate|create-tenant <slug> <name>|add-owner <tenant-slug> <subject> <email>|sync-organizations [--all]|export-tenant <tenant-slug> <file>|import-tenant <file>|reissue-invoice <tenant-slug> <invoice-number>|link-organization <tenant-slug> <organization-uuid>" + devUsage)
 		}
 	}
 	if err != nil {

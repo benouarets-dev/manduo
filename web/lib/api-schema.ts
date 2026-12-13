@@ -12599,7 +12599,7 @@ export interface components {
         };
         APIKeyInput: {
             name: string;
-            scopes: ("read" | "write" | "admin" | "billing:read")[];
+            scopes: ("read" | "write" | "admin" | "billing:read" | "mcp")[];
         };
         APIKey: {
             /** Format: uuid */

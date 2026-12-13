@@ -23,8 +23,9 @@ import (
 
 const KeyPrefix = "mdu_"
 const ScopeBillingRead = "billing:read"
+const ScopeMCP = "mcp"
 
-var ValidScopes = []string{"read", "write", "admin", ScopeBillingRead}
+var ValidScopes = []string{"read", "write", "admin", ScopeBillingRead, ScopeMCP}
 
 var ErrInvalidKey = errors.New("invalid api key")
 
@@ -97,6 +98,10 @@ func Create(ctx context.Context, tx pgx.Tx, a database.Actor, in Input) (Created
 	}
 	if len(cleanScopes) == 0 && v["scopes"] == "" {
 		v["scopes"] = "Mindestens eine Berechtigung wählen."
+	}
+	if slices.Contains(cleanScopes, ScopeMCP) && !slices.Contains(cleanScopes, "read") &&
+		!slices.Contains(cleanScopes, "write") && !slices.Contains(cleanScopes, "admin") {
+		v["scopes"] = "Für MCP zusätzlich Lesen, Schreiben oder Verwalten wählen."
 	}
 	if len(v) > 0 {
 		return Created{}, v
@@ -176,6 +181,11 @@ func capRole(scoped, member identity.Role) identity.Role {
 
 // WithAPIKey prüft einen Bearer-API-Key, setzt den Mandantenkontext und führt fn aus.
 func WithAPIKey(ctx context.Context, pool *pgxpool.Pool, rawKey string, expectedTenant uuid.UUID, fn func(pgx.Tx, database.Actor) error) error {
+	return WithScopedAPIKey(ctx, pool, rawKey, expectedTenant, "", fn)
+}
+
+// WithScopedAPIKey also requires a channel-specific scope before authorizing the request.
+func WithScopedAPIKey(ctx context.Context, pool *pgxpool.Pool, rawKey string, expectedTenant uuid.UUID, scope string, fn func(pgx.Tx, database.Actor) error) error {
 	if !strings.HasPrefix(rawKey, KeyPrefix) || len(rawKey) < 20 {
 		return ErrInvalidKey
 	}
@@ -204,7 +214,7 @@ WHERE key_hash = decode($1, 'hex')`, hashHex).
 		if err != nil {
 			return err
 		}
-		if expectedTenant != uuid.Nil && expectedTenant != tenantID {
+		if (expectedTenant != uuid.Nil && expectedTenant != tenantID) || (scope != "" && !slices.Contains(scopes, scope)) {
 			return database.ErrNoAccess
 		}
 		if _, err := tx.Exec(ctx, `UPDATE api_keys SET last_used_at = now() WHERE id = $1 AND key_hash = decode($2, 'hex')`, id, hashHex); err != nil {

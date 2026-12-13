@@ -28,9 +28,9 @@ export async function createAPIKey(
   form: FormData
 ): Promise<FormState> {
   const values = read(form, ["name"])
-  const scopes = (["read", "write", "admin", "billing:read"] as const).filter(
-    (scope) => form.get(`scope_${scope}`) === "on"
-  )
+  const scopes = (
+    ["read", "write", "admin", "billing:read", "mcp"] as const
+  ).filter((scope) => form.get(`scope_${scope}`) === "on")
   let secret = ""
   const state = await submit(values, async () => {
     const created = await api<{ key: APIKeyItem; secret: string }>(

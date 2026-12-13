@@ -24,6 +24,7 @@ const scopeLabels: Record<string, string> = {
   "billing:read": "Abrechnung lesen",
   write: "Schreiben",
   admin: "Verwalten",
+  mcp: "MCP-Zugang",
 }
 
 export function APIKeysSection({
@@ -72,6 +73,7 @@ export function APIKeysSection({
                 name="scope_admin"
                 label="Verwalten (Admin-Endpunkte)"
               />
+              <CheckboxField name="scope_mcp" label="MCP-Zugang" />
             </div>
           </CreateDialog>
         }
