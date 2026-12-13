@@ -24,6 +24,7 @@ import (
 	"github.com/benouarets-dev/manduo/api/internal/identity"
 	"github.com/benouarets-dev/manduo/api/internal/jobs"
 	"github.com/benouarets-dev/manduo/api/internal/manduomcp"
+	"github.com/benouarets-dev/manduo/api/internal/mcpoauth"
 	"github.com/benouarets-dev/manduo/api/internal/opngw"
 	"github.com/benouarets-dev/manduo/api/internal/outlook"
 	"github.com/benouarets-dev/manduo/api/internal/printing"
@@ -123,7 +124,14 @@ func serve(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	handler, printGRPC := httpapi.NewWithPrintGateway(pool, auth, box, log, webhookSender())
+	mcpConfig := mcpoauth.Config{
+		Origin: os.Getenv("MANDUO_MCP_ORIGIN"), ConsentOrigin: os.Getenv("MANDUO_MCP_CONSENT_ORIGIN"),
+		Development: os.Getenv("MANDUO_ENV") == "development",
+	}
+	if err := mcpConfig.Validate(); err != nil {
+		return err
+	}
+	handler, printGRPC := httpapi.NewWithPrintGateway(pool, auth, box, log, webhookSender(), mcpConfig)
 	// Optional: Druck-Gateways per gRPC (HTTP/2) auf eigenem Port; der WebSocket läuft immer mit.
 	if addr := os.Getenv("MANDUO_PRINT_GRPC_LISTEN"); addr != "" {
 		lis, err := net.Listen("tcp", addr)

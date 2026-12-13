@@ -3,12 +3,14 @@ package manduomcp
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
 
+	"github.com/benouarets-dev/manduo/api/internal/mcpoauth"
 	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -20,7 +22,12 @@ type Request struct {
 	Query       url.Values
 	Body        any
 	OperationID string
+	Scope       string
 }
+
+type OAuthChallenge string
+
+func (c OAuthChallenge) Error() string { return "Manduo authorization required." }
 
 type CallAPI func(context.Context, Request) (map[string]any, error)
 
@@ -122,8 +129,10 @@ func (in listInput) query() (url.Values, error) {
 	return query, nil
 }
 
-func registerTool[In any](server *mcp.Server, call CallAPI, name, description string, readOnly, openWorld bool, build func(In) (Request, error)) {
+func registerTool[In any](server *mcp.Server, call CallAPI, name, description string, scope string, openWorld bool, build func(In) (Request, error)) {
+	readOnly := scope != mcpoauth.Write
 	tool := &mcp.Tool{
+		Meta:        mcp.Meta{"securitySchemes": []map[string]any{{"type": "oauth2", "scopes": []string{scope}}}},
 		Name:        name,
 		Description: description,
 		Annotations: &mcp.ToolAnnotations{
@@ -143,27 +152,33 @@ func registerTool[In any](server *mcp.Server, call CallAPI, name, description st
 			}
 			req.OperationID = key
 		}
+		req.Scope = scope
 		out, err := call(ctx, req)
+		var challenge OAuthChallenge
+		if errors.As(err, &challenge) {
+			return &mcp.CallToolResult{IsError: true, Meta: mcp.Meta{"mcp/www_authenticate": []string{string(challenge)}},
+				Content: []mcp.Content{&mcp.TextContent{Text: challenge.Error()}}}, nil, nil
+		}
 		return nil, out, err
 	})
 }
 
 func readList(server *mcp.Server, call CallAPI, name, path, description string) {
-	registerTool(server, call, name, description, true, false, func(in listInput) (Request, error) {
+	registerTool(server, call, name, description, mcpoauth.Read, false, func(in listInput) (Request, error) {
 		query, err := in.query()
 		return Request{Method: http.MethodGet, Path: path, Query: query}, err
 	})
 }
 
-func readDetail(server *mcp.Server, call CallAPI, name, path, description string) {
-	registerTool(server, call, name, description, true, false, func(in detailInput) (Request, error) {
+func readDetail(server *mcp.Server, call CallAPI, name, path, description, scope string) {
+	registerTool(server, call, name, description, scope, false, func(in detailInput) (Request, error) {
 		id, err := recordID(in.ID)
 		return Request{Method: http.MethodGet, Path: path + "/" + id}, err
 	})
 }
 
 func readLinked(server *mcp.Server, call CallAPI, name, path, relation, description string) {
-	registerTool(server, call, name, description, true, false, func(in linkedInput) (Request, error) {
+	registerTool(server, call, name, description, mcpoauth.Read, false, func(in linkedInput) (Request, error) {
 		id, err := recordID(in.ID)
 		if err != nil {
 			return Request{}, err
@@ -191,25 +206,25 @@ func newServer() *mcp.Server {
 func New(call CallAPI, access Access) *mcp.Server {
 	server := newServer()
 	readList(server, call, "list_customers", "/v1/customers", "Find customers and contacts of the workspace.")
-	readDetail(server, call, "get_customer", "/v1/customers", "Read a customer's profile.")
+	readDetail(server, call, "get_customer", "/v1/customers", "Read a customer's profile.", mcpoauth.Read)
 	readLinked(server, call, "list_customer_contacts", "/v1/customers", "contacts", "List contact persons for a customer.")
 	readList(server, call, "list_requests", "/v1/requests", "Find customer requests.")
 	readList(server, call, "list_projects", "/v1/projects", "Find active projects.")
-	readDetail(server, call, "get_project", "/v1/projects", "Read a project and its current status.")
+	readDetail(server, call, "get_project", "/v1/projects", "Read a project and its current status.", mcpoauth.Read)
 	readLinked(server, call, "list_project_tasks", "/v1/projects", "tasks", "List tasks in a project.")
 	readList(server, call, "list_quotes", "/v1/quotes", "Find Manduo offers.")
-	registerTool(server, call, "list_external_quotes", "List offers imported from sevdesk.", true, false, func(in pageInput) (Request, error) {
+	registerTool(server, call, "list_external_quotes", "List offers imported from sevdesk.", mcpoauth.Read, false, func(in pageInput) (Request, error) {
 		query, err := in.query()
 		return Request{Method: http.MethodGet, Path: "/v1/external-quotes", Query: query}, err
 	})
-	readDetail(server, call, "get_quote", "/v1/quotes", "Read a Manduo offer and its positions.")
+	readDetail(server, call, "get_quote", "/v1/quotes", "Read a Manduo offer and its positions.", mcpoauth.Read)
 	readList(server, call, "list_orders", "/v1/orders", "Find accepted orders.")
 	readList(server, call, "list_articles", "/v1/articles", "Find articles and services.")
 	readList(server, call, "list_documents", "/v1/documents", "Find document metadata.")
-	readDetail(server, call, "get_document", "/v1/documents", "Read document metadata without downloading its file.")
-	readDetail(server, call, "get_ticket", "/v1/tickets", "Read a support ticket.")
+	readDetail(server, call, "get_document", "/v1/documents", "Read document metadata without downloading its file.", mcpoauth.Read)
+	readDetail(server, call, "get_ticket", "/v1/tickets", "Read a support ticket.", mcpoauth.Read)
 	readLinked(server, call, "list_ticket_messages", "/v1/tickets", "messages", "Read the messages and internal notes of a ticket.")
-	registerTool(server, call, "list_tickets", "Find tickets by search or queue.", true, false, func(in ticketListInput) (Request, error) {
+	registerTool(server, call, "list_tickets", "Find tickets by search or queue.", mcpoauth.Read, false, func(in ticketListInput) (Request, error) {
 		query, err := in.query()
 		if err != nil {
 			return Request{}, err
@@ -223,7 +238,7 @@ func New(call CallAPI, access Access) *mcp.Server {
 		}
 		return Request{Method: http.MethodGet, Path: "/v1/tickets", Query: query}, nil
 	})
-	addResource(server, call, "manduo://workspace", "Manduo workspace", "Identity and workspace settings for the current API key.", "/v1/me")
+	addResource(server, call, "manduo://workspace", "Manduo workspace", "Identity and workspace settings for the current API key.", "/v1/me", mcpoauth.Read)
 	addPrompt(server, "service_inbox", "Review tickets that need an initial reply.", "Review the Manduo service inbox. Use list_tickets with queue due, then queue new. Summarize urgent tickets and suggested next steps. Leave ticket records unchanged.")
 	if access.Billing {
 		addBilling(server, call)
@@ -235,7 +250,7 @@ func New(call CallAPI, access Access) *mcp.Server {
 }
 
 func addBilling(server *mcp.Server, call CallAPI) {
-	registerTool(server, call, "list_invoices", "List invoices, optionally filtered by status.", true, false, func(in invoiceListInput) (Request, error) {
+	registerTool(server, call, "list_invoices", "List invoices, optionally filtered by status.", mcpoauth.Billing, false, func(in invoiceListInput) (Request, error) {
 		query, err := in.query()
 		if err != nil {
 			return Request{}, err
@@ -249,29 +264,29 @@ func addBilling(server *mcp.Server, call CallAPI) {
 		}
 		return Request{Method: http.MethodGet, Path: "/v1/invoices", Query: query}, nil
 	})
-	readDetail(server, call, "get_invoice", "/v1/invoices", "Read an invoice, its positions and payment status.")
-	registerTool(server, call, "list_billing_work", "List projects with unbilled time or pending drafts.", true, false, func(in pageInput) (Request, error) {
+	readDetail(server, call, "get_invoice", "/v1/invoices", "Read an invoice, its positions and payment status.", mcpoauth.Billing)
+	registerTool(server, call, "list_billing_work", "List projects with unbilled time or pending drafts.", mcpoauth.Billing, false, func(in pageInput) (Request, error) {
 		query, err := in.query()
 		return Request{Method: http.MethodGet, Path: "/v1/billing/work-projects", Query: query}, err
 	})
-	addResource(server, call, "manduo://billing/work", "Billing work", "First 20 projects with pending billing work. Use list_billing_work to paginate.", "/v1/billing/work-projects?limit=20")
+	addResource(server, call, "manduo://billing/work", "Billing work", "First 20 projects with pending billing work. Use list_billing_work to paginate.", "/v1/billing/work-projects?limit=20", mcpoauth.Billing)
 	addPrompt(server, "billing_review", "Summarize pending billing work and invoice drafts.", "Review pending billing work with list_billing_work and list_invoices with status draft. Group findings by customer, distinguish time and drafts, and leave all records unchanged.")
 }
 
 func addWrites(server *mcp.Server, call CallAPI) {
-	registerTool(server, call, "create_ticket", "Create a ticket with a customer-visible message. Verify customer and text with the user before calling.", false, true, func(in createTicketInput) (Request, error) {
+	registerTool(server, call, "create_ticket", "Create a ticket with a customer-visible message. Verify customer and text with the user before calling.", mcpoauth.Write, true, func(in createTicketInput) (Request, error) {
 		id, err := recordID(in.CustomerID)
 		return Request{Method: http.MethodPost, Path: "/v1/tickets", OperationID: in.OperationID, Body: map[string]string{
 			"customerId": id, "type": in.Type, "subject": in.Subject, "body": in.Body, "priority": in.Priority,
 		}}, err
 	})
-	registerTool(server, call, "add_ticket_note", "Add an internal note to a ticket. The customer does not see this note.", false, false, func(in noteInput) (Request, error) {
+	registerTool(server, call, "add_ticket_note", "Add an internal note to a ticket. The customer does not see this note.", mcpoauth.Write, false, func(in noteInput) (Request, error) {
 		id, err := recordID(in.TicketID)
 		return Request{Method: http.MethodPost, Path: "/v1/tickets/" + id + "/messages", OperationID: in.OperationID, Body: map[string]any{
 			"body": in.Body, "internal": true,
 		}}, err
 	})
-	registerTool(server, call, "create_project_task", "Add an internal task to a project.", false, false, func(in taskInput) (Request, error) {
+	registerTool(server, call, "create_project_task", "Add an internal task to a project.", mcpoauth.Write, false, func(in taskInput) (Request, error) {
 		id, err := recordID(in.ProjectID)
 		return Request{Method: http.MethodPost, Path: "/v1/projects/" + id + "/tasks", OperationID: in.OperationID, Body: map[string]any{
 			"title": in.Title, "description": in.Description, "status": "todo", "public": false,
@@ -279,14 +294,14 @@ func addWrites(server *mcp.Server, call CallAPI) {
 	})
 }
 
-func addResource(server *mcp.Server, call CallAPI, uri, name, description, path string) {
+func addResource(server *mcp.Server, call CallAPI, uri, name, description, path, scope string) {
 	server.AddResource(&mcp.Resource{URI: uri, Name: name, Description: description, MIMEType: "application/json"},
 		func(ctx context.Context, _ *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
 			endpoint, err := url.Parse(path)
 			if err != nil {
 				return nil, err
 			}
-			data, err := call(ctx, Request{Method: http.MethodGet, Path: endpoint.Path, Query: endpoint.Query()})
+			data, err := call(ctx, Request{Method: http.MethodGet, Path: endpoint.Path, Query: endpoint.Query(), Scope: scope})
 			if err != nil {
 				return nil, err
 			}

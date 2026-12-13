@@ -13,6 +13,7 @@ import type {
   WebhookList,
 } from "@/components/settings/actions"
 import { APIKeysSection } from "@/components/settings/api-keys-section"
+import { MCPConnections } from "@/components/settings/mcp-connections"
 import { AccountingSettingsSection } from "@/components/settings/accounting-settings-section"
 import { AppearanceSelect } from "@/components/settings/appearance-select"
 import type { BillingProfile } from "@/components/settings/billing-profile"
@@ -360,6 +361,8 @@ export async function SettingsPageContent({
               </SettingsRow>
             </SettingsCard>
           </SettingsSection>
+
+          <MCPConnections />
 
           {manage && (
             <SettingsSection

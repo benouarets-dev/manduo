@@ -29,6 +29,7 @@ import (
 	"github.com/benouarets-dev/manduo/api/internal/customers"
 	"github.com/benouarets-dev/manduo/api/internal/database"
 	"github.com/benouarets-dev/manduo/api/internal/identity"
+	"github.com/benouarets-dev/manduo/api/internal/mcpoauth"
 	"github.com/benouarets-dev/manduo/api/internal/projects"
 	"github.com/benouarets-dev/manduo/api/internal/realtime"
 	"github.com/benouarets-dev/manduo/api/internal/sales"
@@ -92,12 +93,12 @@ func newHandler(pool *pgxpool.Pool, auth identity.Authenticator, box *secrets.Bo
 
 // NewWithPrintGateway liefert den API-Handler und den gRPC-Dienst des Druck-Gateways. Beide
 // teilen den Zustand, damit neue Druckaufträge auch per gRPC verbundene Gateways wecken.
-func NewWithPrintGateway(pool *pgxpool.Pool, auth identity.Authenticator, box *secrets.Box, log *slog.Logger, webhookSender *webhooks.Sender) (http.Handler, *grpc.Server) {
-	h, s := newHandlerWithServer(pool, auth, box, log, webhookSender, nil)
+func NewWithPrintGateway(pool *pgxpool.Pool, auth identity.Authenticator, box *secrets.Box, log *slog.Logger, webhookSender *webhooks.Sender, oauthConfig mcpoauth.Config) (http.Handler, *grpc.Server) {
+	h, s := newHandlerWithServer(pool, auth, box, log, webhookSender, nil, oauthConfig)
 	return h, s.printGatewayGRPC()
 }
 
-func newHandlerWithServer(pool *pgxpool.Pool, auth identity.Authenticator, box *secrets.Box, log *slog.Logger, webhookSender *webhooks.Sender, paymentTransport http.RoundTripper) (http.Handler, *server) {
+func newHandlerWithServer(pool *pgxpool.Pool, auth identity.Authenticator, box *secrets.Box, log *slog.Logger, webhookSender *webhooks.Sender, paymentTransport http.RoundTripper, oauthConfig ...mcpoauth.Config) (http.Handler, *server) {
 	s := &server{pool, auth, box, log, realtime.NewHub(), webhookSender, paymentTransport, newPrintHub(), &notificationBus{pool: pool}}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
@@ -159,7 +160,14 @@ func newHandlerWithServer(pool *pgxpool.Pool, auth identity.Authenticator, box *
 	s.printGatewayRoutes(mux)
 	s.platformRoutes(mux)
 	s.opngwRoutes(mux)
-	mux.Handle("/mcp", s.mcpHandler(mux))
+	var oauth *mcpoauth.Provider
+	if len(oauthConfig) > 0 {
+		oauth = mcpoauth.New(oauthConfig[0], box, pool)
+	}
+	if oauth != nil {
+		s.mcpOAuthRoutes(mux, oauth)
+	}
+	mux.Handle("/mcp", s.mcpHandler(mux, oauth))
 
 	mux.HandleFunc("GET /v1/portals/{slug}", s.public(s.portalInfo))
 	mux.HandleFunc("GET /v1/portals/by-host/{host}", s.public(s.portalByHost))
@@ -245,6 +253,9 @@ func (s *server) staff(write func(identity.Role) bool, fn func(call) (result, er
 		}
 		var res result
 		err = database.WithTenant(r.Context(), s.pool, principal, tenant, func(tx pgx.Tx, a database.Actor) error {
+			if grant, ok := r.Context().Value(mcpStaffKey{}).(mcpoauth.Grant); ok && grant.User != a.UserID {
+				return database.ErrNoAccess
+			}
 			if r.Method != http.MethodGet && !write(a.Role) {
 				return fail(http.StatusForbidden, "forbidden")
 			}
@@ -348,20 +359,27 @@ func (s *server) readBody(w http.ResponseWriter, r *http.Request) ([]byte, error
 }
 
 func (s *server) prepare(w http.ResponseWriter, r *http.Request) (identity.Principal, uuid.UUID, []byte, error) {
-	principal, err := s.auth.Authenticate(r)
-	if err != nil {
-		return principal, uuid.Nil, nil, err
+	grant, isMCP := r.Context().Value(mcpStaffKey{}).(mcpoauth.Grant)
+	principal, tenant := grant.Principal, grant.Tenant
+	var err error
+	if !isMCP {
+		principal, err = s.auth.Authenticate(r)
+		if err != nil {
+			return principal, uuid.Nil, nil, err
+		}
+		principal.Sandbox = r.Header.Get("X-Manduo-Sandbox") == "1"
 	}
-	principal.Sandbox = r.Header.Get("X-Manduo-Sandbox") == "1"
 	if principal.Sandbox && r.Method != http.MethodGet && sandboxBlocked(r.URL.Path) {
 		return principal, uuid.Nil, nil, fail(http.StatusForbidden, "sandbox_unavailable")
 	}
 	if !SevdeskEnabled() && r.Method != http.MethodGet && (r.URL.Path == "/v1/integrations/sevdesk" || strings.HasPrefix(r.URL.Path, "/v1/integrations/sevdesk/")) {
 		return principal, uuid.Nil, nil, fail(http.StatusConflict, "sevdesk_disabled")
 	}
-	tenant, err := s.requestTenant(r, principal)
-	if err != nil {
-		return principal, uuid.Nil, nil, err
+	if !isMCP {
+		tenant, err = s.requestTenant(r, principal)
+		if err != nil {
+			return principal, uuid.Nil, nil, err
+		}
 	}
 	body, err := s.readBody(w, r)
 	if err != nil {

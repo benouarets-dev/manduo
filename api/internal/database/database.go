@@ -183,30 +183,39 @@ func OrganizationTenant(ctx context.Context, pool *pgxpool.Pool, p identity.Prin
 // WithTenant führt fn in einer Transaktion aus, die nur Daten des Mandanten sieht.
 func WithTenant(ctx context.Context, pool *pgxpool.Pool, p identity.Principal, tenant uuid.UUID, fn func(pgx.Tx, Actor) error) error {
 	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
-		user, err := ResolveUser(ctx, tx, p)
+		a, err := EnterMember(ctx, tx, p, tenant)
 		if err != nil {
 			return err
 		}
-		a := Actor{UserID: user, TenantID: tenant}
-		err = tx.QueryRow(ctx, `SELECT role FROM memberships WHERE tenant_id = $1 AND user_id = $2`, tenant, user).Scan(&a.Role)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return ErrNoAccess
-		} else if err != nil {
-			return err
-		}
-		if err := Enter(ctx, tx, a); err != nil {
-			return err
-		}
-		if err := CheckOrganization(ctx, tx, p, tenant); err != nil {
-			return err
-		}
-		if p.Sandbox {
-			if err := enterSandbox(ctx, tx, &a); err != nil {
-				return err
-			}
-		}
 		return fn(tx, a)
 	})
+}
+
+// EnterMember resolves a staff identity and establishes its tenant in an existing transaction.
+func EnterMember(ctx context.Context, tx pgx.Tx, p identity.Principal, tenant uuid.UUID) (Actor, error) {
+	user, err := ResolveUser(ctx, tx, p)
+	if err != nil {
+		return Actor{}, err
+	}
+	a := Actor{UserID: user, TenantID: tenant}
+	err = tx.QueryRow(ctx, `SELECT role FROM memberships WHERE tenant_id = $1 AND user_id = $2`, tenant, user).Scan(&a.Role)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Actor{}, ErrNoAccess
+	} else if err != nil {
+		return Actor{}, err
+	}
+	if err := Enter(ctx, tx, a); err != nil {
+		return Actor{}, err
+	}
+	if err := CheckOrganization(ctx, tx, p, tenant); err != nil {
+		return Actor{}, err
+	}
+	if p.Sandbox {
+		if err := enterSandbox(ctx, tx, &a); err != nil {
+			return Actor{}, err
+		}
+	}
+	return a, nil
 }
 
 // enterSandbox wechselt nach den Prüfungen am echten Mandanten in dessen Testbereich.

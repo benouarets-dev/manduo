@@ -10,6 +10,9 @@ components:
     routes:
       - { host: manduo.localhost, prefix: /v1, access: { public: true } }
       - { host: manduo.localhost, prefix: /mcp, access: { public: true } }
+      - { host: manduo.localhost, prefix: /oauth/mcp, access: { public: true } }
+      - { host: manduo.localhost, prefix: /.well-known/oauth-authorization-server, access: { public: true } }
+      - { host: manduo.localhost, prefix: /.well-known/oauth-protected-resource, access: { public: true } }
   worker:
     kind: worker
     build: { context: api, dockerfile: Dockerfile }

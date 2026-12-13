@@ -131,6 +131,8 @@ components:
     env:
       MANDUO_ENV: production
       MANDUO_AUTH: opngw
+      MANDUO_MCP_ORIGIN: https://api.manduo.app
+      MANDUO_MCP_CONSENT_ORIGIN: https://manduo.app
       MANDUO_LISTEN: "0.0.0.0:8080"
       OIDC_ISSUER: "${auth-issuer}"
       OIDC_CLIENT_ID: "${auth-client-id}"
@@ -163,12 +165,23 @@ components:
       MANDUO_OWNER_DATABASE_URL: db-owner-url
       MANDUO_SECRET_KEY: secret-key
     routes:
-      # MCP authenticates scoped Manduo API keys in the API process.
+      # MCP authenticates OAuth grants and scoped API keys in Manduo.
       - host: api.manduo.app
         prefix: /mcp
         access: { public: true }
         rate_limits:
           - { key: ip, requests: 120, window_seconds: 60 }
+      - host: api.manduo.app
+        prefix: /oauth/mcp
+        access: { public: true }
+        rate_limits:
+          - { key: ip, requests: 120, window_seconds: 60 }
+      - host: api.manduo.app
+        prefix: /.well-known/oauth-authorization-server
+        access: { public: true }
+      - host: api.manduo.app
+        prefix: /.well-known/oauth-protected-resource
+        access: { public: true }
       # Portal-Metadaten werden vor der Anmeldung gebraucht.
       - host: api.manduo.app
         prefix: /v1/portals
