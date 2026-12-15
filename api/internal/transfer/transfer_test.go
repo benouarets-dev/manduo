@@ -96,6 +96,20 @@ INSERT INTO customers (tenant_id, kind, display_name) VALUES
   ('00000000-0000-7000-8000-000000000001', 'organization', 'Echt GmbH'),
   ('00000000-0000-7000-8000-0000000000a1', 'organization', 'Probe AG'),
   ('00000000-0000-7000-8000-000000000002', 'organization', 'Fremd KG');
+INSERT INTO customer_notes (tenant_id, customer_id, author_user_id, author_name, kind, subject, body, occurred_at)
+SELECT tenant_id, id, '00000000-0000-7000-8000-000000000011', 'Admin Benouarets', 'call', 'Angebot', 'Besprochen', now()
+FROM customers WHERE display_name = 'Echt GmbH';
+INSERT INTO crm_packages (tenant_id, key, manifest)
+VALUES ('00000000-0000-7000-8000-000000000001', 'sales', '{"format":1,"version":1,"key":"sales","name":"Vertrieb"}');
+INSERT INTO crm_tables (tenant_id, key, package_key, definition)
+SELECT tenant_id, 'deals', key, '{"key":"deals","name":"Chancen","fields":[]}' FROM crm_packages;
+INSERT INTO crm_records (tenant_id, table_key, name, values)
+SELECT tenant_id, key, 'Testchance', '{}' FROM crm_tables;
+INSERT INTO crm_record_relations (tenant_id, table_key, record_id, field_key, customer_id)
+SELECT r.tenant_id, r.table_key, r.id, 'customer', c.id
+FROM crm_records r JOIN customers c ON c.tenant_id = r.tenant_id AND c.display_name = 'Echt GmbH';
+INSERT INTO crm_plugins (tenant_id, key)
+SELECT tenant_id, 'webhooks' FROM crm_packages;
 INSERT INTO audit_events (tenant_id, actor_user_id, action, object_type, object_id) VALUES
   ('00000000-0000-7000-8000-000000000001', '00000000-0000-7000-8000-000000000011', 'a', 'tenant', '00000000-0000-7000-8000-000000000001'),
   ('00000000-0000-7000-8000-000000000001', NULL, 'b', 'tenant', '00000000-0000-7000-8000-000000000001');
@@ -143,9 +157,9 @@ INSERT INTO identities (issuer, subject, user_id) VALUES ('dev', 'benouarets-adm
 		t.Fatalf("zweiter Import: %v", err)
 	}
 	broken := bytes.Clone(archive.Bytes())
-	broken[len(broken)/2] ^= 0xff
-	if _, err := Import(ctx, freshDB(t), bytes.NewReader(broken)); err == nil {
-		t.Fatal("beschädigtes Archiv wurde eingespielt")
+	broken[len(broken)-8] ^= 0xff
+	if _, err := Import(ctx, freshDB(t), bytes.NewReader(broken)); !errors.Is(err, ErrChecksum) {
+		t.Fatalf("beschädigte Prüfsumme wurde nicht abgewiesen: %v", err)
 	}
 }
 

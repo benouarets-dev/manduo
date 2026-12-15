@@ -12,7 +12,7 @@ import (
 
 // businessTables zeigen, dass in einem Mandanten schon gearbeitet wird. Nur ohne Zeilen darin
 // lässt sich der Mandant durch ein Archiv ersetzen.
-var businessTables = []string{"customers", "articles", "quotes", "orders", "invoices", "expenses", "projects", "tickets", "documents", "bookings"}
+var businessTables = []string{"customers", "articles", "quotes", "orders", "invoices", "expenses", "projects", "tickets", "documents", "bookings", "crm_records"}
 
 // userRemap bildet beim Ersetzen die Nutzer des Archivs auf Mitglieder des Ziels ab.
 type userRemap struct {
@@ -38,6 +38,7 @@ func Replace(ctx context.Context, conn *pgx.Conn, target, owner uuid.UUID, r io.
 	if err != nil {
 		return m, err
 	}
+	defer tr.gzip.Close()
 	if len(m.Tenants) == 0 || m.Tenants[0].SandboxOf != nil {
 		return m, ErrFormat
 	}

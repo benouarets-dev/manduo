@@ -221,6 +221,7 @@ func Import(ctx context.Context, conn *pgx.Conn, r io.Reader) (Manifest, error) 
 	if err != nil {
 		return m, err
 	}
+	defer tr.gzip.Close()
 	err = pgx.BeginFunc(ctx, conn, func(tx pgx.Tx) error {
 		var tables []string
 		for _, t := range m.Tables {
@@ -243,8 +244,13 @@ func Import(ctx context.Context, conn *pgx.Conn, r io.Reader) (Manifest, error) 
 	return m, err
 }
 
+type archiveReader struct {
+	*tar.Reader
+	gzip *gzip.Reader
+}
+
 // openArchive liest das Manifest; die Tabellen folgen im zurückgegebenen Reader.
-func openArchive(r io.Reader) (Manifest, *tar.Reader, error) {
+func openArchive(r io.Reader) (Manifest, *archiveReader, error) {
 	var m Manifest
 	gz, err := gzip.NewReader(r)
 	if err != nil {
@@ -253,20 +259,23 @@ func openArchive(r io.Reader) (Manifest, *tar.Reader, error) {
 	tr := tar.NewReader(gz)
 	head, err := tr.Next()
 	if err != nil || head.Name != manifestName {
+		_ = gz.Close()
 		return m, nil, ErrFormat
 	}
 	if err := json.NewDecoder(io.LimitReader(tr, 1<<20)).Decode(&m); err != nil || m.Format != Format {
+		_ = gz.Close()
 		return m, nil, ErrFormat
 	}
 	if m.Version > FormatVersion {
+		_ = gz.Close()
 		return m, nil, fmt.Errorf("%w: format version %d", ErrFormat, m.Version)
 	}
-	return m, tr, nil
+	return m, &archiveReader{Reader: tr, gzip: gz}, nil
 }
 
 // load spielt die Tabellen des Archivs ein. Die Trigger der Tabellen muss der Aufrufer
 // vorher ausschalten. Mit users übernimmt load keine Nutzer, sondern bildet sie ab (Replace).
-func load(ctx context.Context, tx pgx.Tx, m Manifest, tr *tar.Reader, users *userRemap) error {
+func load(ctx context.Context, tx pgx.Tx, m Manifest, tr *archiveReader, users *userRemap) error {
 	var schema int64
 	if err := tx.QueryRow(ctx, `SELECT max(version_id) FROM goose_db_version WHERE is_applied`).Scan(&schema); err != nil {
 		return err
@@ -334,6 +343,11 @@ func load(ctx context.Context, tx pgx.Tx, m Manifest, tr *tar.Reader, users *use
 		if !seen[b.File] {
 			return fmt.Errorf("%w: missing %s", ErrFormat, b.File)
 		}
+	}
+	// tar stops at its end marker. Read through the gzip trailer before committing.
+	var trailing [1]byte
+	if n, err := io.ReadFull(tr.gzip, trailing[:]); n != 0 || !errors.Is(err, io.EOF) {
+		return fmt.Errorf("%w: invalid gzip trailer", ErrChecksum)
 	}
 	return nil
 }
