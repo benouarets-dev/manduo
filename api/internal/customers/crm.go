@@ -78,11 +78,24 @@ type CRMUpdateInput struct {
 }
 
 type CustomerNote struct {
-	ID         uuid.UUID `json:"id"`
-	CustomerID uuid.UUID `json:"customerId"`
-	AuthorName string    `json:"authorName"`
-	Body       string    `json:"body"`
-	CreatedAt  time.Time `json:"createdAt"`
+	ID          uuid.UUID  `json:"id"`
+	CustomerID  uuid.UUID  `json:"customerId"`
+	AuthorName  string     `json:"authorName"`
+	Body        string     `json:"body"`
+	CreatedAt   time.Time  `json:"createdAt"`
+	Kind        string     `json:"kind"`
+	Subject     string     `json:"subject"`
+	OccurredAt  *time.Time `json:"occurredAt,omitempty"`
+	ContactID   *uuid.UUID `json:"contactId,omitempty"`
+	ContactName string     `json:"contactName"`
+}
+
+type CustomerNoteInput struct {
+	Body       string     `json:"body"`
+	Kind       string     `json:"kind"`
+	Subject    string     `json:"subject"`
+	OccurredAt *time.Time `json:"occurredAt"`
+	ContactID  *uuid.UUID `json:"contactId"`
 }
 
 type CustomerPrice struct {
@@ -256,7 +269,7 @@ WHERE tenant_id = $1 AND id = $2`, a.TenantID, id).Scan(&rawProfile, &debtor, &c
 	}
 	normalizeCRMProfile(&prof)
 
-	notes, err := ListCustomerNotes(ctx, tx, a, id)
+	notes, err := ListCustomerNotes(ctx, tx, a, id, CustomerNotesTimelineLimit, nil)
 	if err != nil {
 		return CustomerCRMDetails{}, err
 	}
@@ -366,57 +379,136 @@ WHERE tenant_id = $1 AND id = $2`,
 	return GetCRMDetails(ctx, tx, a, id)
 }
 
-func ListCustomerNotes(ctx context.Context, tx pgx.Tx, a database.Actor, customerID uuid.UUID) ([]CustomerNote, error) {
-	rows, err := tx.Query(ctx, `
-SELECT id, customer_id, author_name, body, created_at
+const customerNoteColumns = `id, customer_id, author_name, body, created_at, kind, subject, occurred_at, contact_id, contact_name`
+
+func scanCustomerNote(row pgx.Row) (n CustomerNote, err error) {
+	err = row.Scan(&n.ID, &n.CustomerID, &n.AuthorName, &n.Body, &n.CreatedAt, &n.Kind, &n.Subject, &n.OccurredAt, &n.ContactID, &n.ContactName)
+	return n, err
+}
+
+const CustomerNotesTimelineLimit = 200
+
+func ListCustomerNotes(ctx context.Context, tx pgx.Tx, a database.Actor, customerID uuid.UUID, limit int, cursor *uuid.UUID) ([]CustomerNote, error) {
+	sql := `
+SELECT ` + customerNoteColumns + `
 FROM customer_notes
-WHERE tenant_id = $1 AND customer_id = $2
-ORDER BY created_at DESC
-LIMIT 200`, a.TenantID, customerID)
+WHERE tenant_id = $1 AND customer_id = $2`
+	args := []any{a.TenantID, customerID, limit}
+	if cursor != nil {
+		sql += ` AND (coalesce(occurred_at, created_at), id) < (
+  SELECT coalesce(occurred_at, created_at), id FROM customer_notes
+  WHERE tenant_id = $1 AND customer_id = $2 AND id = $4
+)`
+		args = append(args, cursor)
+	}
+	rows, err := tx.Query(ctx, sql+` ORDER BY coalesce(occurred_at, created_at) DESC, id DESC LIMIT $3`, args...)
 	if err != nil {
 		return nil, err
 	}
-	items, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (n CustomerNote, err error) {
-		err = row.Scan(&n.ID, &n.CustomerID, &n.AuthorName, &n.Body, &n.CreatedAt)
-		return n, err
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (CustomerNote, error) {
+		return scanCustomerNote(row)
 	})
-	if items == nil {
-		items = []CustomerNote{}
-	}
-	return items, err
 }
 
-func CreateCustomerNote(ctx context.Context, tx pgx.Tx, a database.Actor, customerID uuid.UUID, body string) (CustomerNote, error) {
-	body = strings.TrimSpace(body)
-	if body == "" || utf8.RuneCountInString(body) > 5000 {
-		return CustomerNote{}, ValidationError{"body": "Notiz erforderlich (max. 5.000 Zeichen)."}
+func validateCustomerNote(ctx context.Context, tx pgx.Tx, a database.Actor, customerID uuid.UUID, in *CustomerNoteInput) (string, error) {
+	in.Body = strings.TrimSpace(in.Body)
+	in.Subject = strings.TrimSpace(in.Subject)
+	if in.Kind == "" {
+		in.Kind = "note"
 	}
-	if _, err := Get(ctx, tx, a, customerID); err != nil {
+	switch in.Kind {
+	case "note", "call", "email", "meeting":
+	default:
+		return "", ValidationError{"kind": "Ungültige Kontaktart."}
+	}
+	if in.Body == "" || utf8.RuneCountInString(in.Body) > 5000 {
+		return "", ValidationError{"body": "Beschreibung erforderlich (max. 5.000 Zeichen)."}
+	}
+	if utf8.RuneCountInString(in.Subject) > 200 || (in.Kind != "note" && in.Subject == "") {
+		return "", ValidationError{"subject": "Betreff erforderlich (max. 200 Zeichen)."}
+	}
+	if (in.Kind != "note" && in.OccurredAt == nil) || (in.OccurredAt != nil && (in.OccurredAt.Year() < 1900 || in.OccurredAt.After(time.Now()))) {
+		return "", ValidationError{"occurredAt": "Bitte ein gültiges Datum in der Vergangenheit angeben."}
+	}
+	if in.ContactID == nil {
+		return "", nil
+	}
+	var contactName string
+	err := tx.QueryRow(ctx, `
+SELECT concat_ws(' ', first_name, last_name)
+FROM contacts WHERE tenant_id = $1 AND customer_id = $2 AND id = $3 FOR KEY SHARE`,
+		a.TenantID, customerID, in.ContactID).Scan(&contactName)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", ValidationError{"contactId": "Diese Person gehört nicht zum Kunden."}
+	}
+	return contactName, err
+}
+
+func lockCustomerForNote(ctx context.Context, tx pgx.Tx, a database.Actor, customerID uuid.UUID) error {
+	var archived bool
+	err := tx.QueryRow(ctx, `
+SELECT archived_at IS NOT NULL OR gdpr_erased_at IS NOT NULL FROM customers
+WHERE tenant_id = $1 AND id = $2 AND (source = 'sevdesk' OR NOT app_managed()) FOR SHARE`,
+		a.TenantID, customerID).Scan(&archived)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrNotFound
+	}
+	if err != nil {
+		return err
+	}
+	if archived {
+		return ErrArchived
+	}
+	return nil
+}
+
+func CreateCustomerNote(ctx context.Context, tx pgx.Tx, a database.Actor, customerID uuid.UUID, in CustomerNoteInput) (CustomerNote, error) {
+	if err := lockCustomerForNote(ctx, tx, a, customerID); err != nil {
+		return CustomerNote{}, err
+	}
+	contactName, err := validateCustomerNote(ctx, tx, a, customerID, &in)
+	if err != nil {
 		return CustomerNote{}, err
 	}
 	var authorName string
+	var authorID *uuid.UUID
 	if a.UserID != uuid.Nil {
-		_ = tx.QueryRow(ctx, `SELECT coalesce(nullif(display_name, ''), 'Mitarbeiter') FROM users WHERE id = $1`, a.UserID).Scan(&authorName)
+		authorID = &a.UserID
+		_ = tx.QueryRow(ctx, `SELECT display_name FROM users WHERE id = $1`, a.UserID).Scan(&authorName)
 	}
 	if authorName == "" {
 		authorName = "Mitarbeiter"
 	}
-	var authorID *uuid.UUID
-	if a.UserID != uuid.Nil {
-		u := a.UserID
-		authorID = &u
-	}
-	var note CustomerNote
-	err := tx.QueryRow(ctx, `
-INSERT INTO customer_notes (tenant_id, customer_id, author_user_id, author_name, body)
-VALUES ($1, $2, $3, $4, $5)
-RETURNING id, customer_id, author_name, body, created_at`,
-		a.TenantID, customerID, authorID, authorName, body).Scan(&note.ID, &note.CustomerID, &note.AuthorName, &note.Body, &note.CreatedAt)
+	note, err := scanCustomerNote(tx.QueryRow(ctx, `
+INSERT INTO customer_notes (tenant_id, customer_id, author_user_id, author_name, body, kind, subject, occurred_at, contact_id, contact_name)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+RETURNING `+customerNoteColumns,
+		a.TenantID, customerID, authorID, authorName, in.Body, in.Kind, in.Subject, in.OccurredAt, in.ContactID, contactName))
 	if err != nil {
 		return CustomerNote{}, err
 	}
 	_ = database.Audit(ctx, tx, a, "customer.note_created", "customer", customerID)
 	return note, nil
+}
+
+func UpdateCustomerNote(ctx context.Context, tx pgx.Tx, a database.Actor, customerID, noteID uuid.UUID, in CustomerNoteInput) (CustomerNote, error) {
+	if err := lockCustomerForNote(ctx, tx, a, customerID); err != nil {
+		return CustomerNote{}, err
+	}
+	contactName, err := validateCustomerNote(ctx, tx, a, customerID, &in)
+	if err != nil {
+		return CustomerNote{}, err
+	}
+	note, err := scanCustomerNote(tx.QueryRow(ctx, `
+UPDATE customer_notes SET kind = $4, subject = $5, body = $6, occurred_at = $7, contact_id = $8,
+  contact_name = CASE WHEN contact_id IS NULL AND $8::uuid IS NULL THEN contact_name ELSE $9 END
+WHERE tenant_id = $1 AND customer_id = $2 AND id = $3
+RETURNING `+customerNoteColumns,
+		a.TenantID, customerID, noteID, in.Kind, in.Subject, in.Body, in.OccurredAt, in.ContactID, contactName))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return CustomerNote{}, ErrNotFound
+	}
+	return note, err
 }
 
 func DeleteCustomerNote(ctx context.Context, tx pgx.Tx, a database.Actor, customerID, noteID uuid.UUID) error {

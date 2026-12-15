@@ -9,6 +9,10 @@ import type { FormState } from "@/lib/form"
 
 const messages: Record<string, string> = {
   validation_failed: "Bitte prüfe die markierten Felder.",
+  crm_record_conflict:
+    "Der Datensatz wurde inzwischen geändert. Lade die Seite neu.",
+  crm_record_referenced:
+    "Dieser Datensatz ist noch verknüpft. Löse zuerst die Verknüpfungen.",
   version_stale:
     "Die Daten wurden zwischenzeitlich geändert. Bitte lade die Seite neu.",
   forbidden: "Dafür fehlt dir die Berechtigung.",

@@ -19,6 +19,7 @@ import {
 } from "./actions"
 import { ConnectDialog } from "./connect-dialog"
 import { SyncRunsDialog } from "./sync-runs-dialog"
+import { PluginCatalog } from "@/components/crm/plugin-catalog"
 import { ActionForm } from "@/components/action-form"
 import { AutoRefresh } from "@/components/auto-refresh"
 import { CreateDialog } from "@/components/create-dialog"
@@ -67,6 +68,7 @@ import {
   type DocuSealConfig,
   type Impact,
   type Integration,
+  type Schemas,
   type OutlookMailOverview,
   type OutlookOverview,
   type StalwartConfig,
@@ -223,6 +225,7 @@ export default async function Page({
     docuseal,
     customers,
     stalwartConfig,
+    catalog,
   ] = await Promise.all([
     api<Integration>("/v1/integrations/sevdesk"),
     api<Impact>("/v1/integrations/sevdesk/impact"),
@@ -236,6 +239,7 @@ export default async function Page({
     optionalFeature(api<DocuSealConfig>("/v1/integrations/docuseal")),
     optionalFeature(api<CustomerPage>("/v1/customers?limit=100")),
     optionalFeature(api<StalwartConfig>("/v1/integrations/stalwart")),
+    api<Schemas["CRMCatalog"]>("/v1/crm"),
   ])
 
   // Je Anfrage auf dem Server gerendert.
@@ -266,15 +270,20 @@ export default async function Page({
   const stripeConfig = providers.find((p) => p.provider === "stripe")
   const mollieConfig = providers.find((p) => p.provider === "mollie")
 
+  const plugins = catalog.plugins ?? []
+  const active = (key: string) =>
+    plugins.some((plugin) => plugin.key === key && plugin.installed)
   const tabs = [
-    "accounting",
-    "payments",
-    "documents",
-    "calendar",
-    "email",
-    "mail",
+    { key: "accounting", plugin: "sevdesk" },
+    { key: "payments", plugin: "payments" },
+    { key: "documents", plugin: "docuseal" },
+    { key: "calendar", plugin: "outlook" },
+    { key: "email", plugin: "outlook" },
+    { key: "mail", plugin: "stalwart" },
   ]
-  const tab = tabs.find((name) => name === query.tab) ?? "accounting"
+  const tab =
+    tabs.find(({ key, plugin }) => key === query.tab && active(plugin))?.key ??
+    "plugins"
   const today = new Date().toISOString().slice(0, 10)
   const tenantId =
     docuseal?.webhookPath.split("/").filter(Boolean).pop() ?? "{tenantId}"
@@ -299,27 +308,45 @@ export default async function Page({
         title="Integrationen"
         info="Externe Systeme nach Kategorie verwalten oder bestehende Inhalte nach Manduo migrieren."
       />
-      <UrlTabs defaultValue={tab}>
+      <UrlTabs key={tab} defaultValue={tab}>
         <TabsList>
-          <TabsTrigger value="accounting">
-            <LandmarkIcon className="size-4" />
-            Buchhaltung
+          <TabsTrigger value="plugins">
+            <PlugIcon className="size-4" /> Plugins
           </TabsTrigger>
-          <TabsTrigger value="payments">
-            <CreditCardIcon className="size-4" />
-            Online-Zahlungen
-          </TabsTrigger>
-          <TabsTrigger value="documents">
-            <FilesIcon className="size-4" />
-            Dokumentenverwaltung
-          </TabsTrigger>
-          {calendarTab}
-          {emailTab}
-          <TabsTrigger value="mail">
-            <MailIcon className="size-4" />
-            Managed Services
-          </TabsTrigger>
+          {active("sevdesk") && (
+            <TabsTrigger value="accounting">
+              <LandmarkIcon className="size-4" />
+              Buchhaltung
+            </TabsTrigger>
+          )}
+          {active("payments") && (
+            <TabsTrigger value="payments">
+              <CreditCardIcon className="size-4" />
+              Online-Zahlungen
+            </TabsTrigger>
+          )}
+          {active("docuseal") && (
+            <TabsTrigger value="documents">
+              <FilesIcon className="size-4" />
+              Dokumentenverwaltung
+            </TabsTrigger>
+          )}
+          {active("outlook") && (
+            <>
+              {calendarTab}
+              {emailTab}
+            </>
+          )}
+          {active("stalwart") && (
+            <TabsTrigger value="mail">
+              <MailIcon className="size-4" />
+              Managed Services
+            </TabsTrigger>
+          )}
         </TabsList>
+        <TabsContent value="plugins" className="w-full pt-4">
+          <PluginCatalog plugins={plugins} />
+        </TabsContent>
 
         <TabsContent value="accounting" className="w-full pt-4">
           <Accordion defaultValue={[]} multiple={false}>

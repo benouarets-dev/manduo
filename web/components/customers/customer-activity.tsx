@@ -7,29 +7,32 @@ import {
   FileTextIcon,
   HistoryIcon,
   MailIcon,
-  MessageSquareIcon,
   ReceiptTextIcon,
-  SendIcon,
+  PlusIcon,
   UserRoundIcon,
 } from "lucide-react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useId, useState } from "react"
+import { useId, useState, useTransition } from "react"
 import { toast } from "sonner"
 
 import {
-  addCustomerNote,
+  listOlderCustomerNotes,
   deleteCustomerNote,
 } from "@/components/customers/crm-actions"
 import { OptionSelect } from "@/components/option-select"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Textarea } from "@/components/ui/textarea"
-import type { CustomerAnalytics } from "@/lib/api"
+import {
+  ContactEntryDialog,
+  contactTypes,
+} from "@/components/customers/contact-entry-dialog"
+import type { ContactPage, CustomerAnalytics } from "@/lib/api"
 
 type Entry = CustomerAnalytics["timeline"][number]
 
 const activityTypes = {
-  note: { label: "Notiz", filter: "Notizen", icon: MessageSquareIcon },
+  ...contactTypes,
   invoice: { label: "Rechnung", filter: "Rechnungen", icon: ReceiptTextIcon },
   quote: { label: "Angebot", filter: "Angebote", icon: FileTextIcon },
   order: { label: "Auftrag", filter: "Aufträge", icon: ClipboardCheckIcon },
@@ -40,6 +43,13 @@ const activityTypes = {
   },
   customer: { label: "Stammdaten", filter: "Stammdaten", icon: UserRoundIcon },
 } as const
+
+const recordPaths: Record<string, string> = {
+  invoice: "/invoices",
+  quote: "/quotes",
+  order: "/orders",
+  letter: "/letters",
+}
 
 const dayFormat = new Intl.DateTimeFormat("de-DE", {
   dateStyle: "full",
@@ -54,24 +64,76 @@ const pageSize = 8
 export function CustomerActivity({
   customerId,
   entries,
+  contacts,
+  notesCursor,
   canWrite,
 }: {
   customerId: string
   entries: Entry[]
+  contacts: ContactPage
+  notesCursor?: string
   canWrite: boolean
 }) {
   const router = useRouter()
-  const noteId = useId()
   const headingId = useId()
-  const [note, setNote] = useState("")
-  const [saving, setSaving] = useState(false)
+  const [editor, setEditor] = useState<{ entry?: Entry } | null>(null)
   const [filter, setFilter] = useState("all")
   const [page, setPage] = useState(0)
+  const [older, setOlder] = useState<{
+    items: Entry[]
+    cursor: string | null
+  } | null>(null)
+  const [loadingOlder, startLoadingOlder] = useTransition()
+  const cursor = older ? older.cursor : notesCursor
+  const combined = older
+    ? [
+        ...entries,
+        ...older.items.filter(
+          ({ id }) => !entries.some((entry) => entry.id === id)
+        ),
+      ].sort(
+        (a, b) =>
+          Date.parse(b.createdAt) - Date.parse(a.createdAt) ||
+          b.id.localeCompare(a.id)
+      )
+    : entries
+
+  function loadOlder() {
+    if (!cursor) return
+    startLoadingOlder(async () => {
+      const result = await listOlderCustomerNotes(customerId, cursor)
+      if (!result.page) {
+        toast.error(
+          result.error || "Ältere Einträge konnten nicht geladen werden."
+        )
+        return
+      }
+      const { items, nextCursor } = result.page
+      setOlder((previous) => ({
+        cursor: nextCursor,
+        items: [
+          ...(previous?.items ?? []),
+          ...items.map((note) => ({
+            id: note.id,
+            noteId: note.id,
+            kind: note.kind,
+            summary: note.body,
+            actorName: note.authorName,
+            subject: note.subject,
+            contactId: note.contactId,
+            contactName: note.contactName,
+            occurredAt: note.occurredAt,
+            createdAt: note.occurredAt ?? note.createdAt,
+          })),
+        ],
+      }))
+    })
+  }
 
   const filtered =
     filter === "all"
-      ? entries
-      : entries.filter((entry) => entry.kind === filter)
+      ? combined
+      : combined.filter((entry) => entry.kind === filter)
   const pageCount = Math.ceil(filtered.length / pageSize)
   const activePage = Math.min(page, Math.max(0, pageCount - 1))
   const start = activePage * pageSize
@@ -83,101 +145,62 @@ export function CustomerActivity({
     else groups.set(day, [entry])
   }
 
-  async function saveNote(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (saving || !note.trim()) return
-    setSaving(true)
-    try {
-      const result = await addCustomerNote(customerId, note.trim())
-      if (!result.ok) {
-        toast.error(result.error)
-        return
-      }
-      setNote("")
-      setPage(0)
-      if (filter !== "all") setFilter("note")
-      toast.success("Notiz gespeichert.")
-      router.refresh()
-    } finally {
-      setSaving(false)
-    }
-  }
-
   async function removeNote(id: string) {
     const result = await deleteCustomerNote(customerId, id)
     if (!result.ok) {
       toast.error(result.error)
       return
     }
-    toast.success("Notiz gelöscht.")
+    setOlder(null)
+    toast.success("Eintrag gelöscht.")
     router.refresh()
   }
 
   return (
     <div className="space-y-6">
-      {canWrite && (
-        <form
-          onSubmit={saveNote}
-          className="rounded-xl border bg-muted/30 p-3.5 focus-within:border-ring/60 sm:p-4"
-        >
-          <label
-            htmlFor={noteId}
-            className="mb-2 flex items-center gap-2 text-sm font-semibold"
-          >
-            <MessageSquareIcon aria-hidden className="size-4 text-primary" />
-            Interne Notiz
-          </label>
-          <Textarea
-            id={noteId}
-            rows={2}
-            maxLength={5000}
-            value={note}
-            readOnly={saving}
-            onChange={(event) => setNote(event.target.value)}
-            placeholder="Notiz zum Kunden schreiben …"
-            className="min-h-16 resize-y bg-background"
-          />
-          <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
-            {note && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={saving}
-                onClick={() => setNote("")}
-              >
-                Verwerfen
-              </Button>
-            )}
-            <Button type="submit" size="sm" disabled={!note.trim() || saving}>
-              <SendIcon aria-hidden />
-              {saving ? "Speichere …" : "Notiz speichern"}
-            </Button>
-          </div>
-        </form>
+      {editor && (
+        <ContactEntryDialog
+          customerId={customerId}
+          entry={editor.entry}
+          contacts={contacts}
+          close={() => setEditor(null)}
+          saved={(kind) => {
+            setOlder(null)
+            if (filter !== "all") setFilter(kind)
+            setPage(0)
+            setEditor(null)
+            router.refresh()
+          }}
+        />
       )}
-
       <section aria-labelledby={headingId} className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id={headingId} className="text-base font-semibold">
             Aktivitäten
           </h2>
-          <OptionSelect
-            aria-label="Aktivitäten filtern"
-            className="w-auto min-w-36"
-            value={filter}
-            onValueChange={(value) => {
-              setFilter(value)
-              setPage(0)
-            }}
-          >
-            <option value="all">Alle Aktivitäten</option>
-            {Object.entries(activityTypes).map(([kind, type]) => (
-              <option key={kind} value={kind}>
-                {type.filter}
-              </option>
-            ))}
-          </OptionSelect>
+          <div className="flex flex-wrap gap-2">
+            <OptionSelect
+              aria-label="Aktivitäten filtern"
+              className="w-auto min-w-36"
+              value={filter}
+              onValueChange={(value) => {
+                setFilter(value)
+                setPage(0)
+              }}
+            >
+              <option value="all">Alle Aktivitäten</option>
+              {Object.entries(activityTypes).map(([kind, type]) => (
+                <option key={kind} value={kind}>
+                  {type.filter}
+                </option>
+              ))}
+            </OptionSelect>
+            {canWrite && (
+              <Button size="sm" onClick={() => setEditor({})}>
+                <PlusIcon aria-hidden /> Eintrag erfassen
+              </Button>
+            )}
+          </div>
         </div>
 
         {groups.size === 0 && (
@@ -201,6 +224,11 @@ export function CustomerActivity({
                   activityTypes.customer
                 const Icon = type.icon
                 const note = entry.noteId
+                const recordPath = recordPaths[entry.kind]
+                const href =
+                  recordPath && entry.objectId
+                    ? `${recordPath}/${entry.objectId}`
+                    : null
                 return (
                   <li
                     key={`${entry.kind}-${entry.id}`}
@@ -226,19 +254,56 @@ export function CustomerActivity({
                           </time>
                         )}
                       </div>
+                      {entry.subject && (
+                        <p className="text-sm font-medium wrap-anywhere">
+                          {entry.subject}
+                        </p>
+                      )}
+                      {entry.contactName && (
+                        <p className="text-xs text-muted-foreground">
+                          {entry.contactName}
+                        </p>
+                      )}
                       <p className="text-sm wrap-anywhere whitespace-pre-wrap text-muted-foreground">
-                        {entry.summary}
+                        {href ? (
+                          <Link
+                            href={href}
+                            className="text-foreground underline-offset-4 hover:underline"
+                          >
+                            {entry.summary}
+                          </Link>
+                        ) : (
+                          entry.summary
+                        )}
                       </p>
                       {note && canWrite && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="xs"
-                          className="-ml-1 text-muted-foreground"
-                          onClick={() => removeNote(note)}
-                        >
-                          Notiz löschen
-                        </Button>
+                        <div className="-ml-1 flex flex-wrap gap-1">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="xs"
+                            onClick={() => setEditor({ entry })}
+                          >
+                            Bearbeiten
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="xs"
+                            className="text-muted-foreground"
+                            onClick={() => {
+                              if (
+                                window.confirm(
+                                  "Eintrag aus der Kontakthistorie löschen?"
+                                )
+                              ) {
+                                void removeNote(note)
+                              }
+                            }}
+                          >
+                            Löschen
+                          </Button>
+                        </div>
                       )}
                     </div>
                   </li>
@@ -278,6 +343,18 @@ export function CustomerActivity({
             </div>
           </div>
         )}
+        {cursor &&
+          (filter === "all" || Object.hasOwn(contactTypes, filter)) && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={loadingOlder}
+              onClick={loadOlder}
+            >
+              {loadingOlder ? "Lade …" : "Ältere Kontakteinträge laden"}
+            </Button>
+          )}
       </section>
     </div>
   )

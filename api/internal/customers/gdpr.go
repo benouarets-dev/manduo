@@ -605,6 +605,17 @@ func executeErasure(ctx context.Context, tx pgx.Tx, a database.Actor, customerID
 		in.Reason = "Löschantrag nach Art. 17 DSGVO"
 	}
 
+	// Serialize customer history writes with erasure.
+	var locked uuid.UUID
+	err := tx.QueryRow(ctx, `SELECT id FROM customers WHERE tenant_id = $1 AND id = $2 FOR UPDATE`,
+		a.TenantID, customerID).Scan(&locked)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return GDPRRequest{}, ErrNotFound
+	}
+	if err != nil {
+		return GDPRRequest{}, err
+	}
+
 	assessment, err := AssessRetention(ctx, tx, a, customerID)
 	if err != nil {
 		return GDPRRequest{}, err
@@ -688,6 +699,10 @@ WHERE tenant_id = $1 AND customer_id = $2`,
 			a.TenantID, customerID); err != nil {
 			return GDPRRequest{}, err
 		}
+		if _, err := tx.Exec(ctx, `DELETE FROM customer_notes WHERE tenant_id = $1 AND customer_id = $2`, a.TenantID, customerID); err != nil {
+			return GDPRRequest{}, err
+		}
+		anonymizedFields = append(anonymizedFields, "customer.contactHistory")
 	} else {
 		// GoBD-Aufbewahrungspflicht geht vor (Art. 17 Abs. 3 lit. b DSGVO, § 147 AO, § 257 HGB):
 		// Einschränkung der Verarbeitung (Art. 18 DSGVO), Belege bleiben unverändert erhalten.

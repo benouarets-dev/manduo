@@ -4,6 +4,150 @@
  */
 
 export interface paths {
+    "/v1/crm": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getCrmCatalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/crm/packages": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["importCrmPackage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/crm/plugins/{key}": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["installCrmPlugin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/crm/tables/{key}/records": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        get: operations["listCrmRecords"];
+        put?: never;
+        post: operations["createCrmRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/crm/tables/{key}/records/{id}": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                key: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateCrmRecord"];
+        post?: never;
+        delete: operations["deleteCrmRecord"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/crm/tables/{key}/choices": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        get: operations["listCrmChoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/customers/{id}/crm-records": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get: operations["listCustomerCrmRecords"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me": {
         parameters: {
             query?: never;
@@ -666,7 +810,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        get?: never;
+        get: operations["listCustomerNotes"];
         put?: never;
         post: operations["createCustomerNote"];
         delete?: never;
@@ -689,7 +833,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
+        put: operations["updateCustomerNote"];
         post?: never;
         delete: operations["deleteCustomerNote"];
         options?: never;
@@ -7542,7 +7686,7 @@ export interface paths {
     "/v1/integrations/outlook/mail/mailboxes": {
         parameters: {
             query?: {
-                q?: string;
+                search?: string;
             };
             header?: {
                 /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
@@ -14754,6 +14898,93 @@ export interface components {
             leitwegId?: string;
             profile: components["schemas"]["CRMProfile"];
         };
+        CRMField: {
+            key: string;
+            name: string;
+            /** @enum {string} */
+            type: "text" | "number" | "boolean" | "date" | "select" | "relation";
+            required?: boolean;
+            target?: string;
+            options?: string[];
+        };
+        CRMTable: {
+            key: string;
+            name: string;
+            description?: string;
+            /** @description Schlüssel des Auswahlfeldes für die Board-Ansicht */
+            groupBy?: string;
+            fields: components["schemas"]["CRMField"][];
+        };
+        CRMManifest: {
+            /** @enum {integer} */
+            format: 1;
+            key: string;
+            version: number;
+            name: string;
+            tables?: components["schemas"]["CRMTable"][];
+            plugins?: string[];
+        };
+        CRMPlugin: {
+            key: string;
+            name: string;
+            description: string;
+            settings: string;
+            installed: boolean;
+        };
+        CRMCatalog: {
+            packages: components["schemas"]["CRMManifest"][];
+            tables: components["schemas"]["CRMTable"][];
+            plugins?: components["schemas"]["CRMPlugin"][];
+        };
+        CRMChoice: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        CRMRelatedRecord: components["schemas"]["CRMChoice"] & {
+            tableKey: string;
+            tableName: string;
+        };
+        CRMRecord: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            version: number;
+            values: {
+                [key: string]: string | number | boolean | null;
+            };
+            relations: {
+                [key: string]: components["schemas"]["CRMChoice"];
+            };
+        };
+        CRMRecordInput: {
+            name: string;
+            version?: number;
+            values: {
+                [key: string]: string | number | boolean | null;
+            };
+        };
+        CRMRecordPage: {
+            items: components["schemas"]["CRMRecord"][];
+            /** Format: uuid */
+            nextCursor: string | null;
+            total: number;
+        };
+        CustomerNotePage: {
+            items: components["schemas"]["CustomerNote"][];
+            /** Format: uuid */
+            nextCursor: string | null;
+        };
+        CustomerNoteInput: {
+            body: string;
+            /** @enum {string} */
+            kind?: "note" | "call" | "email" | "meeting";
+            subject?: string;
+            /** Format: date-time */
+            occurredAt?: string | null;
+            /** Format: uuid */
+            contactId?: string | null;
+        };
         CustomerNote: {
             /** Format: uuid */
             id: string;
@@ -14763,6 +14994,14 @@ export interface components {
             body: string;
             /** Format: date-time */
             createdAt: string;
+            /** @enum {string} */
+            kind: "note" | "call" | "email" | "meeting";
+            subject: string;
+            /** Format: date-time */
+            occurredAt?: string;
+            /** Format: uuid */
+            contactId?: string;
+            contactName: string;
         };
         CustomerPrice: {
             /** Format: uuid */
@@ -14890,6 +15129,12 @@ export interface components {
             kind: string;
             actorName: string;
             summary: string;
+            subject?: string;
+            /** Format: uuid */
+            contactId?: string;
+            contactName?: string;
+            /** Format: date-time */
+            occurredAt?: string;
             noteId?: string;
             objectId?: string;
             /** Format: date-time */
@@ -14929,6 +15174,8 @@ export interface components {
             expenses: components["schemas"]["Expense"][];
             letters: components["schemas"]["CustomerLetterSummary"][];
             topArticles: components["schemas"]["DashboardProductMetric"][];
+            /** Format: uuid */
+            notesCursor?: string;
             timeline: components["schemas"]["CustomerTimelineEntry"][];
         };
         StalwartConfig: {
@@ -15376,6 +15623,252 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    getCrmCatalog: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CRMCatalog"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    importCrmPackage: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CRMManifest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    installCrmPlugin: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listCrmRecords: {
+        parameters: {
+            query?: {
+                search?: string;
+                limit?: number;
+                cursor?: string;
+                page?: number;
+            };
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CRMRecordPage"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    createCrmRecord: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CRMRecordInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CRMRecord"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateCrmRecord: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                key: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CRMRecordInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CRMRecord"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    deleteCrmRecord: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                key: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listCrmChoices: {
+        parameters: {
+            query?: {
+                search?: string;
+                limit?: number;
+            };
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CRMChoice"][];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listCustomerCrmRecords: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CRMRelatedRecord"][];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
     getMe: {
         parameters: {
             query?: never;
@@ -16800,6 +17293,35 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    listCustomerNotes: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+            };
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kontaktverlauf */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerNotePage"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
     createCustomerNote: {
         parameters: {
             query?: never;
@@ -16814,14 +17336,43 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    body: string;
-                };
+                "application/json": components["schemas"]["CustomerNoteInput"];
             };
         };
         responses: {
             /** @description Notiz erstellt */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerNote"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateCustomerNote: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+                noteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerNoteInput"];
+            };
+        };
+        responses: {
+            /** @description Verlaufseintrag gespeichert */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -28103,7 +28654,7 @@ export interface operations {
     listOutlookMailboxes: {
         parameters: {
             query?: {
-                q?: string;
+                search?: string;
             };
             header?: {
                 /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
@@ -28645,7 +29196,7 @@ export interface operations {
     searchOutlookMailMailboxes: {
         parameters: {
             query?: {
-                q?: string;
+                search?: string;
             };
             header?: {
                 /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */

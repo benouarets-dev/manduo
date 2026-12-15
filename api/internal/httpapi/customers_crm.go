@@ -75,19 +75,59 @@ func (s *server) customerCRMRoutes(mux *http.ServeMux) {
 		err = customers.SetSubscriptionSEPAAllowed(c.ctx, c.tx, c.actor, id, *in.AllowSEPA)
 		return result{status: http.StatusNoContent}, err
 	}))
+	mux.HandleFunc("GET /v1/customers/{id}/notes", s.staff(identity.Role.CanTrack, func(c call) (result, error) {
+		id, err := pathID(c, "id")
+		if err != nil {
+			return result{}, err
+		}
+		if _, err := customers.Get(c.ctx, c.tx, c.actor, id); err != nil {
+			return result{}, err
+		}
+		p, err := paging(c)
+		if err != nil {
+			return result{}, err
+		}
+		if p.Offset != 0 {
+			return result{}, fail(http.StatusBadRequest, "invalid_page")
+		}
+		items, err := customers.ListCustomerNotes(c.ctx, c.tx, c.actor, id, p.Limit+1, p.Cursor)
+		if err != nil {
+			return result{}, err
+		}
+		var next *uuid.UUID
+		if len(items) > p.Limit {
+			items = items[:p.Limit]
+			next = &items[len(items)-1].ID
+		}
+		return result{status: http.StatusOK, body: map[string]any{"items": items, "nextCursor": next}}, nil
+	}))
 	mux.HandleFunc("POST /v1/customers/{id}/notes", s.staff(identity.Role.CanTrack, func(c call) (result, error) {
 		id, err := pathID(c, "id")
 		if err != nil {
 			return result{}, err
 		}
-		var in struct {
-			Body string `json:"body"`
-		}
+		var in customers.CustomerNoteInput
 		if err := decode(c, &in); err != nil {
 			return result{}, err
 		}
-		note, err := customers.CreateCustomerNote(c.ctx, c.tx, c.actor, id, in.Body)
+		note, err := customers.CreateCustomerNote(c.ctx, c.tx, c.actor, id, in)
 		return result{status: http.StatusCreated, body: note}, err
+	}))
+	mux.HandleFunc("PUT /v1/customers/{id}/notes/{noteId}", s.staff(identity.Role.CanTrack, func(c call) (result, error) {
+		id, err := pathID(c, "id")
+		if err != nil {
+			return result{}, err
+		}
+		noteID, err := pathID(c, "noteId")
+		if err != nil {
+			return result{}, err
+		}
+		var in customers.CustomerNoteInput
+		if err := decode(c, &in); err != nil {
+			return result{}, err
+		}
+		note, err := customers.UpdateCustomerNote(c.ctx, c.tx, c.actor, id, noteID, in)
+		return result{status: http.StatusOK, body: note}, err
 	}))
 	mux.HandleFunc("DELETE /v1/customers/{id}/notes/{noteId}", s.staff(identity.Role.CanTrack, func(c call) (result, error) {
 		id, err := pathID(c, "id")

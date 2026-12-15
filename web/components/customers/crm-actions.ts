@@ -7,6 +7,7 @@ import {
   type CustomerCRMDetails,
   type CustomerCRMUpdateInput,
   type CustomerNote,
+  type Schemas,
   type CustomerPrice,
   type CustomerPriceInput,
 } from "@/lib/api"
@@ -42,17 +43,54 @@ export async function saveCustomerCRM(
   return { ok: true, details: saved }
 }
 
-export async function addCustomerNote(
+export async function listOlderCustomerNotes(id: string, cursor: string) {
+  let page: Schemas["CustomerNotePage"] | null = null
+  const result = await submit(
+    {},
+    async () => {
+      const params = new URLSearchParams({ cursor, limit: "50" })
+      page = await api<Schemas["CustomerNotePage"]>(
+        `/v1/customers/${encodeURIComponent(id)}/notes?${params}`
+      )
+    },
+    {},
+    { refreshOnSuccess: false }
+  )
+  return {
+    page: page as Schemas["CustomerNotePage"] | null,
+    error: result.error,
+  }
+}
+
+export async function searchCustomerContacts(id: string, query: string) {
+  let items: Schemas["Contact"][] = []
+  const result = await submit(
+    {},
+    async () => {
+      const params = new URLSearchParams({ search: query, limit: "25" })
+      const page = await api<Schemas["ContactPage"]>(
+        `/v1/customers/${encodeURIComponent(id)}/contacts?${params}`
+      )
+      items = page.items
+    },
+    {},
+    { refreshOnSuccess: false }
+  )
+  return { items, error: result.error }
+}
+
+export async function saveCustomerNote(
   id: string,
-  body: string
+  noteId: string | null,
+  input: Schemas["CustomerNoteInput"]
 ): Promise<{ ok: true; note: CustomerNote } | { ok: false; error: string }> {
   let saved: CustomerNote | null = null
   const res = await submit({}, async () => {
     saved = await api<CustomerNote>(
-      `/v1/customers/${encodeURIComponent(id)}/notes`,
+      `/v1/customers/${encodeURIComponent(id)}/notes${noteId ? `/${encodeURIComponent(noteId)}` : ""}`,
       {
-        method: "POST",
-        body: { body },
+        method: noteId ? "PUT" : "POST",
+        body: input,
       }
     )
     revalidateCustomer(id)
@@ -60,7 +98,7 @@ export async function addCustomerNote(
   if (res.error || !saved) {
     return {
       ok: false,
-      error: res.error || "Notiz konnte nicht gespeichert werden.",
+      error: res.error || "Eintrag konnte nicht gespeichert werden.",
     }
   }
   return { ok: true, note: saved }

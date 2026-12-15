@@ -53,6 +53,7 @@ import { TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { UrlTabs } from "@/components/url-tabs"
 import type {
   Article,
+  ContactPage,
   CRMAddress,
   CRMProfile,
   Customer,
@@ -114,6 +115,8 @@ export function CustomerWorkspace({
   readOnly,
   canWriteSales,
   canWriteNotes,
+  contacts,
+  linkedRecordsSlot,
   contactsSlot,
   documentsSlot,
   paymentMethodSlot,
@@ -132,6 +135,8 @@ export function CustomerWorkspace({
   readOnly: boolean
   canWriteSales: boolean
   canWriteNotes: boolean
+  contacts: ContactPage
+  linkedRecordsSlot?: React.ReactNode
   contactsSlot: React.ReactNode
   documentsSlot: React.ReactNode
   paymentMethodSlot?: React.ReactNode
@@ -314,7 +319,7 @@ export function CustomerWorkspace({
         className="w-full gap-4"
       >
         <TabsList aria-label="Kontaktdetails">
-          <TabsTrigger value="history">Verlauf</TabsTrigger>
+          <TabsTrigger value="history">Kontakthistorie</TabsTrigger>
           <TabsTrigger value="analyses">Analysen &amp; Umsatz</TabsTrigger>
           <TabsTrigger value="documents">Dokumente</TabsTrigger>
           <TabsTrigger value="customer-prices">
@@ -329,10 +334,13 @@ export function CustomerWorkspace({
         </TabsList>
 
         <div className="min-w-0 rounded-xl border bg-card p-4 sm:p-5">
-          <TabsContent value="history" keepMounted>
+          <TabsContent value="history" keepMounted className="space-y-4">
+            {linkedRecordsSlot}
             <CustomerActivity
               customerId={customer.id}
               entries={analytics.timeline}
+              notesCursor={analytics.notesCursor}
+              contacts={contacts}
               canWrite={canWriteNotes}
             />
           </TabsContent>

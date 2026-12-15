@@ -1,3 +1,4 @@
+import Link from "next/link"
 import {
   ArchiveIcon,
   ArchiveRestoreIcon,
@@ -27,6 +28,7 @@ import {
   type ContactPage,
   type CustomerAnalytics,
   type CustomerCRMDetails,
+  type Schemas,
   type CustomerStalwartOverview,
   type CustomerFilePage,
   type Me,
@@ -77,6 +79,7 @@ export default async function Page({
     stalwartPackages,
     documents,
     paymentMethods,
+    linkedRecords,
   ] = await load(
     Promise.all([
       api<CustomerCRMDetails>(`${path}/crm`),
@@ -93,6 +96,9 @@ export default async function Page({
       ),
       api<CustomerFilePage>(`${path}/files?include=records&${documentQuery}`),
       optionalFeature(api<{ items: PaymentMethod[] }>("/v1/payment-methods")),
+      optionalFeature(
+        api<Schemas["CRMRelatedRecord"][]>(`${path}/crm-records`)
+      ),
     ])
   )
 
@@ -158,7 +164,12 @@ export default async function Page({
         {archived && canManage(me) && (
           <ActionForm
             key="delete"
-            action={deleteItem.bind(null, "customers", customer.id, "/customers")}
+            action={deleteItem.bind(
+              null,
+              "customers",
+              customer.id,
+              "/customers"
+            )}
             submit="Löschen"
             variant="destructive"
             confirm="Der Kunde wird mit Kontakten und Brand-Kit endgültig gelöscht. Das geht nur ohne Belege, Projekte, Tickets und aufzubewahrende Dokumente."
@@ -200,6 +211,35 @@ export default async function Page({
         readOnly={archived}
         canWriteSales={canWriteSales(me)}
         canWriteNotes={!archived && canTrack(me)}
+        contacts={contacts}
+        linkedRecordsSlot={
+          linkedRecords &&
+          linkedRecords.length > 0 && (
+            <section
+              aria-labelledby="linked-customer-crm"
+              className="space-y-2 border-b pb-4"
+            >
+              <h2 id="linked-customer-crm" className="text-sm font-semibold">
+                Verknüpfte CRM-Datensätze
+              </h2>
+              <ul className="grid gap-1 sm:grid-cols-2">
+                {linkedRecords.map((record) => (
+                  <li key={`${record.tableKey}-${record.id}`}>
+                    <Link
+                      href={`/crm/${record.tableKey}?q=${record.id}`}
+                      className="block rounded-md px-2 py-1 text-sm hover:bg-muted"
+                    >
+                      <span className="mr-2 font-medium">{record.name}</span>
+                      <span className="text-muted-foreground">
+                        {record.tableName}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )
+        }
         documentsSlot={<CustomerDocuments page={documents} />}
         paymentMethodSlot={
           (paymentMethods || canBill(me)) && (

@@ -80,6 +80,7 @@ const staff: Section[] = [
   {
     label: "Vertrieb",
     items: [
+      { href: "/crm", label: "CRM", icon: UsersIcon },
       { href: "/customers", label: "Kontakte", icon: UsersIcon },
       { href: "/orders", label: "Aufträge", icon: ClipboardCheckIcon },
       { href: "/projects", label: "Projekte", icon: FolderKanbanIcon },

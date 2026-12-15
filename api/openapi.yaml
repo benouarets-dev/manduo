@@ -2,6 +2,89 @@ openapi: 3.1.0
 info: { title: Manduo API, version: 0.1.0 }
 security: [{ opngw: [] }]
 paths:
+  /v1/crm:
+    parameters:
+      - { $ref: "#/components/parameters/Tenant" }
+    get:
+      operationId: getCrmCatalog
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/CRMCatalog" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/crm/packages:
+    parameters:
+      - { $ref: "#/components/parameters/Tenant" }
+    post:
+      operationId: importCrmPackage
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/CRMManifest" } } } }
+      responses:
+        "204": { description: OK }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/crm/plugins/{key}:
+    parameters:
+      - { $ref: "#/components/parameters/Tenant" }
+      - { name: key, in: path, required: true, schema: { type: string } }
+    post:
+      operationId: installCrmPlugin
+      responses:
+        "204": { description: OK }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/crm/tables/{key}/records:
+    parameters:
+      - { $ref: "#/components/parameters/Tenant" }
+      - { name: key, in: path, required: true, schema: { type: string } }
+    get:
+      operationId: listCrmRecords
+      parameters:
+        - { name: search, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer } }
+        - { name: cursor, in: query, schema: { type: string, format: uuid } }
+        - { name: page, in: query, schema: { type: integer } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/CRMRecordPage" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: createCrmRecord
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/CRMRecordInput" } } } }
+      responses:
+        "201": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/CRMRecord" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/crm/tables/{key}/records/{id}:
+    parameters:
+      - { $ref: "#/components/parameters/Tenant" }
+      - { name: key, in: path, required: true, schema: { type: string } }
+      - { name: id, in: path, required: true, schema: { type: string } }
+    put:
+      operationId: updateCrmRecord
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/CRMRecordInput" } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/CRMRecord" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    delete:
+      operationId: deleteCrmRecord
+      responses:
+        "204": { description: OK }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/crm/tables/{key}/choices:
+    parameters:
+      - { $ref: "#/components/parameters/Tenant" }
+      - { name: key, in: path, required: true, schema: { type: string } }
+    get:
+      operationId: listCrmChoices
+      parameters:
+        - { name: search, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/CRMChoice" } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/customers/{id}/crm-records:
+    parameters:
+      - { $ref: "#/components/parameters/Tenant" }
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      operationId: listCustomerCrmRecords
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/CRMRelatedRecord" } } } } }
+        default: { $ref: "#/components/responses/Problem" }
   /v1/me:
     get:
       operationId: getMe
@@ -483,17 +566,17 @@ paths:
         default: { $ref: "#/components/responses/Problem" }
   /v1/customers/{id}/notes:
     parameters: [{ $ref: "#/components/parameters/Tenant" }, { $ref: "#/components/parameters/ID" }]
+    get:
+      operationId: listCustomerNotes
+      parameters:
+        - { name: limit, in: query, schema: { type: integer } }
+        - { name: cursor, in: query, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Kontaktverlauf, content: { application/json: { schema: { $ref: "#/components/schemas/CustomerNotePage" } } } }
+        default: { $ref: "#/components/responses/Problem" }
     post:
       operationId: createCustomerNote
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [body]
-              properties:
-                body: { type: string }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/CustomerNoteInput" } } } }
       responses:
         "201": { description: Notiz erstellt, content: { application/json: { schema: { $ref: "#/components/schemas/CustomerNote" } } } }
         default: { $ref: "#/components/responses/Problem" }
@@ -502,6 +585,12 @@ paths:
       - { $ref: "#/components/parameters/Tenant" }
       - { $ref: "#/components/parameters/ID" }
       - { name: noteId, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      operationId: updateCustomerNote
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/CustomerNoteInput" } } } }
+      responses:
+        "200": { description: Verlaufseintrag gespeichert, content: { application/json: { schema: { $ref: "#/components/schemas/CustomerNote" } } } }
+        default: { $ref: "#/components/responses/Problem" }
     delete:
       operationId: deleteCustomerNote
       responses:
@@ -3736,7 +3825,7 @@ paths:
     get:
       operationId: listOutlookMailboxes
       summary: Postfächer im Verzeichnis des Dienstkontos zur Auswahl eines Gruppenkalenders; nur Admins
-      parameters: [{ name: q, in: query, schema: { type: string, maxLength: 100 } }]
+      parameters: [{ name: search, in: query, schema: { type: string, maxLength: 100 } }]
       responses:
         "200": { description: OK, content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/OutlookMailbox" } } } } } } }
         default: { $ref: "#/components/responses/Problem" }
@@ -3916,7 +4005,7 @@ paths:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/OutlookMailOverview" } } } }
         default: { $ref: "#/components/responses/Problem" }
   /v1/integrations/outlook/mail/mailboxes:
-    parameters: [{ $ref: "#/components/parameters/Tenant" }, { name: q, in: query, schema: { type: string, maxLength: 100 } }]
+    parameters: [{ $ref: "#/components/parameters/Tenant" }, { name: search, in: query, schema: { type: string, maxLength: 100 } }]
     get:
       operationId: searchOutlookMailMailboxes
       responses:
@@ -9785,15 +9874,117 @@ components:
         vatId: { type: string }
         leitwegId: { type: string }
         profile: { $ref: "#/components/schemas/CRMProfile" }
+    CRMField:
+      type: object
+      required: [key, name, type]
+      properties:
+        key: { type: string }
+        name: { type: string }
+        type: { type: string, enum: [text, number, boolean, date, select, relation] }
+        required: { type: boolean }
+        target: { type: string }
+        options: { type: array, items: { type: string } }
+    CRMTable:
+      type: object
+      required: [key, name, fields]
+      properties:
+        key: { type: string }
+        name: { type: string }
+        description: { type: string }
+        groupBy: { type: string, description: Schlüssel des Auswahlfeldes für die Board-Ansicht }
+        fields: { type: array, items: { $ref: "#/components/schemas/CRMField" } }
+    CRMManifest:
+      type: object
+      required: [format, key, version, name]
+      properties:
+        format: { type: integer, enum: [1] }
+        key: { type: string }
+        version: { type: integer }
+        name: { type: string }
+        tables: { type: array, items: { $ref: "#/components/schemas/CRMTable" } }
+        plugins: { type: array, items: { type: string } }
+    CRMPlugin:
+      type: object
+      required: [key, name, description, settings, installed]
+      properties:
+        key: { type: string }
+        name: { type: string }
+        description: { type: string }
+        settings: { type: string }
+        installed: { type: boolean }
+    CRMCatalog:
+      type: object
+      required: [packages, tables]
+      properties:
+        packages: { type: array, items: { $ref: "#/components/schemas/CRMManifest" } }
+        tables: { type: array, items: { $ref: "#/components/schemas/CRMTable" } }
+        plugins: { type: array, items: { $ref: "#/components/schemas/CRMPlugin" } }
+    CRMChoice:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+    CRMRelatedRecord:
+      allOf:
+        - $ref: "#/components/schemas/CRMChoice"
+        - type: object
+          required: [tableKey, tableName]
+          properties:
+            tableKey: { type: string }
+            tableName: { type: string }
+    CRMRecord:
+      type: object
+      required: [id, name, version, values, relations]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        version: { type: integer }
+        values: { type: object, additionalProperties: { type: [string, number, boolean, "null"] } }
+        relations: { type: object, additionalProperties: { $ref: "#/components/schemas/CRMChoice" } }
+    CRMRecordInput:
+      type: object
+      required: [name, values]
+      properties:
+        name: { type: string }
+        version: { type: integer }
+        values: { type: object, additionalProperties: { type: [string, number, boolean, "null"] } }
+    CRMRecordPage:
+      type: object
+      required: [items, nextCursor, total]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/CRMRecord" } }
+        nextCursor: { type: [string, "null"], format: uuid }
+        total: { type: integer }
+    CustomerNotePage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/CustomerNote" } }
+        nextCursor: { type: [string, "null"], format: uuid }
+    CustomerNoteInput:
+      type: object
+      required: [body]
+      properties:
+        body: { type: string }
+        kind: { type: string, enum: [note, call, email, meeting] }
+        subject: { type: string }
+        occurredAt: { type: [string, "null"], format: date-time }
+        contactId: { type: [string, "null"], format: uuid }
     CustomerNote:
       type: object
-      required: [id, customerId, authorName, body, createdAt]
+      required: [id, customerId, authorName, body, createdAt, kind, subject, contactName]
       properties:
         id: { type: string, format: uuid }
         customerId: { type: string, format: uuid }
         authorName: { type: string }
         body: { type: string }
         createdAt: { type: string, format: date-time }
+        kind: { type: string, enum: [note, call, email, meeting] }
+        subject: { type: string }
+        occurredAt: { type: string, format: date-time }
+        contactId: { type: string, format: uuid }
+        contactName: { type: string }
     CustomerPrice:
       type: object
       required: [id, customerId, articleId, articleNumber, articleName, articleUnit, standardPriceCents, customPriceCents, note, updatedAt]
@@ -9926,6 +10117,10 @@ components:
         kind: { type: string }
         actorName: { type: string }
         summary: { type: string }
+        subject: { type: string }
+        contactId: { type: string, format: uuid }
+        contactName: { type: string }
+        occurredAt: { type: string, format: date-time }
         noteId: { type: string }
         objectId: { type: string }
         createdAt: { type: string, format: date-time }
@@ -9998,6 +10193,7 @@ components:
         expenses: { type: array, items: { $ref: "#/components/schemas/Expense" } }
         letters: { type: array, items: { $ref: "#/components/schemas/CustomerLetterSummary" } }
         topArticles: { type: array, items: { $ref: "#/components/schemas/DashboardProductMetric" } }
+        notesCursor: { type: string, format: uuid }
         timeline: { type: array, items: { $ref: "#/components/schemas/CustomerTimelineEntry" } }
     StalwartConfig:
       type: object

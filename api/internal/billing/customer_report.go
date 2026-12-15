@@ -70,13 +70,17 @@ type CustomerLetterSummary struct {
 }
 
 type CustomerTimelineEntry struct {
-	ID        uuid.UUID `json:"id"`
-	Kind      string    `json:"kind"` // note | invoice | quote | order | letter | customer
-	ActorName string    `json:"actorName"`
-	Summary   string    `json:"summary"`
-	NoteID    string    `json:"noteId,omitempty"`
-	ObjectID  string    `json:"objectId,omitempty"`
-	CreatedAt time.Time `json:"createdAt"`
+	ID          uuid.UUID  `json:"id"`
+	Kind        string     `json:"kind"`
+	ActorName   string     `json:"actorName"`
+	Summary     string     `json:"summary"`
+	Subject     string     `json:"subject,omitempty"`
+	ContactID   *uuid.UUID `json:"contactId,omitempty"`
+	ContactName string     `json:"contactName,omitempty"`
+	OccurredAt  *time.Time `json:"occurredAt,omitempty"`
+	NoteID      string     `json:"noteId,omitempty"`
+	ObjectID    string     `json:"objectId,omitempty"`
+	CreatedAt   time.Time  `json:"createdAt"`
 }
 
 // CustomerAnalytics bündelt alle Umsatz-, Forderungs-, Beleg- und Verlaufsanalysen eines Kunden.
@@ -114,6 +118,7 @@ type CustomerAnalytics struct {
 	Letters                  []CustomerLetterSummary  `json:"letters"`
 	TopArticles              []DashboardProductMetric `json:"topArticles"`
 	Timeline                 []CustomerTimelineEntry  `json:"timeline"`
+	NotesCursor              *uuid.UUID               `json:"notesCursor,omitempty"`
 }
 
 // GetCustomerAnalytics berechnet Umsatz, offene Posten, Zahlungsmoral, Belege und Verlauf eines Kunden.
@@ -412,18 +417,25 @@ LIMIT 100`, a.TenantID, customerID)
 	out.ExpenseCount = len(out.Expenses)
 
 	// 6) Einheitlicher Verlauf (Notizen + Rechnungen/Angebote/Aufträge/Briefe/Audit-Events des Kunden).
-	notes, err := customers.ListCustomerNotes(ctx, tx, a, customerID)
-	if err == nil {
-		for _, n := range notes {
-			out.Timeline = append(out.Timeline, CustomerTimelineEntry{
-				ID:        n.ID,
-				Kind:      "note",
-				ActorName: n.AuthorName,
-				Summary:   n.Body,
-				NoteID:    n.ID.String(),
-				CreatedAt: n.CreatedAt,
-			})
+	notes, err := customers.ListCustomerNotes(ctx, tx, a, customerID, customers.CustomerNotesTimelineLimit+1, nil)
+	if err != nil {
+		return out, err
+	}
+	if len(notes) > customers.CustomerNotesTimelineLimit {
+		notes = notes[:customers.CustomerNotesTimelineLimit]
+		last := notes[len(notes)-1].ID
+		out.NotesCursor = &last
+	}
+	for _, n := range notes {
+		date := n.CreatedAt
+		if n.OccurredAt != nil {
+			date = *n.OccurredAt
 		}
+		out.Timeline = append(out.Timeline, CustomerTimelineEntry{
+			ID: n.ID, Kind: n.Kind, ActorName: n.AuthorName, Summary: n.Body,
+			Subject: n.Subject, ContactID: n.ContactID, ContactName: n.ContactName,
+			NoteID: n.ID.String(), OccurredAt: n.OccurredAt, CreatedAt: date,
+		})
 	}
 
 	aRows, err := tx.Query(ctx, `
@@ -510,7 +522,14 @@ LIMIT 50`, a.TenantID, customerID)
 	}
 
 	sort.Slice(out.Timeline, func(i, j int) bool {
-		return out.Timeline[i].CreatedAt.After(out.Timeline[j].CreatedAt)
+		left, right := out.Timeline[i], out.Timeline[j]
+		if left.CreatedAt.Equal(right.CreatedAt) {
+			if left.Kind == right.Kind {
+				return left.ID.String() > right.ID.String()
+			}
+			return left.Kind < right.Kind
+		}
+		return left.CreatedAt.After(right.CreatedAt)
 	})
 
 	years := make([]int, 0, len(yearSet))
