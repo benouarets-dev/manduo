@@ -1,6 +1,6 @@
 # Plan
 
-> Stand: 2026-12-01 · Fortschritt: [ROADMAP.md](ROADMAP.md)
+> Stand: 2026-12-15 · Fortschritt: [ROADMAP.md](ROADMAP.md)
 >
 > Markierungen: **[F]** festgelegt · **[V]** Vorschlag · **[O]** offen (§15)
 >
@@ -365,7 +365,95 @@ Host-only-Sitzung.
 - Tickets: Support/Fehler, Status, Priorität, Zuständigkeit, SLA
 - Echtzeit per WebSocket; die Datenbank ist maßgeblich, verpasste Nachrichten werden nachgeladen
 - Interne Notizen technisch getrennt von öffentlichen Nachrichten
-- E-Mail, In-App, später Push; Einstellungen pro Nutzer
+- E-Mail, In-App, WhatsApp (§10a), später Push; Einstellungen pro Nutzer
+
+## 10a. Kanal: WhatsApp Business [V]
+
+> Stand: nur beschrieben, noch nicht umgesetzt (ROADMAP M21). Preise und Regeln von Meta mit Stand
+> 2026-12-15; vor der Umsetzung gegen die aktuelle Preisliste prüfen.
+
+Endkunden schreiben dem Mandanten per WhatsApp, Mitarbeiter antworten aus dem Ticket oder Chat in
+Manduo. Benachrichtigungen (Freigabe, Rechnung, Ticket-Antwort) können zusätzlich per WhatsApp gehen.
+
+### Entscheidung: offizielle Cloud API direkt bei Meta [V]
+
+| Option | Bewertung |
+|---|---|
+| **Meta Cloud API direkt, Manduo als Tech Provider** | **gewählt:** kein Aufschlag, kein zusätzlicher Auftragsverarbeiter, Local Storage in DE |
+| BSP mit Sitz in der EU (z. B. 360dialog) | Fallback, falls Tech-Provider-Prüfung scheitert; Monatsgebühr je Plattform und Nummer |
+| Open-Source-Gateways (Evolution API, WAHA, Baileys, whatsmeow) | **ausgeschlossen:** emulieren WhatsApp Web, verstoßen gegen die WhatsApp-Bedingungen, Sperrrisiko für die Nummer des Mandanten, kein AVV mit Meta |
+
+Der Adapter kapselt die Cloud API so, dass ein Wechsel zu einem BSP (gleiche Graph-API-Struktur)
+ohne Umbau der Fachlogik möglich bleibt.
+
+### Mandantenmodell
+
+- Manduo ist bei Meta als **Tech Provider** registriert (Unternehmensverifizierung, App-Prüfung für
+  `whatsapp_business_management` und `whatsapp_business_messaging`).
+- Jeder Mandant verbindet sein **eigenes** WhatsApp-Business-Konto (WABA) und seine Nummer per
+  **Embedded Signup v4** (v2 entfällt am 15.10.2026). Manduo tauscht den Code gegen ein
+  Business-Token je Mandant; das Token wird wie andere Integrationszugänge verschlüsselt gespeichert.
+- Bei der Registrierung jeder Nummer wird **Local Storage** mit `data_localization_region = DE`
+  gesetzt. Die Region ist danach nicht mehr änderbar. Local Storage betrifft ruhende Daten;
+  während der Verarbeitung (bis 60 Minuten) kann Meta Inhalte außerhalb der EU halten.
+- Der Mandant hinterlegt seine **eigene Zahlungsmethode bei Meta**. Manduo trägt kein
+  Nachrichtenkostenrisiko und rechnet keine Meta-Gebühren weiter.
+
+### Kosten (Meta-Preisliste ab 01.10.2026, Empfänger in DE, netto)
+
+| Nachricht | Preis |
+|---|---|
+| Service (freie Antwort im 24-Stunden-Fenster) | erste 1.000 je Nummer und Monat frei, danach kostenpflichtig |
+| Utility-Vorlage | ca. 0,0456 € |
+| Authentifizierungs-Vorlage | ca. 0,0456 € |
+| Marketing-Vorlage | ca. 0,1131 € (wird in Manduo nicht angeboten) |
+
+Die Euro-Beträge stammen aus übereinstimmenden Drittquellen; maßgeblich ist die EUR-Preisliste
+(CSV) auf Metas Preisseite. Ob Utility-Vorlagen innerhalb des offenen Fensters frei sind, ist
+nicht bestätigt; Manduo kalkuliert Vorlagen deshalb immer als kostenpflichtig.
+
+### Ablauf
+
+```
+Eingehend:  Meta-Webhook → opngw (öffentliche Route) → Signatur (X-Hub-Signature-256) → Deduplizierung
+            → Kontakt über Telefonnummer/BSUID zuordnen → Nachricht im offenen Vorgang oder neues Ticket
+Ausgehend:  Antwort im Ticket/Chat → Fenster offen? → freie Nachricht : Vorlage nötig
+            → Outbox-Job → Cloud API → Statusupdates (sent/delivered/read/failed) per Webhook
+```
+
+- Wie E-Mail-zu-Ticket (`collab.CreateTicketFromMail`): unbekannte Absender landen als Anfrage in
+  der Verwaltung und werden erst nach Zuordnung zu einem Kontakt im Portal sichtbar.
+- Das 24-Stunden-Fenster wird je Kontakt und Nummer aus der letzten eingehenden Nachricht berechnet.
+- Medien (Bilder, PDF, Sprachnachrichten) werden von Meta geladen, auf Viren geprüft und als Anhang
+  im Vorgang gespeichert; Medien-URLs von Meta werden nie an den Browser weitergegeben.
+- Kontaktschlüssel: Telefonnummer (E.164) **und** BSUID (geschäftsbezogene Nutzer-ID, kommt mit den
+  WhatsApp-Benutzernamen 2026).
+
+### Vorlagen und Benachrichtigungen
+
+- Manduo liefert deutsche Utility-Vorlagen für die bestehenden Ereignisse (Angebot zur Freigabe,
+  Freigabe erteilt/abgelehnt, Rechnung gestellt, Zahlung fällig, Ticket-Antwort) und reicht sie
+  beim Verbinden im Namen des Mandanten zur Prüfung bei Meta ein; Status über Webhook.
+- Kein Marketing über WhatsApp.
+- WhatsApp ist pro Ereignis abwählbar; Standard bleibt E-Mail/In-App. Benachrichtigungen werden
+  gebündelt (höchstens eine Sammelnachricht je Kontakt und Tag, außer Freigaben).
+
+### Datenschutz
+
+- **Opt-in je Kontakt** mit Zeitpunkt, Quelle und Text der Einwilligung; Widerruf per „STOP“ oder
+  im Portal. Ohne Opt-in keine Vorlagen.
+- Meta als Unterauftragsverarbeiter in AVV, TOM und Subunternehmerliste; Hinweis auf
+  US-Konzern trotz Local Storage.
+- Löschkonzept: Nachrichten folgen den Fristen des Vorgangs; Meta-seitige Daten nach Metas Fristen.
+
+### Datenmodell (Entwurf)
+
+| Tabelle | Inhalt |
+|---|---|
+| `whatsapp_accounts` | Mandant, WABA-ID, Phone-Number-ID, Anzeigename, Token (verschlüsselt), Region, Status, Qualitätsbewertung |
+| `whatsapp_contacts` | Kontakt, E.164-Nummer, BSUID, Opt-in (Zeit, Quelle, Text), Opt-out, letzte eingehende Nachricht |
+| `whatsapp_messages` | Meta-Message-ID (eindeutig), Richtung, Vorgang/Nachricht in Manduo, Art (Service/Vorlage), Status, Fehler |
+| `whatsapp_templates` | Name, Sprache, Kategorie, Ereignis, Prüfstatus bei Meta |
 
 ## 11. Zahlungen und Abrechnung der SaaS
 
@@ -662,7 +750,8 @@ Dateien in `components/ui` stammen aus opngw und dürfen von der shadcn-CLI nich
 ### Module und Abrechnungsschnittstelle
 
 Module: `identity`, `tenants`, `customers`, `sales`, `approvals`, `billing`, `tax`, `payments`,
-`documents`, `signatures`, `messaging`, `integrations`, `audit`, `notifications`, geplant `printing` (§12a).
+`documents`, `signatures`, `messaging`, `integrations`, `audit`, `notifications`, geplant `printing` (§12a)
+und `whatsapp` (§10a).
 
 ```go
 type BillingProvider interface {
@@ -700,6 +789,8 @@ Implementierungen: `ManduoBilling`, `SevDeskBilling`; später zum Beispiel Lexwa
 | E-Mail-Zustellbarkeit | Eigene Absenderdomain mit SPF, DKIM, DMARC |
 | Druck-Gateway offline oder Fehldruck | Heartbeat, Wiederholung mit Idempotenz, Abrechnung erst nach „Aufgegeben“ |
 | Portoänderung | Datierte Portotabelle statt fester Werte |
+| WhatsApp-Nummer gesperrt oder Qualität „niedrig“ | Nur offizielle API, Opt-in, kein Marketing, Bündelung, Qualitätsbewertung überwachen |
+| Meta ändert Preise oder Regeln | Kosten trägt der Mandant direkt bei Meta, Preise nicht fest einbauen, E-Mail bleibt Standard |
 
 ## 15. Offene Entscheidungen
 
@@ -716,3 +807,4 @@ Implementierungen: `ManduoBilling`, `SevDeskBilling`; später zum Beispiel Lexwa
 | D9 | Lizenz: proprietär oder Open Source | **[O]** Vor Veröffentlichung entscheiden |
 | D10 | Hosting und E-Mail-Anbieter | **[V]** EU-Anbieter |
 | D11 | Druckservice: Abrechnung und Umsatzsteuer | **[F]** Guthaben (Pay-as-you-go) über den Marktplatz; **[O]** Einzweck-Gutschein und Porto steuerlich bestätigen (§12a) |
+| D12 | WhatsApp: Meta direkt oder BSP | **[V]** Meta Cloud API direkt als Tech Provider mit Local Storage DE; Fallback 360dialog (§10a) |

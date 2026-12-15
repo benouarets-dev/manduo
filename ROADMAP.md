@@ -4,7 +4,7 @@
 > Ein Meilenstein ist fertig, wenn alle Punkte und das Ergebnis abgehakt sind.
 > Termine werden erst nach M0 geschätzt.
 >
-> Stand: 2026-12-01
+> Stand: 2026-12-15
 
 | Meilenstein | Status | Abhängigkeit |
 |---|---|---|
@@ -30,6 +30,7 @@
 | [M18 – CMS-Addon (EmDash-Modell)](#m18--cms-addon-emdash-modell) | 🟢 fertig | M17 |
 | [M19 – Analytics, Cookie-Banner, Consent & Replays (Umami)](#m19--analytics-cookie-banner-consent--replays-umami) | 🟢 fertig | M10, M17 |
 | [M20 – Managed Service: Druckservice](#m20--managed-service-druckservice) | 🟡 in Arbeit | M3, M5, M14, Druck-Gateway (separat) |
+| [M21 – Kanal: WhatsApp Business](#m21--kanal-whatsapp-business) | ⚪ offen | M3, M8, M9, M12 |
 | [Später](#später) | ⚪ offen | – |
 
 Legende: ⚪ offen · 🟡 in Arbeit · 🟢 fertig · ⏸️ zurückgestellt
@@ -328,6 +329,26 @@ Die Signaturstufe und die benötigten Funktionen werden für die gewählte Betri
 - [x] Abrechnung je Auftrag als eine Belastung des Guthabens „Druckservice (S)“ mit Beschreibung, Einzelkosten intern; Erstattung bei Storno oder Fehldruck
 - [x] RLS- und Mandantentests für Verwaltung, Portal und Gateway-Endpunkt
 - [ ] **Ergebnis:** Ein Endkunde gibt im Portal einen Brief auf, das Gateway hinter der Firewall druckt ihn, der Mitarbeiter meldet ihn als aufgegeben, und das auf dem Marktplatz gekaufte Guthaben sinkt um den korrekten Gesamtpreis inklusive Porto („Druckservice (S)“)
+
+## M21 – Kanal: WhatsApp Business
+
+> Konzept: [PLAN.md §10a](PLAN.md#10a-kanal-whatsapp-business-v). Offizielle Cloud API direkt bei
+> Meta, Manduo als Tech Provider, Local Storage DE, Meta-Gebühren zahlt der Mandant direkt.
+
+- [ ] Meta: Unternehmensverifizierung für Manduo, Meta-App, Registrierung als Tech Provider, App-Prüfung (`whatsapp_business_management`, `whatsapp_business_messaging`)
+- [ ] Rechtsprüfung: Meta als Unterauftragsverarbeiter in AVV, TOM und Subunternehmerliste; Opt-in-Text
+- [ ] Datenmodell `whatsapp_accounts`, `whatsapp_contacts`, `whatsapp_messages`, `whatsapp_templates` mit RLS
+- [ ] Verwaltung → Integrationen → WhatsApp: Embedded Signup v4, Code-Tausch, Token verschlüsselt, Nummer mit `data_localization_region = DE` registrieren, Trennen
+- [ ] Öffentliche opngw-Route für Meta-Webhooks: Verifizierungs-Handshake, Signaturprüfung `X-Hub-Signature-256`, Deduplizierung über Meta-Message-ID, reihenfolgeunabhängige Statusupdates
+- [ ] Eingehende Nachrichten: Zuordnung über E.164 und BSUID, Nachricht im offenen Vorgang oder neues Ticket (wie E-Mail-zu-Ticket), unbekannte Absender als Anfrage in der Verwaltung
+- [ ] Medien: Download von Meta, Virenscan, Ablage als Anhang, Auslieferung nur über die Download-Domain
+- [ ] Ausgehend: Antwort aus Ticket/Chat über die Outbox, 24-Stunden-Fenster je Kontakt, außerhalb nur mit Vorlage; Status (gesendet, zugestellt, gelesen, fehlgeschlagen) in der Gesprächsansicht
+- [ ] Deutsche Utility-Vorlagen für Angebot zur Freigabe, Freigabe erteilt/abgelehnt, Rechnung gestellt, Zahlung fällig, Ticket-Antwort; Einreichung bei Meta und Prüfstatus per Webhook
+- [ ] Opt-in je Kontakt (Zeit, Quelle, Text), Widerruf per „STOP“ und im Portal, ohne Opt-in keine Vorlagen
+- [ ] Benachrichtigungseinstellungen: WhatsApp je Ereignis abwählbar, Standard E-Mail/In-App, tägliche Bündelung außer Freigaben
+- [ ] Qualitätsbewertung und Sendelimits der Nummer anzeigen, Verwaltung bei Herabstufung benachrichtigen
+- [ ] RLS- und Mandantentests für Verwaltung, Portal und Webhook-Endpunkt; Webhook-Wiederholung mit `-race`
+- [ ] **Ergebnis:** Ein Endkunde schreibt per WhatsApp, die Nachricht erscheint als Ticket, der Mitarbeiter antwortet aus Manduo, und eine Freigabe-Benachrichtigung geht nach Opt-in als Vorlage raus; die Nachrichten liegen bei Meta in DE (Local Storage)
 
 ## Sicherheitsaudit Dezember 2026
 
