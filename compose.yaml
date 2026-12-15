@@ -20,7 +20,7 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: manduo
     ports:
-      - "127.0.0.1:54329:5432"
+      - "127.0.0.1:${MANDUO_DEV_POSTGRES_PORT:-54329}:5432"
     volumes:
       - postgres:/var/lib/postgresql
       - ./api/dev/init.sql:/docker-entrypoint-initdb.d/init.sql:ro

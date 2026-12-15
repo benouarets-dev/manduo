@@ -95,7 +95,7 @@ Stack: Portal primär mit **Next.js** und **shadcn/ui**, API primär in **Go**, 
 Voraussetzungen: Go, Node.js mit pnpm und Docker.
 
 ```bash
-scripts/dev.sh      # Datenbank, API (127.0.0.1:8089), Worker und Web (ab Port 3000, sonst der nächste freie)
+scripts/dev.sh      # Standalone ohne opngw für Entwicklung und Tests
 scripts/check.sh    # alle Prüfungen und Tests
 scripts/clean.sh    # bereinigt Build-Caches, alte Hilfs-Binaries und verwaiste Test-DBs (--all leert auch Go-Cache)
 ```
@@ -105,19 +105,14 @@ scripts/clean.sh    # bereinigt Build-Caches, alte Hilfs-Binaries und verwaiste 
 | `api/` | Go-API, Migrationen, `openapi.yaml` |
 | `web/` | Next.js-Frontend |
 
-Nach Änderungen an `api/openapi.yaml` in `web/` `pnpm generate` ausführen. Den Mandanten der
-Entwicklungsidentität legt `web/.env.local` fest, die Beispieldaten stehen in `api/dev/seed.sql`.
-Beide lokalen Startskripte bauen die API mit `-tags manduodev`. Für die Bereitstellung gilt der
-Standardbuild `go build ./cmd/manduo` aus `api/` mit `MANDUO_AUTH=opngw`. Der Web-Produktionsbuild
-bietet den OIDC-Einladungsdialog.
+Nach Änderungen an `api/openapi.yaml` in `web/` `pnpm generate` ausführen. Für die Bereitstellung
+gilt der Standardbuild `go build ./cmd/manduo` aus `api/` mit `MANDUO_AUTH=opngw`. Der
+Web-Produktionsbuild bietet den OIDC-Einladungsdialog.
 
 Die API benötigt für den Postfach-Self-Service dieselbe `OIDC_CLIENT_ID` wie das
 Web. Sie prüft bei Postfachaktionen das OIDC-ID-Token zusätzlich zur signierten
 Gateway-Identität. Der Stalwart-Zugang braucht JMAP-Rechte für die gezielte
 Verwaltung von App-Passwörtern und Konto-Speicherkontingenten.
-
-Die Verwaltung läuft unter `http://localhost:<Port>`, Portale unter `http://<slug>.localhost:<Port>`, zum Beispiel
-`benouarets.localhost`. `scripts/dev.sh` startet den isolierten Entwicklungsmodus mit frei gewählter Identität.
 
 ### Lokale Entwicklung mit `opngw dev`
 
@@ -146,6 +141,32 @@ Web-Prozess wendet bei `opngw dev` die SQLite-Migration an und kann die Sitzunge
 SQLite-Datei seiner Instanz speichern. Der Entwicklungslogin nutzt die Testidentität.
 Goose verwaltet weiterhin PostgreSQL einschließlich der bestehenden Tabelle `web_auth`.
 Die Strata-Migration unter `db/strata/postgres` ist ein Schemaentwurf für die spätere Übernahme.
+
+### Standalone ohne opngw
+
+`scripts/dev.sh` startet PostgreSQL, führt Migrationen aus, lädt die Beispieldaten aus
+`api/dev/seed.sql` und startet API, Worker und Web. Das Web spricht direkt mit der lokalen API.
+Die Verwaltung ist unter `http://localhost:<Port>` erreichbar, das Beispielportal unter
+`http://benouarets.localhost:<Port>`. Das Skript meldet den gewählten Web-Port ab 3000.
+
+Die Verwaltung verwendet die Testidentität `benouarets-admin`. Identität und Mandant lassen
+sich in `web/.env.local` über `MANDUO_DEV_SUBJECT` und `MANDUO_DEV_TENANT` ändern.
+Für direkte API-Tests gilt beispielsweise:
+
+```bash
+curl -fsS http://127.0.0.1:8089/v1/me \
+  -H 'X-Dev-Subject: benouarets-admin' \
+  -H 'X-Manduo-Tenant: 00000000-0000-7000-8000-000000000001'
+```
+
+Dieser Modus ist ausschließlich für lokale Entwicklung und Tests vorgesehen. Die
+Entwicklungsidentität setzt den Build-Tag `manduodev`, `MANDUO_ENV=development` und einen
+Loopback-Listener der API voraus. OIDC-Anmeldung und Organisationssync stehen im
+opngw-Entwicklungsstack zur Verfügung.
+
+Bei Bedarf lässt sich der API-Port über `MANDUO_DEV_API_PORT` ändern. Für eine separate
+Testdatenbank können `COMPOSE_PROJECT_NAME` und `MANDUO_DEV_POSTGRES_PORT` gemeinsam
+gesetzt werden. Strg+C beendet Web, API und Worker. PostgreSQL läuft für den nächsten Start weiter.
 
 ### Lokaler Login mit opngw
 
