@@ -6,10 +6,12 @@ import {
 } from "lucide-react"
 
 import {
+  cancelAddon,
   cancelSubscription,
   changeSubscriptionPlan,
   grantSupportAccess,
   reactivateSubscription,
+  requestAddon,
   revokeSupportAccess,
 } from "./saas-actions"
 import { ActionForm } from "@/components/action-form"
@@ -198,6 +200,72 @@ export function SubscriptionSection({
           </SettingsRow>
         </SettingsCard>
       </SettingsSection>
+
+      {(subscription.addons ?? []).length > 0 && (
+        <SettingsSection
+          title="Add-ons"
+          description="Zusätzliche Funktionen mit eigenem Monatspreis. Eine Buchung wird nach Zahlungseingang der Rechnung aktiv."
+        >
+          <SettingsCard>
+            {(subscription.addons ?? []).map((addon) => (
+              <SettingsRow
+                key={addon.code}
+                label={`${addon.name} · ${formatCents(addon.monthlyPriceCents)} netto/Monat`}
+                description={
+                  addon.active
+                    ? addon.cancelAtPeriodEnd && addon.periodEnd
+                      ? `Gekündigt zum ${formatDate(addon.periodEnd)}.`
+                      : `${addon.description} Nutzungslimit: ${new Intl.NumberFormat("de-DE").format(addon.tokenLimit)} Tokens je Monat.`
+                    : addon.paymentPending
+                      ? "Gebucht – aktiv nach Zahlungseingang der offenen Rechnung."
+                      : `${addon.description} Nutzungslimit: ${new Intl.NumberFormat("de-DE").format(addon.tokenLimit)} Tokens je Monat.`
+                }
+              >
+                <div className="flex items-center gap-2">
+                  {addon.active ? (
+                    <Badge variant="success">Aktiv</Badge>
+                  ) : addon.paymentPending ? (
+                    <Badge variant="warning">Zahlung ausstehend</Badge>
+                  ) : null}
+                  {addon.active && !addon.cancelAtPeriodEnd ? (
+                    <ActionForm
+                      action={cancelAddon}
+                      submit="Kündigen"
+                      variant="outline"
+                      size="sm"
+                      success="Zum Periodenende gekündigt"
+                      confirm={`${addon.name} zum Ende des bezahlten Zeitraums kündigen?`}
+                      confirmVariant="destructive"
+                    >
+                      <input type="hidden" name="code" value={addon.code} />
+                    </ActionForm>
+                  ) : !addon.paymentPending ? (
+                    <ActionForm
+                      action={requestAddon}
+                      submit={
+                        addon.active ? "Kündigung zurücknehmen" : "Hinzubuchen"
+                      }
+                      size="sm"
+                      success={
+                        addon.active
+                          ? "Kündigung zurückgenommen"
+                          : "Gebucht – die Rechnung steht unten"
+                      }
+                      confirm={
+                        addon.active
+                          ? undefined
+                          : `${addon.name} für ${formatCents(addon.monthlyPriceCents)} netto im Monat hinzubuchen? Es entsteht eine Rechnung; nach Zahlungseingang wird das Add-on freigeschaltet.`
+                      }
+                    >
+                      <input type="hidden" name="code" value={addon.code} />
+                    </ActionForm>
+                  ) : null}
+                </div>
+              </SettingsRow>
+            ))}
+          </SettingsCard>
+        </SettingsSection>
+      )}
 
       <SettingsSection
         title="Mandanten-Komplettexport"

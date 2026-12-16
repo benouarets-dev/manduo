@@ -28,6 +28,7 @@ import {
   ReceiptTextIcon,
   SettingsIcon,
   ShieldCheckIcon,
+  SparklesIcon,
   StoreIcon,
   UsersIcon,
   WarehouseIcon,
@@ -49,6 +50,7 @@ const shared: Section = {
   items: [
     { href: "/integrations", label: "Integrationen", icon: PlugIcon },
     { href: "/automations", label: "Automatisierungen", icon: WorkflowIcon },
+    { href: "/assistant", label: "KI-Assistent", icon: SparklesIcon },
     { href: "/settings", label: "Einstellungen", icon: SettingsIcon },
   ],
 }

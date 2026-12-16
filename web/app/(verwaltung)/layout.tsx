@@ -1,6 +1,7 @@
 import { connection } from "next/server"
 
 import type { NotificationList } from "@/components/notification-actions"
+import { AssistantPanel } from "@/components/assistant/assistant-panel"
 import { NotificationsMenu } from "@/components/notifications-menu"
 import { RunningTimer } from "@/components/projects/running-timer"
 import { Shell } from "@/components/shell"
@@ -44,12 +45,15 @@ export default async function Layout({
           canReset: me.role === "owner" || me.role === "admin",
         }}
         actions={
-          notifications && (
-            <NotificationsMenu
-              items={notifications.items}
-              unread={notifications.unread}
-            />
-          )
+          <>
+            {!me.sandbox && <AssistantPanel />}
+            {notifications && (
+              <NotificationsMenu
+                items={notifications.items}
+                unread={notifications.unread}
+              />
+            )}
+          </>
         }
       >
         {children}

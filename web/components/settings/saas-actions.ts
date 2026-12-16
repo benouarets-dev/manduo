@@ -81,3 +81,26 @@ export async function operatorInspectGrant(
     })
   )
 }
+
+const addonCode = (form: FormData) =>
+  encodeURIComponent(String(form.get("code") ?? ""))
+
+export async function requestAddon(
+  _: FormState,
+  form: FormData
+): Promise<FormState> {
+  return submit({}, () =>
+    api(`/v1/subscription/addons/${addonCode(form)}`, { method: "POST" })
+  )
+}
+
+export async function cancelAddon(
+  _: FormState,
+  form: FormData
+): Promise<FormState> {
+  return submit({}, () =>
+    api(`/v1/subscription/addons/${addonCode(form)}/cancel`, {
+      method: "POST",
+    })
+  )
+}

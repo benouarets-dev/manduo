@@ -8,6 +8,7 @@ import { ApiError } from "@/lib/api"
 import type { FormState } from "@/lib/form"
 
 const messages: Record<string, string> = {
+  addon_state: "Das Add-on ist bereits gebucht oder nicht aktiv.",
   validation_failed: "Bitte prüfe die markierten Felder.",
   crm_record_conflict:
     "Der Datensatz wurde inzwischen geändert. Lade die Seite neu.",
