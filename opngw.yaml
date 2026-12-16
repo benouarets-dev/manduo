@@ -149,6 +149,11 @@ components:
       MANDUO_MS_MAIL_SHARED_CLIENT_ID: "${MS_MAIL_SHARED_CLIENT_ID}"
       MANDUO_MS_MAIL_PERSONAL_CLIENT_ID: "${MS_MAIL_PERSONAL_CLIENT_ID}"
       MANDUO_MISTRAL_MODEL: "${MISTRAL_MODEL}"
+      # KI-Assistent (Add-on): API und Worker sprechen ein Mistral-kompatibles Chat-API unter
+      # MANDUO_AI_URL an. Vorgesehen ist das opngw-Binding `ai` (M30, in Entwicklung); sobald es
+      # verfügbar ist: resources.ai: { kind: ai, provider: mistral } und hier
+      # MANDUO_AI_URL: "${ai-url}" sowie unter secrets MANDUO_AI_TOKEN: ai-token. Ohne die
+      # Variable bleibt der Assistent abgeschaltet.
       MANDUO_SEVDESK_ENABLED: "${SEVDESK_ENABLED}"
       MANDUO_CLAMAV: "${CLAMAV}"
       MANDUO_PRIVATE_INTEGRATION_HOSTS: "${PRIVATE_INTEGRATION_HOSTS}"
@@ -226,6 +231,11 @@ components:
       MANDUO_SEVDESK_ENABLED: "${SEVDESK_ENABLED}"
       MANDUO_PRIVATE_INTEGRATION_HOSTS: "${PRIVATE_INTEGRATION_HOSTS}"
       MANDUO_WEB_URL: "${WEB_URL}"
+      # KI-Assistent (Add-on): Der Worker führt die Aufträge aus und spricht ein Mistral-kompatibles Chat-API unter
+      # MANDUO_AI_URL an. Vorgesehen ist das opngw-Binding `ai` (M30, in Entwicklung); sobald es
+      # verfügbar ist: resources.ai: { kind: ai, provider: mistral } und hier
+      # MANDUO_AI_URL: "${ai-url}" sowie unter secrets MANDUO_AI_TOKEN: ai-token. Ohne die
+      # Variable bleibt der Assistent abgeschaltet.
       MANDUO_OPNGW_CONTROL_URL: "${MANAGEMENT_URL}"
       MANDUO_OPNGW_TENANT_ID: "${MANAGEMENT_TENANT_ID}"
       # Das Nutzerverzeichnis „Manduo“ legt opngw selbst an (resources.auth) und kennt seine ID.

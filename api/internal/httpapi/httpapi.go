@@ -24,6 +24,7 @@ import (
 	"google.golang.org/grpc"
 
 	"github.com/benouarets-dev/manduo/api/internal/apikeys"
+	"github.com/benouarets-dev/manduo/api/internal/assistant"
 	"github.com/benouarets-dev/manduo/api/internal/automations"
 	"github.com/benouarets-dev/manduo/api/internal/billing"
 	"github.com/benouarets-dev/manduo/api/internal/collab"
@@ -51,6 +52,8 @@ type server struct {
 	printHub         *printHub
 	notifications    *notificationBus
 	automations      *automations.Service
+	assistant        *assistant.Service
+	assistantEvents  *notificationBus
 }
 
 type result struct {
@@ -102,7 +105,8 @@ func NewWithPrintGateway(pool *pgxpool.Pool, auth identity.Authenticator, box *s
 
 func newHandlerWithServer(pool *pgxpool.Pool, auth identity.Authenticator, box *secrets.Box, log *slog.Logger, webhookSender *webhooks.Sender, paymentTransport http.RoundTripper, oauthConfig ...mcpoauth.Config) (http.Handler, *server) {
 	s := &server{pool, auth, box, log, realtime.NewHub(), webhookSender, paymentTransport, newPrintHub(), &notificationBus{pool: pool},
-		automations.NewService(automations.NewRegistry(webhookSender), box)}
+		automations.NewService(automations.NewRegistry(webhookSender), box), newAssistantService(),
+		&notificationBus{pool: pool, channel: "manduo_assistant"}}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
 	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, r *http.Request) {
@@ -145,6 +149,7 @@ func newHandlerWithServer(pool *pgxpool.Pool, auth identity.Authenticator, box *
 	s.m2Routes(mux)
 	s.webhookRoutes(mux)
 	s.automationRoutes(mux)
+	s.assistantRoutes(mux)
 	s.signatureRoutes(mux)
 	s.docusealRoutes(mux)
 	s.stalwartRoutes(mux)
@@ -390,6 +395,12 @@ func (s *server) prepare(w http.ResponseWriter, r *http.Request) (identity.Princ
 	if err != nil {
 		return principal, tenant, nil, err
 	}
+	// Aufrufe des KI-Assistenten prüft die zentrale Sperre ein zweites Mal.
+	if _, ok := r.Context().Value(assistantKey{}).(assistant.Identity); ok {
+		if err := assistant.Permitted(r.Method, r.URL.Path, body); err != nil {
+			return principal, tenant, nil, err
+		}
+	}
 	return principal, tenant, body, nil
 }
 
@@ -514,6 +525,18 @@ func toProblem(err error) problem {
 		return fail(http.StatusUnauthorized, "unauthenticated")
 	case errors.Is(err, database.ErrNoAccess):
 		return fail(http.StatusForbidden, "forbidden")
+	case errors.Is(err, assistant.ErrForbiddenAction):
+		return fail(http.StatusForbidden, "assistant_forbidden")
+	case errors.Is(err, assistant.ErrUnavailable):
+		return fail(http.StatusServiceUnavailable, "assistant_unavailable")
+	case errors.Is(err, assistant.ErrInactive):
+		return fail(http.StatusPaymentRequired, "assistant_inactive")
+	case errors.Is(err, assistant.ErrLimit):
+		return fail(http.StatusTooManyRequests, "assistant_limit_reached")
+	case errors.Is(err, assistant.ErrSandbox):
+		return fail(http.StatusConflict, "assistant_sandbox")
+	case errors.Is(err, assistant.ErrState):
+		return fail(http.StatusConflict, "assistant_state")
 	case errors.Is(err, customers.ErrNotFound):
 		return fail(http.StatusNotFound, "not_found")
 	case errors.Is(err, customers.ErrStale):

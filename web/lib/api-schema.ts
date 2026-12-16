@@ -9509,6 +9509,224 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/subscription/addons/{code}": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add-on buchen (offene Rechnung, freigeschaltet nach Zahlungseingang) oder vorgemerkte Kündigung zurücknehmen */
+        post: operations["requestAddon"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/subscription/addons/{code}/cancel": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add-on zum Ende des bezahlten Zeitraums kündigen */
+        post: operations["cancelAddon"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assistant/status": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** Verfügbarkeit, Buchung und Monatsverbrauch des KI-Assistenten */
+        get: operations["getAssistantStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assistant/sessions": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** Eigene Aufträge an den KI-Assistenten (die letzten 50) */
+        get: operations["listAssistantSessions"];
+        put?: never;
+        /** Auftrag starten. Der Assistent arbeitet im Worker mit den Rechten der Person; Entwürfe ja, Festsetzen, Versenden und Löschen nie. 402 assistant_inactive ohne Add-on, 429 assistant_limit_reached, 503 assistant_unavailable ohne KI-Dienst. */
+        post: operations["startAssistantSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assistant/sessions/{id}": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        /** Auftrag mit Protokoll; mit since nur Einträge mit höherer Revision */
+        get: operations["getAssistantSession"];
+        put?: never;
+        post?: never;
+        /** Beendeten Auftrag samt Protokoll löschen */
+        delete: operations["deleteAssistantSession"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assistant/sessions/{id}/events": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        /** Server-Sent Events: je Änderung `data: <AssistantDetail>` mit den neuen oder geänderten Einträgen */
+        get: operations["streamAssistantSession"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assistant/sessions/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Beendeten Auftrag mit einer neuen Nachricht fortsetzen */
+        post: operations["sendAssistantMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assistant/sessions/{id}/answer": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Offene Frage des Assistenten beantworten */
+        post: operations["answerAssistant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assistant/sessions/{id}/approval": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Vorgeschlagene Aktion freigeben (der Worker führt sie aus) oder ablehnen */
+        post: operations["decideAssistantApproval"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assistant/sessions/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Laufenden oder wartenden Auftrag abbrechen */
+        post: operations["cancelAssistantSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenant/export": {
         parameters: {
             query?: never;
@@ -13923,6 +14141,103 @@ export interface components {
             /** @enum {string} */
             pendingBillingCycle?: "monthly" | "yearly";
             invoices: components["schemas"]["SaaSInvoice"][];
+            addons?: components["schemas"]["SaaSAddon"][];
+        };
+        SaaSAddon: {
+            code: string;
+            name: string;
+            description: string;
+            /** Format: int64 */
+            monthlyPriceCents: number;
+            /**
+             * Format: int64
+             * @description Nutzungslimit je Kalendermonat in Tokens
+             */
+            tokenLimit: number;
+            active: boolean;
+            /** @description Offene Rechnung; freigeschaltet nach Zahlungseingang */
+            paymentPending: boolean;
+            /** Format: date-time */
+            periodEnd?: string;
+            cancelAtPeriodEnd: boolean;
+        };
+        AssistantStatus: {
+            /** @description Ein KI-Dienst ist angebunden (opngw-Binding ai) */
+            available: boolean;
+            active: boolean;
+            paymentPending: boolean;
+            name: string;
+            description: string;
+            /** Format: int64 */
+            monthlyPriceCents: number;
+            /** Format: int64 */
+            tokenLimit: number;
+            /**
+             * Format: int64
+             * @description Verbrauch im laufenden Kalendermonat
+             */
+            tokensUsed: number;
+            /** Format: date-time */
+            periodEnd: string | null;
+            cancelAtPeriodEnd: boolean;
+        };
+        /** @enum {string} */
+        AssistantSessionStatus: "queued" | "running" | "waiting_input" | "waiting_approval" | "idle" | "failed" | "cancelled";
+        AssistantPending: {
+            /** @enum {string} */
+            kind: "question" | "approval";
+            /** Format: uuid */
+            eventId?: string;
+            question?: string;
+            options?: string[] | null;
+            label?: string;
+            summary?: string;
+            decision?: string;
+        };
+        AssistantSession: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            status: components["schemas"]["AssistantSessionStatus"];
+            pending: components["schemas"]["AssistantPending"] | null;
+            error: string | null;
+            page: string;
+            /** Format: int64 */
+            inputTokens: number;
+            /** Format: int64 */
+            outputTokens: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        AssistantEvent: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "user" | "message" | "tool" | "question" | "approval" | "notice";
+            /** @enum {string} */
+            status: "running" | "done" | "failed" | "pending" | "approved" | "rejected" | "answered" | "cancelled";
+            /** @description Je nach Art: text; tool, label, summary, kind (read|draft), href, linkLabel, error; question, options, answer; arguments, note */
+            data: {
+                [key: string]: unknown;
+            };
+            /**
+             * Format: int64
+             * @description Steigt bei jeder Änderung
+             */
+            rev: number;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AssistantDetail: {
+            session: components["schemas"]["AssistantSession"];
+            events: components["schemas"]["AssistantEvent"][];
+        };
+        AssistantInput: {
+            message: string;
+            /** @description Aktuelle Seite in Manduo als Kontext */
+            page?: string;
         };
         SignupInput: {
             name: string;
@@ -32372,6 +32687,337 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SaaSSubscription"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    requestAddon: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Stand des Add-ons */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaaSAddon"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    cancelAddon: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Stand des Add-ons */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaaSAddon"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getAssistantStatus: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantStatus"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listAssistantSessions: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["AssistantSession"][];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    startAssistantSession: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistantInput"];
+            };
+        };
+        responses: {
+            /** @description Eingeplant */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantSession"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getAssistantSession: {
+        parameters: {
+            query?: {
+                since?: number;
+            };
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantDetail"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    deleteAssistantSession: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Gelöscht */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    streamAssistantSession: {
+        parameters: {
+            query?: {
+                since?: number;
+            };
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ereignisstrom */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    sendAssistantMessage: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistantInput"];
+            };
+        };
+        responses: {
+            /** @description Eingeplant */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantSession"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    answerAssistant: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    answer: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Eingeplant */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantSession"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    decideAssistantApproval: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    approve: boolean;
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Eingeplant */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantSession"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    cancelAssistantSession: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Abgebrochen */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantSession"];
                 };
             };
             default: components["responses"]["Problem"];

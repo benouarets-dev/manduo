@@ -4863,6 +4863,104 @@ paths:
       responses:
         "200": { description: Abonnement reaktiviert, content: { application/json: { schema: { $ref: "#/components/schemas/SaaSSubscription" } } } }
         default: { $ref: "#/components/responses/Problem" }
+  /v1/subscription/addons/{code}:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }, { name: code, in: path, required: true, schema: { type: string } }]
+    post:
+      operationId: requestAddon
+      summary: Add-on buchen (offene Rechnung, freigeschaltet nach Zahlungseingang) oder vorgemerkte Kündigung zurücknehmen
+      responses:
+        "200": { description: Stand des Add-ons, content: { application/json: { schema: { $ref: "#/components/schemas/SaaSAddon" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/subscription/addons/{code}/cancel:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }, { name: code, in: path, required: true, schema: { type: string } }]
+    post:
+      operationId: cancelAddon
+      summary: Add-on zum Ende des bezahlten Zeitraums kündigen
+      responses:
+        "200": { description: Stand des Add-ons, content: { application/json: { schema: { $ref: "#/components/schemas/SaaSAddon" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/assistant/status:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }]
+    get:
+      operationId: getAssistantStatus
+      summary: Verfügbarkeit, Buchung und Monatsverbrauch des KI-Assistenten
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/AssistantStatus" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/assistant/sessions:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }]
+    get:
+      operationId: listAssistantSessions
+      summary: Eigene Aufträge an den KI-Assistenten (die letzten 50)
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/AssistantSession" } } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: startAssistantSession
+      summary: "Auftrag starten. Der Assistent arbeitet im Worker mit den Rechten der Person; Entwürfe ja, Festsetzen, Versenden und Löschen nie. 402 assistant_inactive ohne Add-on, 429 assistant_limit_reached, 503 assistant_unavailable ohne KI-Dienst."
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/AssistantInput" } } } }
+      responses:
+        "201": { description: Eingeplant, content: { application/json: { schema: { $ref: "#/components/schemas/AssistantSession" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/assistant/sessions/{id}:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }, { $ref: "#/components/parameters/ID" }]
+    get:
+      operationId: getAssistantSession
+      summary: Auftrag mit Protokoll; mit since nur Einträge mit höherer Revision
+      parameters: [{ name: since, in: query, schema: { type: integer, format: int64 } }]
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/AssistantDetail" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    delete:
+      operationId: deleteAssistantSession
+      summary: Beendeten Auftrag samt Protokoll löschen
+      responses:
+        "204": { description: Gelöscht }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/assistant/sessions/{id}/events:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }, { $ref: "#/components/parameters/ID" }]
+    get:
+      operationId: streamAssistantSession
+      summary: "Server-Sent Events: je Änderung `data: <AssistantDetail>` mit den neuen oder geänderten Einträgen"
+      parameters: [{ name: since, in: query, schema: { type: integer, format: int64 } }]
+      responses:
+        "200": { description: Ereignisstrom, content: { text/event-stream: { schema: { type: string } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/assistant/sessions/{id}/messages:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }, { $ref: "#/components/parameters/ID" }]
+    post:
+      operationId: sendAssistantMessage
+      summary: Beendeten Auftrag mit einer neuen Nachricht fortsetzen
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/AssistantInput" } } } }
+      responses:
+        "200": { description: Eingeplant, content: { application/json: { schema: { $ref: "#/components/schemas/AssistantSession" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/assistant/sessions/{id}/answer:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }, { $ref: "#/components/parameters/ID" }]
+    post:
+      operationId: answerAssistant
+      summary: Offene Frage des Assistenten beantworten
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [answer], properties: { answer: { type: string, maxLength: 4000 } } } } } }
+      responses:
+        "200": { description: Eingeplant, content: { application/json: { schema: { $ref: "#/components/schemas/AssistantSession" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/assistant/sessions/{id}/approval:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }, { $ref: "#/components/parameters/ID" }]
+    post:
+      operationId: decideAssistantApproval
+      summary: Vorgeschlagene Aktion freigeben (der Worker führt sie aus) oder ablehnen
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [approve], properties: { approve: { type: boolean }, note: { type: string, maxLength: 1000 } } } } } }
+      responses:
+        "200": { description: Eingeplant, content: { application/json: { schema: { $ref: "#/components/schemas/AssistantSession" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/assistant/sessions/{id}/cancel:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }, { $ref: "#/components/parameters/ID" }]
+    post:
+      operationId: cancelAssistantSession
+      summary: Laufenden oder wartenden Auftrag abbrechen
+      responses:
+        "200": { description: Abgebrochen, content: { application/json: { schema: { $ref: "#/components/schemas/AssistantSession" } } } }
+        default: { $ref: "#/components/responses/Problem" }
   /v1/tenant/export:
     get:
       operationId: exportTenantData
@@ -8694,6 +8792,87 @@ components:
         pendingPlanCode: { type: string, description: Vorgemerktes Upgrade, aktiv nach Zahlung der offenen Rechnung }
         pendingBillingCycle: { type: string, enum: [monthly, yearly] }
         invoices: { type: array, items: { $ref: "#/components/schemas/SaaSInvoice" } }
+        addons: { type: array, items: { $ref: "#/components/schemas/SaaSAddon" } }
+    SaaSAddon:
+      type: object
+      required: [code, name, description, monthlyPriceCents, tokenLimit, active, paymentPending, cancelAtPeriodEnd]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        description: { type: string }
+        monthlyPriceCents: { type: integer, format: int64 }
+        tokenLimit: { type: integer, format: int64, description: Nutzungslimit je Kalendermonat in Tokens }
+        active: { type: boolean }
+        paymentPending: { type: boolean, description: Offene Rechnung; freigeschaltet nach Zahlungseingang }
+        periodEnd: { type: string, format: date-time }
+        cancelAtPeriodEnd: { type: boolean }
+    AssistantStatus:
+      type: object
+      required: [available, active, paymentPending, name, description, monthlyPriceCents, tokenLimit, tokensUsed, periodEnd, cancelAtPeriodEnd]
+      properties:
+        available: { type: boolean, description: Ein KI-Dienst ist angebunden (opngw-Binding ai) }
+        active: { type: boolean }
+        paymentPending: { type: boolean }
+        name: { type: string }
+        description: { type: string }
+        monthlyPriceCents: { type: integer, format: int64 }
+        tokenLimit: { type: integer, format: int64 }
+        tokensUsed: { type: integer, format: int64, description: Verbrauch im laufenden Kalendermonat }
+        periodEnd: { type: [string, "null"], format: date-time }
+        cancelAtPeriodEnd: { type: boolean }
+    AssistantSessionStatus:
+      type: string
+      enum: [queued, running, waiting_input, waiting_approval, idle, failed, cancelled]
+    AssistantPending:
+      type: object
+      required: [kind]
+      properties:
+        kind: { type: string, enum: [question, approval] }
+        eventId: { type: string, format: uuid }
+        question: { type: string }
+        options: { type: [array, "null"], items: { type: string } }
+        label: { type: string }
+        summary: { type: string }
+        decision: { type: string }
+    AssistantSession:
+      type: object
+      required: [id, title, status, pending, error, page, inputTokens, outputTokens, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        status: { $ref: "#/components/schemas/AssistantSessionStatus" }
+        pending: { oneOf: [{ $ref: "#/components/schemas/AssistantPending" }, { type: "null" }] }
+        error: { type: [string, "null"] }
+        page: { type: string }
+        inputTokens: { type: integer, format: int64 }
+        outputTokens: { type: integer, format: int64 }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    AssistantEvent:
+      type: object
+      required: [id, kind, status, data, rev, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [user, message, tool, question, approval, notice] }
+        status: { type: string, enum: [running, done, failed, pending, approved, rejected, answered, cancelled] }
+        data:
+          type: object
+          description: "Je nach Art: text; tool, label, summary, kind (read|draft), href, linkLabel, error; question, options, answer; arguments, note"
+          additionalProperties: true
+        rev: { type: integer, format: int64, description: Steigt bei jeder Änderung }
+        createdAt: { type: string, format: date-time }
+    AssistantDetail:
+      type: object
+      required: [session, events]
+      properties:
+        session: { $ref: "#/components/schemas/AssistantSession" }
+        events: { type: array, items: { $ref: "#/components/schemas/AssistantEvent" } }
+    AssistantInput:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string, maxLength: 8000 }
+        page: { type: string, maxLength: 300, description: Aktuelle Seite in Manduo als Kontext }
     SignupInput:
       type: object
       required: [name, slug]

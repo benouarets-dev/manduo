@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/benouarets-dev/manduo/api/internal/alerts"
+	"github.com/benouarets-dev/manduo/api/internal/assistant"
 	"github.com/benouarets-dev/manduo/api/internal/automations"
 	"github.com/benouarets-dev/manduo/api/internal/billing"
 	"github.com/benouarets-dev/manduo/api/internal/blobs"
@@ -247,6 +248,11 @@ func worker(ctx context.Context) error {
 	tasks.Go(func() { blobs.Worker{Pool: pool, Log: log}.Run(ctx) })
 	tasks.Go(func() { notices.Run(ctx) })
 	tasks.Go(func() { flowRuns.Run(ctx) })
+	// KI-Assistent: nur mit KI-Dienst (opngw-Binding `ai`, MANDUO_AI_URL).
+	if model := assistant.GatewayFromEnv(); model != nil {
+		agent := assistant.Runner{Pool: pool, Log: log, Model: model, Call: httpapi.NewAssistantCaller(pool, box, log, webhookSender())}
+		tasks.Go(func() { agent.Run(ctx) })
+	}
 	if opngwClient != nil {
 		tasks.Go(func() { opngw.ReconcileLoop(ctx, opngwClient, pool, log, time.Minute) })
 	}

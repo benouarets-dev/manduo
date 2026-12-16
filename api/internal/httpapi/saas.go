@@ -8,7 +8,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
+	"github.com/benouarets-dev/manduo/api/internal/database"
 	"github.com/benouarets-dev/manduo/api/internal/identity"
 	"github.com/benouarets-dev/manduo/api/internal/saas"
 )
@@ -51,6 +53,20 @@ func (s *server) saasRoutes(mux *http.ServeMux) {
 		sub, err := saas.ReactivateSubscription(c.ctx, c.tx, c.actor)
 		return result{status: http.StatusOK, body: sub}, mapSaaSError(err)
 	}))
+	addon := func(fn func(context.Context, pgx.Tx, database.Actor, string) (saas.Addon, error)) http.HandlerFunc {
+		return s.staff(identity.Role.CanManage, func(c call) (result, error) {
+			out, err := fn(c.ctx, c.tx, c.actor, c.req.PathValue("code"))
+			switch {
+			case errors.Is(err, saas.ErrUnknownAddon):
+				return result{}, fail(http.StatusNotFound, "not_found")
+			case errors.Is(err, saas.ErrAddonActive), errors.Is(err, saas.ErrAddonState):
+				return result{}, fail(http.StatusConflict, "addon_state")
+			}
+			return result{status: http.StatusOK, body: out}, mapSaaSError(err)
+		})
+	}
+	mux.HandleFunc("POST /v1/subscription/addons/{code}", addon(saas.RequestAddon))
+	mux.HandleFunc("POST /v1/subscription/addons/{code}/cancel", addon(saas.CancelAddon))
 	mux.HandleFunc("GET /v1/tenant/export", s.staff(identity.Role.CanManage, func(c call) (result, error) {
 		if !c.actor.Role.CanManage() {
 			return result{}, fail(http.StatusForbidden, "forbidden")

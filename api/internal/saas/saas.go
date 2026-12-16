@@ -102,8 +102,9 @@ type Subscription struct {
 	AvailablePlans     []Plan        `json:"availablePlans"`
 	Invoices           []SaaSInvoice `json:"invoices"`
 	// PendingPlanCode: Vorgemerktes Upgrade, aktiv erst nach Zahlung der offenen Rechnung.
-	PendingPlanCode     string `json:"pendingPlanCode,omitempty"`
-	PendingBillingCycle string `json:"pendingBillingCycle,omitempty"`
+	PendingPlanCode     string  `json:"pendingPlanCode,omitempty"`
+	PendingBillingCycle string  `json:"pendingBillingCycle,omitempty"`
+	Addons              []Addon `json:"addons"`
 }
 
 type SignupInput struct {
@@ -383,7 +384,11 @@ LIMIT 50`, a.TenantID)
 		}
 		out.Invoices = append(out.Invoices, inv)
 	}
-	return out, invRows.Err()
+	if err := invRows.Err(); err != nil {
+		return Subscription{}, err
+	}
+	out.Addons, err = ListAddons(ctx, tx, a)
+	return out, err
 }
 
 // ChangePlan wechselt den Tarif / Zyklus, aktiviert ggf. aus der Testphase und erzeugt eine SaaS-Rechnung.
@@ -889,4 +894,126 @@ func OperatorConfirmPayment(ctx context.Context, pool *pgxpool.Pool, operatorUse
 		return ErrInvoiceNotOpen
 	}
 	return err
+}
+
+// Addon ist ein zubuchbares Add-on mit dem Stand des Mandanten.
+type Addon struct {
+	Code              string     `json:"code"`
+	Name              string     `json:"name"`
+	Description       string     `json:"description"`
+	MonthlyPriceCents int64      `json:"monthlyPriceCents"`
+	TokenLimit        int64      `json:"tokenLimit"`
+	Active            bool       `json:"active"`
+	PaymentPending    bool       `json:"paymentPending"`
+	PeriodEnd         *time.Time `json:"periodEnd,omitempty"`
+	CancelAtPeriodEnd bool       `json:"cancelAtPeriodEnd"`
+}
+
+var (
+	ErrUnknownAddon = errors.New("unknown addon")
+	ErrAddonActive  = errors.New("addon already active")
+	ErrAddonState   = errors.New("addon not active")
+)
+
+// ListAddons zeigt alle Add-ons mit Buchungsstand.
+func ListAddons(ctx context.Context, tx pgx.Tx, a database.Actor) ([]Addon, error) {
+	rows, err := tx.Query(ctx, `
+SELECT d.code, d.name, d.description, d.monthly_price_cents, d.monthly_token_limit,
+  tenant_addon_active($1, d.code), t.current_period_end, coalesce(t.cancel_at_period_end, false),
+  EXISTS (SELECT 1 FROM saas_invoices i WHERE i.tenant_id = $1 AND i.addon_code = d.code AND i.status = 'open')
+FROM saas_addons d
+LEFT JOIN tenant_addons t ON t.tenant_id = $1 AND t.addon_code = d.code
+ORDER BY d.sort_order, d.code`, a.TenantID)
+	if err != nil {
+		return nil, err
+	}
+	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Addon, error) {
+		var x Addon
+		return x, row.Scan(&x.Code, &x.Name, &x.Description, &x.MonthlyPriceCents, &x.TokenLimit,
+			&x.Active, &x.PeriodEnd, &x.CancelAtPeriodEnd, &x.PaymentPending)
+	})
+	if out == nil {
+		out = []Addon{}
+	}
+	return out, err
+}
+
+func getAddon(ctx context.Context, tx pgx.Tx, a database.Actor, code string) (Addon, error) {
+	items, err := ListAddons(ctx, tx, a)
+	if err != nil {
+		return Addon{}, err
+	}
+	for _, x := range items {
+		if x.Code == code {
+			return x, nil
+		}
+	}
+	return Addon{}, ErrUnknownAddon
+}
+
+// RequestAddon bucht ein Add-on. Wie bei teureren Tarifen entsteht eine offene Rechnung;
+// freigeschaltet wird nach Bestätigung des Zahlungseingangs durch den Betreiber. Eine
+// vorgemerkte Kündigung wird dagegen einfach zurückgenommen.
+func RequestAddon(ctx context.Context, tx pgx.Tx, a database.Actor, code string) (Addon, error) {
+	addon, err := getAddon(ctx, tx, a, code)
+	if err != nil {
+		return addon, err
+	}
+	switch {
+	case addon.Active && addon.CancelAtPeriodEnd:
+		if _, err := tx.Exec(ctx, `UPDATE tenant_addons SET cancel_at_period_end = false, updated_at = now() WHERE tenant_id = $1 AND addon_code = $2`,
+			a.TenantID, code); err != nil {
+			return addon, err
+		}
+		if err := database.Audit(ctx, tx, a, "subscription.addon_reactivated", "tenant", a.TenantID); err != nil {
+			return addon, err
+		}
+		return getAddon(ctx, tx, a, code)
+	case addon.Active:
+		return addon, ErrAddonActive
+	case addon.PaymentPending:
+		return addon, nil
+	}
+	sub, err := GetSubscription(ctx, tx, a)
+	if err != nil {
+		return addon, err
+	}
+	num, err := database.Number(ctx, tx, a, "SAAS")
+	if err != nil {
+		return addon, err
+	}
+	now := time.Now().UTC()
+	net := addon.MonthlyPriceCents
+	tax := (net*19 + 50) / 100
+	if _, err := tx.Exec(ctx, `
+INSERT INTO saas_invoices (tenant_id, number, plan_code, billing_cycle, period_start, period_end,
+  net_cents, tax_cents, gross_cents, status, issued_at, addon_code)
+VALUES ($1, $2, $3, 'monthly', $4::date, $5::date, $6, $7, $8, 'open', $9, $10)`,
+		a.TenantID, num, sub.PlanCode, now.Format(time.DateOnly), now.AddDate(0, 1, 0).Format(time.DateOnly),
+		net, tax, net+tax, now, code); err != nil {
+		return addon, err
+	}
+	if err := database.Audit(ctx, tx, a, "subscription.addon_requested", "tenant", a.TenantID); err != nil {
+		return addon, err
+	}
+	return getAddon(ctx, tx, a, code)
+}
+
+// CancelAddon kündigt ein Add-on zum Ende des bezahlten Zeitraums.
+func CancelAddon(ctx context.Context, tx pgx.Tx, a database.Actor, code string) (Addon, error) {
+	addon, err := getAddon(ctx, tx, a, code)
+	if err != nil {
+		return addon, err
+	}
+	if !addon.Active || addon.CancelAtPeriodEnd {
+		return addon, ErrAddonState
+	}
+	if _, err := tx.Exec(ctx, `UPDATE tenant_addons SET cancel_at_period_end = true, updated_at = now() WHERE tenant_id = $1 AND addon_code = $2`,
+		a.TenantID, code); err != nil {
+		return addon, err
+	}
+	if err := database.Audit(ctx, tx, a, "subscription.addon_cancelled", "tenant", a.TenantID); err != nil {
+		return addon, err
+	}
+	return getAddon(ctx, tx, a, code)
 }

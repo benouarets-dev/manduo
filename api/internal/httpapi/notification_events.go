@@ -18,7 +18,9 @@ import (
 // entsteht. Quelle ist der Postgres-Kanal manduo_notifications (Trigger auf notifications), so
 // kommen auch Meldungen aus dem Worker-Prozess sofort an.
 type notificationBus struct {
-	pool    *pgxpool.Pool
+	pool *pgxpool.Pool
+	// channel ist der Postgres-Kanal, Standard manduo_notifications.
+	channel string
 	once    sync.Once
 	mu      sync.Mutex
 	clients map[string]map[chan struct{}]struct{}
@@ -70,7 +72,11 @@ func (b *notificationBus) listen(ctx context.Context) {
 				return err
 			}
 			defer conn.Release()
-			if _, err := conn.Exec(ctx, `LISTEN manduo_notifications`); err != nil {
+			channel := b.channel
+			if channel == "" {
+				channel = "manduo_notifications"
+			}
+			if _, err := conn.Exec(ctx, "LISTEN "+pgx.Identifier{channel}.Sanitize()); err != nil {
 				return err
 			}
 			for {
