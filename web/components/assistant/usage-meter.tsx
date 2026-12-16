@@ -28,7 +28,7 @@ export function UsageMeter({
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={percent}
-        className="h-1.5 overflow-hidden rounded-full bg-muted"
+        className="h-1 overflow-hidden rounded-full bg-muted"
       >
         <div
           className={
@@ -36,7 +36,7 @@ export function UsageMeter({
               ? "h-full bg-destructive"
               : share >= 0.7
                 ? "h-full bg-amber-500"
-                : "h-full bg-kumo-brand"
+                : "h-full bg-foreground"
           }
           style={{ width: `${percent}%` }}
         />

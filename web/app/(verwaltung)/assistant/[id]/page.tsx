@@ -29,7 +29,7 @@ export default async function Page({ params }: PageProps<"/assistant/[id]">) {
       />
       <SessionView
         initial={detail}
-        className="h-[calc(100dvh-12rem)] min-h-96 rounded-lg border"
+        className="mx-auto h-[calc(100dvh-12rem)] min-h-96 max-w-2xl"
       />
     </>
   )

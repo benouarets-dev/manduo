@@ -6,15 +6,16 @@ import { sessionStatus } from "@/components/assistant/status"
 import { NewSession } from "@/components/assistant/new-session"
 import { UsageMeter } from "@/components/assistant/usage-meter"
 import { PageHeader } from "@/components/page-header"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { api, type Schemas } from "@/lib/api"
 
 export const metadata: Metadata = { title: "KI-Assistent" }
 
 const dateTime = new Intl.DateTimeFormat("de-DE", {
-  dateStyle: "short",
-  timeStyle: "short",
+  day: "numeric",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
 })
 
 export default async function Page() {
@@ -57,7 +58,10 @@ export default async function Page() {
       ) : (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <section aria-labelledby="sessions" className="min-w-0 space-y-3">
-            <h2 id="sessions" className="text-sm font-semibold">
+            <h2
+              id="sessions"
+              className="text-[13px] font-medium text-muted-foreground"
+            >
               Deine Aufträge
             </h2>
             {items.length === 0 ? (
@@ -66,24 +70,24 @@ export default async function Page() {
                 soll, oder öffne den Assistenten oben rechts auf jeder Seite.
               </p>
             ) : (
-              <ul className="divide-y rounded-lg border">
+              <ul className="-mx-3">
                 {items.map((s) => (
                   <li key={s.id}>
                     <Link
                       href={`/assistant/${s.id}`}
-                      className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-muted/50"
+                      className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
                     >
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-medium">
-                          {s.title}
-                        </span>
-                        <span className="text-xs text-muted-foreground">
-                          {dateTime.format(new Date(s.updatedAt))}
-                        </span>
-                      </span>
-                      <Badge variant={sessionStatus[s.status].variant}>
+                      <span
+                        aria-hidden
+                        className={`size-1.5 shrink-0 rounded-full ${sessionStatus[s.status].dot}`}
+                      />
+                      <span className="min-w-0 flex-1 truncate">{s.title}</span>
+                      <span className="hidden shrink-0 text-[12px] text-muted-foreground sm:inline">
                         {sessionStatus[s.status].label}
-                      </Badge>
+                      </span>
+                      <span className="shrink-0 text-[12px] text-muted-foreground tabular-nums">
+                        {dateTime.format(new Date(s.updatedAt))}
+                      </span>
                     </Link>
                   </li>
                 ))}
@@ -92,7 +96,7 @@ export default async function Page() {
           </section>
           <aside className="space-y-4">
             <NewSession />
-            <div className="rounded-lg border p-4">
+            <div className="px-1">
               <UsageMeter status={status} />
             </div>
           </aside>

@@ -8,11 +8,10 @@ import { SessionView } from "./session-view"
 export function NewSession() {
   const router = useRouter()
   return (
-    <div className="rounded-lg border">
-      <p className="border-b px-4 py-3 text-sm font-semibold">Neuer Auftrag</p>
+    <div className="rounded-2xl border bg-card">
       <SessionView
         initial={null}
-        className="max-h-[28rem]"
+        className="h-[26rem]"
         onStarted={(id) => router.push(`/assistant/${id}`)}
       />
     </div>

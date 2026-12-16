@@ -5,8 +5,8 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useState, useTransition } from "react"
 
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { cn } from "cn"
 import {
   Sheet,
   SheetContent,
@@ -26,7 +26,6 @@ import {
 } from "./actions"
 import { SessionView } from "./session-view"
 import { sessionStatus } from "./status"
-import { UsageMeter } from "./usage-meter"
 
 const storageKey = "manduo.assistant.session"
 
@@ -109,27 +108,33 @@ export function AssistantPanel() {
         <span className="hidden sm:inline">Assistent</span>
       </Button>
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent className="flex flex-col gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg">
-          <SheetHeader className="border-b pr-12">
-            <SheetTitle className="flex items-center gap-2">
-              <SparklesIcon aria-hidden className="size-4" /> KI-Assistent
-              {current && view === "session" && (
-                <Badge variant={sessionStatus[current.status].variant}>
-                  {sessionStatus[current.status].label}
-                </Badge>
-              )}
-            </SheetTitle>
-            <SheetDescription className="truncate">
-              {view === "list"
-                ? "Deine letzten Aufträge"
-                : (current?.title ??
-                  "Erledigt Aufgaben bis zum Entwurf. Festsetzen und Versenden bleiben bei dir.")}
-            </SheetDescription>
+        <SheetContent className="flex flex-col gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md">
+          <SheetHeader className="flex h-14 flex-row items-center gap-2 space-y-0 px-5 pr-14">
+            <div className="min-w-0 flex-1">
+              <SheetTitle className="flex items-center gap-2 text-sm font-medium">
+                {view === "list" ? "Verlauf" : "Assistent"}
+                {current && view === "session" && (
+                  <span className="flex items-center gap-1.5 text-[12px] font-normal text-muted-foreground">
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "size-1.5 rounded-full",
+                        sessionStatus[current.status].dot
+                      )}
+                    />
+                    {sessionStatus[current.status].label}
+                  </span>
+                )}
+              </SheetTitle>
+              <SheetDescription className="sr-only">
+                {current?.title ??
+                  "Erledigt Aufgaben bis zum Entwurf. Festsetzen und Versenden bleiben bei dir."}
+              </SheetDescription>
+            </div>
             {ready && (
-              <div className="flex flex-wrap gap-2 pt-1">
-                <Button
-                  size="sm"
-                  variant="outline"
+              <div className="flex items-center gap-0.5">
+                <IconButton
+                  label="Neuer Auftrag"
                   onClick={() => {
                     remember(null)
                     setDetail(null)
@@ -137,11 +142,17 @@ export function AssistantPanel() {
                     setView("session")
                   }}
                 >
-                  <PlusIcon aria-hidden /> Neuer Auftrag
-                </Button>
-                <Button size="sm" variant="ghost" onClick={showList}>
-                  <HistoryIcon aria-hidden /> Verlauf
-                </Button>
+                  <PlusIcon aria-hidden className="size-4" />
+                </IconButton>
+                <IconButton
+                  label="Verlauf"
+                  pressed={view === "list"}
+                  onClick={() =>
+                    view === "list" ? setView("session") : showList()
+                  }
+                >
+                  <HistoryIcon aria-hidden className="size-4" />
+                </IconButton>
               </div>
             )}
           </SheetHeader>
@@ -152,26 +163,29 @@ export function AssistantPanel() {
             </div>
           ) : !status.available ? (
             <Gate
-              title="KI-Dienst nicht angebunden"
-              text="Der KI-Assistent ist auf dieser Installation noch nicht eingerichtet."
+              title="Noch nicht eingerichtet"
+              text="Auf dieser Installation ist kein KI-Dienst angebunden."
             />
           ) : !status.active ? (
             <Gate
-              title={status.name}
+              title={
+                status.paymentPending
+                  ? "Gleich startklar"
+                  : "Assistent hinzubuchen"
+              }
               text={
                 status.paymentPending
                   ? "Die Buchung ist eingegangen. Der Assistent wird freigeschaltet, sobald die Rechnung bezahlt ist."
                   : status.description
               }
               action={
-                <Button
-                  size="sm"
-                  nativeButton={false}
-                  render={<Link href="/settings?tab=subscription" />}
+                <Link
+                  href="/settings?tab=subscription"
                   onClick={() => setOpen(false)}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-full bg-foreground px-4 text-[13px] font-medium text-background focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
                 >
                   {status.paymentPending ? "Zum Abo" : "Im Abo hinzubuchen"}
-                </Button>
+                </Link>
               }
             />
           ) : view === "list" ? (
@@ -186,22 +200,59 @@ export function AssistantPanel() {
               }}
             />
           ) : (
-            <>
-              <SessionView
-                key={detail?.session.id ?? "new"}
-                initial={detail}
-                className="flex-1"
-                onStarted={(id) => remember(id)}
-                onSession={setCurrent}
-              />
-              <div className="border-t px-4 py-2">
-                <UsageMeter status={status} compact />
-              </div>
-            </>
+            <SessionView
+              key={detail?.session.id ?? "new"}
+              initial={detail}
+              className="flex-1"
+              onStarted={(id) => remember(id)}
+              onSession={setCurrent}
+              footnote={
+                <span className="flex items-center justify-between gap-2">
+                  <span>
+                    Entwürfe ja · Festsetzen und Versenden bleiben bei dir
+                  </span>
+                  <span className="tabular-nums">
+                    {Math.min(
+                      100,
+                      Math.round(
+                        (status.tokensUsed / Math.max(1, status.tokenLimit)) *
+                          100
+                      )
+                    )}{" "}
+                    % genutzt
+                  </span>
+                </span>
+              }
+            />
           )}
         </SheetContent>
       </Sheet>
     </>
+  )
+}
+
+function IconButton({
+  label,
+  pressed,
+  onClick,
+  children,
+}: {
+  label: string
+  pressed?: boolean
+  onClick: () => void
+  children: React.ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      aria-pressed={pressed}
+      onClick={onClick}
+      className="flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none aria-pressed:bg-muted aria-pressed:text-foreground"
+    >
+      {children}
+    </button>
   )
 }
 
@@ -215,17 +266,21 @@ function Gate({
   action?: React.ReactNode
 }) {
   return (
-    <div className="space-y-3 p-4 text-sm">
-      <p className="font-medium">{title}</p>
-      <p className="text-muted-foreground">{text}</p>
-      {action}
+    <div className="flex flex-1 flex-col justify-end gap-3 px-5 pb-8">
+      <h2 className="text-lg font-medium tracking-tight">{title}</h2>
+      <p className="max-w-sm text-[13px] leading-relaxed text-muted-foreground">
+        {text}
+      </p>
+      {action && <div className="pt-1">{action}</div>}
     </div>
   )
 }
 
 const dateTime = new Intl.DateTimeFormat("de-DE", {
-  dateStyle: "short",
-  timeStyle: "short",
+  day: "numeric",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
 })
 
 function SessionList({
@@ -246,38 +301,47 @@ function SessionList({
   }
   if (sessions.length === 0) {
     return (
-      <p className="p-4 text-sm text-muted-foreground">Noch keine Aufträge.</p>
+      <p className="px-5 py-6 text-[13px] text-muted-foreground">
+        Noch keine Aufträge.
+      </p>
     )
   }
   return (
-    <ul className="flex-1 divide-y overflow-y-auto">
-      {sessions.map((s) => (
-        <li key={s.id}>
-          <button
-            type="button"
-            className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm hover:bg-muted/50"
-            onClick={() => onOpen(s.id)}
-          >
-            <span className="min-w-0 flex-1">
-              <span className="block truncate font-medium">{s.title}</span>
-              <span className="text-xs text-muted-foreground">
+    <div className="flex-1 overflow-y-auto px-2 pb-4">
+      <ul>
+        {sessions.map((s) => (
+          <li key={s.id}>
+            <button
+              type="button"
+              className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
+              onClick={() => onOpen(s.id)}
+            >
+              <span
+                aria-hidden
+                className={cn(
+                  "size-1.5 shrink-0 rounded-full",
+                  sessionStatus[s.status].dot
+                )}
+              />
+              <span className="min-w-0 flex-1 truncate text-[13px]">
+                {s.title}
+              </span>
+              <span className="shrink-0 text-[12px] text-muted-foreground tabular-nums">
+                <span className="sr-only">
+                  {sessionStatus[s.status].label},{" "}
+                </span>
                 {dateTime.format(new Date(s.updatedAt))}
               </span>
-            </span>
-            <Badge variant={sessionStatus[s.status].variant}>
-              {sessionStatus[s.status].label}
-            </Badge>
-          </button>
-        </li>
-      ))}
-      <li className="px-4 py-3">
-        <Link
-          href="/assistant"
-          className="text-sm text-kumo-link hover:underline"
-        >
-          Alle Aufträge ansehen
-        </Link>
-      </li>
-    </ul>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <Link
+        href="/assistant"
+        className="mt-2 block px-3 py-2 text-[12px] text-muted-foreground hover:text-foreground"
+      >
+        Alle Aufträge
+      </Link>
+    </div>
   )
 }

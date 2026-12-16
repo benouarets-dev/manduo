@@ -7,13 +7,39 @@ export const sessionStatus: Record<
   {
     label: string
     variant: "default" | "secondary" | "destructive" | "success" | "warning"
+    /** Farbe des Statuspunkts. */
+    dot: string
   }
 > = {
-  queued: { label: "Startet", variant: "secondary" },
-  running: { label: "Arbeitet", variant: "default" },
-  waiting_input: { label: "Frage an dich", variant: "warning" },
-  waiting_approval: { label: "Freigabe nötig", variant: "warning" },
-  idle: { label: "Fertig", variant: "success" },
-  failed: { label: "Angehalten", variant: "destructive" },
-  cancelled: { label: "Abgebrochen", variant: "secondary" },
+  queued: {
+    label: "Startet",
+    variant: "secondary",
+    dot: "bg-kumo-brand motion-safe:animate-pulse",
+  },
+  running: {
+    label: "Arbeitet",
+    variant: "default",
+    dot: "bg-kumo-brand motion-safe:animate-pulse",
+  },
+  waiting_input: {
+    label: "Frage an dich",
+    variant: "warning",
+    dot: "bg-amber-500",
+  },
+  waiting_approval: {
+    label: "Freigabe nötig",
+    variant: "warning",
+    dot: "bg-amber-500",
+  },
+  idle: { label: "Fertig", variant: "success", dot: "bg-emerald-500" },
+  failed: {
+    label: "Angehalten",
+    variant: "destructive",
+    dot: "bg-destructive",
+  },
+  cancelled: {
+    label: "Abgebrochen",
+    variant: "secondary",
+    dot: "bg-muted-foreground/40",
+  },
 }
