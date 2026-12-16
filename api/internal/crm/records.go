@@ -224,7 +224,8 @@ func SaveRecord(ctx context.Context, tx pgx.Tx, a database.Actor, key string, id
 		return Record{}, err
 	}
 
-	if id == uuid.Nil {
+	created := id == uuid.Nil
+	if created {
 		err = tx.QueryRow(ctx, `
 INSERT INTO crm_records (tenant_id, table_key, name, values) VALUES ($1, $2, $3, $4::jsonb) RETURNING id`,
 			a.TenantID, key, strings.TrimSpace(in.Name), body).Scan(&id)
@@ -267,7 +268,34 @@ AND ($4::boolean OR NOT EXISTS (
 			return Record{}, err
 		}
 	}
+	action := "crm.record_updated"
+	if created {
+		action = "crm.record_created"
+	}
+	if a.UserID != uuid.Nil {
+		if err := database.Audit(ctx, tx, a, action, "crm_record", id); err != nil {
+			return Record{}, err
+		}
+	}
 	return scanRecord(tx.QueryRow(ctx, recordSelect+` AND r.id = $4`, a.TenantID, key, showInvoices, id))
+}
+
+// GetRecordByID liest einen Datensatz ohne bekannte Tabelle, etwa für Automatisierungen.
+func GetRecordByID(ctx context.Context, tx pgx.Tx, a database.Actor, id uuid.UUID) (RelatedRecord, Record, error) {
+	var related RelatedRecord
+	err := tx.QueryRow(ctx, `
+SELECT r.table_key, coalesce(t.definition->>'name', r.table_key)
+FROM crm_records r JOIN crm_tables t ON (t.tenant_id, t.key) = (r.tenant_id, r.table_key)
+WHERE r.tenant_id = $1 AND r.id = $2`, a.TenantID, id).Scan(&related.TableKey, &related.TableName)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return related, Record{}, customers.ErrNotFound
+	}
+	if err != nil {
+		return related, Record{}, err
+	}
+	rec, err := scanRecord(tx.QueryRow(ctx, recordSelect+` AND r.id = $4`, a.TenantID, related.TableKey, canSeeInvoices(a), id))
+	related.ID, related.Name = rec.ID, rec.Name
+	return related, rec, err
 }
 
 func writeRelation(ctx context.Context, tx pgx.Tx, a database.Actor, table string, record uuid.UUID, field Field, target uuid.UUID) error {

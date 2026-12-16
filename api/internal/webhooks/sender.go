@@ -127,3 +127,15 @@ func (s *Sender) send(ctx context.Context, target, event, secret string, id uuid
 	message := fmt.Sprintf("HTTP %d", code)
 	return sendResult{code: &code, message: &message}
 }
+
+// HTTPClient liefert den abgesicherten Client: keine Weiterleitungen, im Betrieb nur
+// öffentliche Ziele.
+func (s *Sender) HTTPClient() *http.Client { return s.client }
+
+// CheckURL prüft ein Ziel nach denselben Regeln wie Webhook-Adressen.
+func (s *Sender) CheckURL(u *url.URL) error {
+	if !s.validURL(u.String()) {
+		return errors.New("Ungültige oder nicht erlaubte Zieladresse. Erlaubt sind öffentliche HTTPS-Adressen.")
+	}
+	return nil
+}

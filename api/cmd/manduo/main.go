@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/benouarets-dev/manduo/api/internal/alerts"
+	"github.com/benouarets-dev/manduo/api/internal/automations"
 	"github.com/benouarets-dev/manduo/api/internal/billing"
 	"github.com/benouarets-dev/manduo/api/internal/blobs"
 	"github.com/benouarets-dev/manduo/api/internal/collab"
@@ -212,6 +213,8 @@ func worker(ctx context.Context) error {
 		Client:  func(token string) *sevdesk.Client { return sevdesk.New(sevdesk.BaseURL, token) },
 	}
 	deliveries := webhooks.Worker{Pool: pool, Box: box, Log: log, Sender: webhookSender(), Metrics: metrics}
+	flowRuns := automations.Worker{Pool: pool, Log: log, Metrics: metrics,
+		Service: automations.NewService(automations.NewRegistry(webhookSender()), box)}
 	queue := jobs.Worker{Pool: pool, Log: log, Metrics: metrics}
 	recurring := billing.RecurringWorker{Pool: pool, Log: log}
 	cards := billing.CardCollectionWorker{Pool: pool, Box: box, Log: log}
@@ -243,6 +246,7 @@ func worker(ctx context.Context) error {
 	tasks.Go(func() { inboxes.Run(ctx) })
 	tasks.Go(func() { blobs.Worker{Pool: pool, Log: log}.Run(ctx) })
 	tasks.Go(func() { notices.Run(ctx) })
+	tasks.Go(func() { flowRuns.Run(ctx) })
 	if opngwClient != nil {
 		tasks.Go(func() { opngw.ReconcileLoop(ctx, opngwClient, pool, log, time.Minute) })
 	}

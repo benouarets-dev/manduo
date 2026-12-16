@@ -24,6 +24,7 @@ import (
 	"google.golang.org/grpc"
 
 	"github.com/benouarets-dev/manduo/api/internal/apikeys"
+	"github.com/benouarets-dev/manduo/api/internal/automations"
 	"github.com/benouarets-dev/manduo/api/internal/billing"
 	"github.com/benouarets-dev/manduo/api/internal/collab"
 	"github.com/benouarets-dev/manduo/api/internal/customers"
@@ -49,6 +50,7 @@ type server struct {
 	paymentTransport http.RoundTripper
 	printHub         *printHub
 	notifications    *notificationBus
+	automations      *automations.Service
 }
 
 type result struct {
@@ -99,7 +101,8 @@ func NewWithPrintGateway(pool *pgxpool.Pool, auth identity.Authenticator, box *s
 }
 
 func newHandlerWithServer(pool *pgxpool.Pool, auth identity.Authenticator, box *secrets.Box, log *slog.Logger, webhookSender *webhooks.Sender, paymentTransport http.RoundTripper, oauthConfig ...mcpoauth.Config) (http.Handler, *server) {
-	s := &server{pool, auth, box, log, realtime.NewHub(), webhookSender, paymentTransport, newPrintHub(), &notificationBus{pool: pool}}
+	s := &server{pool, auth, box, log, realtime.NewHub(), webhookSender, paymentTransport, newPrintHub(), &notificationBus{pool: pool},
+		automations.NewService(automations.NewRegistry(webhookSender), box)}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
 	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, r *http.Request) {
@@ -141,6 +144,7 @@ func newHandlerWithServer(pool *pgxpool.Pool, auth identity.Authenticator, box *
 	s.savedViewRoutes(mux)
 	s.m2Routes(mux)
 	s.webhookRoutes(mux)
+	s.automationRoutes(mux)
 	s.signatureRoutes(mux)
 	s.docusealRoutes(mux)
 	s.stalwartRoutes(mux)

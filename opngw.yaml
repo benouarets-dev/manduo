@@ -182,6 +182,12 @@ components:
       - host: api.manduo.app
         prefix: /.well-known/oauth-protected-resource
         access: { public: true }
+      # Eingehende Webhooks für Automatisierungen: Token in der Adresse, optional HMAC.
+      - host: api.manduo.app
+        prefix: /v1/automation-hooks
+        access: { public: true }
+        rate_limits:
+          - { key: ip, requests: 120, window_seconds: 60 }
       # Portal-Metadaten werden vor der Anmeldung gebraucht.
       - host: api.manduo.app
         prefix: /v1/portals

@@ -344,18 +344,23 @@ func (e *Engine) run(ctx context.Context, f Flow, st *State, env Env, step *Step
 	if !ok || action.Run == nil {
 		return nil, fmt.Errorf("unbekannter Schritt %q", step.Type)
 	}
-	resolved, err := Resolve(map[string]any(step.Params), scope)
+	raw := make(map[string]any, len(step.Params)+len(action.Params))
+	for _, p := range action.Params {
+		if p.Default != nil {
+			raw[p.Key] = p.Default
+		}
+	}
+	for k, v := range step.Params {
+		if v != nil && v != "" {
+			raw[k] = v
+		}
+	}
+	resolved, err := Resolve(raw, scope)
 	if err != nil {
 		return nil, err
 	}
 	params, _ := resolved.(map[string]any)
-	if params == nil {
-		params = map[string]any{}
-	}
 	for _, p := range action.Params {
-		if _, set := params[p.Key]; !set && p.Default != nil {
-			params[p.Key] = p.Default
-		}
 		if p.Required && isEmpty(normalize(params[p.Key])) {
 			return nil, fmt.Errorf("%s fehlt", p.Label)
 		}

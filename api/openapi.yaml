@@ -3562,6 +3562,124 @@ paths:
       responses:
         "200": { description: Letzte Zustellungen, content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/WebhookDelivery" } } } } } } }
         default: { $ref: "#/components/responses/Problem" }
+  /v1/automations/catalog:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }]
+    get:
+      operationId: getAutomationCatalog
+      summary: Auslöser, Ereignisse, Schritte und Operatoren für den Flow-Editor
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/AutomationCatalog" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/automations:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }]
+    get:
+      operationId: listAutomations
+      summary: Flows des Mandanten; ohne Verwaltungsrechte nur ID, Name und Auslöser
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/Automation" } } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: createAutomation
+      summary: Flow anlegen (inaktiv)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/AutomationInput" } } } }
+      responses:
+        "201": { description: Flow mit einmalig angezeigtem Geheimnis und Webhook-Token, content: { application/json: { schema: { $ref: "#/components/schemas/AutomationSaved" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/automations/{id}:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }, { $ref: "#/components/parameters/ID" }]
+    get:
+      operationId: getAutomation
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Automation" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    put:
+      operationId: updateAutomation
+      summary: Definition ersetzen; laufende Läufe behalten ihre Fassung
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/AutomationInput" } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/AutomationSaved" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    delete:
+      operationId: deleteAutomation
+      responses:
+        "204": { description: Gelöscht }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/automations/{id}/activate:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }, { $ref: "#/components/parameters/ID" }]
+    post:
+      operationId: activateAutomation
+      summary: Flow einschalten; die handelnde Person übernimmt die Ausführungsrechte
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Automation" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/automations/{id}/deactivate:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }, { $ref: "#/components/parameters/ID" }]
+    post:
+      operationId: deactivateAutomation
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Automation" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/automations/{id}/credentials:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }, { $ref: "#/components/parameters/ID" }]
+    post:
+      operationId: rotateAutomationCredentials
+      summary: Neues Geheimnis und bei Webhook-Flows eine neue Adresse erzeugen
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/AutomationSaved" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/automations/{id}/run:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }, { $ref: "#/components/parameters/ID" }]
+    post:
+      operationId: runAutomation
+      summary: Flow manuell starten (auch inaktiv, etwa als Testlauf). Erlaubt mit Schreibrecht.
+      requestBody: { content: { application/json: { schema: { type: object, properties: { input: { type: object, additionalProperties: true } } } } } }
+      responses:
+        "202": { description: Lauf eingeplant, content: { application/json: { schema: { $ref: "#/components/schemas/AutomationRun" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/automations/{id}/runs:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }, { $ref: "#/components/parameters/ID" }]
+    get:
+      operationId: listAutomationRuns
+      parameters:
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/AutomationRunStatus" } }
+        - { name: before, in: query, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Die letzten 50 Läufe, content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/AutomationRun" } } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/automation-runs/{id}:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }, { $ref: "#/components/parameters/ID" }]
+    get:
+      operationId: getAutomationRun
+      summary: Lauf mit Eingabe, Zustand und Protokoll
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/AutomationRun" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/automation-runs/{id}/retry:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }, { $ref: "#/components/parameters/ID" }]
+    post:
+      operationId: retryAutomationRun
+      responses:
+        "202": { description: Neuer Lauf, content: { application/json: { schema: { $ref: "#/components/schemas/AutomationRun" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/automation-runs/{id}/cancel:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }, { $ref: "#/components/parameters/ID" }]
+    post:
+      operationId: cancelAutomationRun
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/AutomationRun" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/automation-hooks/{token}:
+    post:
+      operationId: receiveAutomationHook
+      summary: Eingehender Webhook eines Flows (öffentlich, Token in der Adresse)
+      description: 'Startet einen aktiven Flow mit Webhook-Auslöser. Der Body steht als trigger.body bereit. Bei requireSignature muss X-Manduo-Signature (t=<unix>,v1=<hmac-sha256>) über "<t>.<body>" mit dem Geheimnis des Flows gesetzt sein.'
+      security: []
+      parameters:
+        - { name: token, in: path, required: true, schema: { type: string } }
+      requestBody: { content: { application/json: { schema: {} } } }
+      responses:
+        "202": { description: Lauf eingeplant, content: { application/json: { schema: { type: object, required: [runId], properties: { runId: { type: string, format: uuid } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
   /v1/signatures:
     parameters: [{ $ref: "#/components/parameters/Tenant" }]
     get:
@@ -7822,6 +7940,188 @@ components:
         error: { type: [string, "null"] }
         deliveredAt: { type: [string, "null"], format: date-time }
         createdAt: { type: string, format: date-time }
+    AutomationCondition:
+      type: object
+      description: Gruppe (all, any, not) oder Vergleich left op right. Werte dürfen Ausdrücke wie {{ trigger.objectId }} enthalten.
+      properties:
+        all: { type: array, items: { $ref: "#/components/schemas/AutomationCondition" } }
+        any: { type: array, items: { $ref: "#/components/schemas/AutomationCondition" } }
+        not: { $ref: "#/components/schemas/AutomationCondition" }
+        left: {}
+        op: { type: string }
+        right: {}
+    AutomationStep:
+      type: object
+      required: [id, type]
+      properties:
+        id: { type: string, pattern: "^[a-zA-Z][a-zA-Z0-9_]{0,39}$" }
+        type: { type: string, description: "Eingebaut: if, filter, set, delay, stop, http; Manduo: manduo.*" }
+        name: { type: string }
+        params: { type: object, additionalProperties: true }
+        when: { $ref: "#/components/schemas/AutomationCondition" }
+        then: { type: array, items: { $ref: "#/components/schemas/AutomationStep" } }
+        else: { type: array, items: { $ref: "#/components/schemas/AutomationStep" } }
+        continueOnError: { type: boolean }
+    AutomationDefinition:
+      type: object
+      required: [trigger, steps]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        version: { type: integer }
+        trigger:
+          type: object
+          required: [type]
+          properties:
+            type: { type: string, enum: [event, webhook, schedule, manual] }
+            event: { type: string }
+            schedule: { type: string, description: "Cron mit fünf Feldern, @hourly, @daily, @weekly, @monthly oder @every 15m" }
+            timezone: { type: string }
+            filter: { $ref: "#/components/schemas/AutomationCondition" }
+        steps: { type: array, items: { $ref: "#/components/schemas/AutomationStep" } }
+    AutomationInput:
+      type: object
+      required: [name, definition]
+      properties:
+        name: { type: string, maxLength: 120 }
+        description: { type: string, maxLength: 1000 }
+        definition: { $ref: "#/components/schemas/AutomationDefinition" }
+        requireSignature: { type: boolean }
+        version: { type: integer, description: Beim Ändern der zuletzt gelesene Stand }
+    AutomationRunStatus:
+      type: string
+      enum: [pending, running, waiting, succeeded, failed, skipped, cancelled]
+    AutomationRunSummary:
+      type: object
+      required: [id, status, source, error, createdAt, finishedAt]
+      properties:
+        id: { type: string, format: uuid }
+        status: { $ref: "#/components/schemas/AutomationRunStatus" }
+        source: { type: string }
+        error: { type: [string, "null"] }
+        createdAt: { type: string, format: date-time }
+        finishedAt: { type: [string, "null"], format: date-time }
+    Automation:
+      type: object
+      required: [id, name, description, active, triggerType]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        description: { type: string }
+        active: { type: boolean }
+        definition: { $ref: "#/components/schemas/AutomationDefinition" }
+        triggerType: { type: string, enum: [event, webhook, schedule, manual] }
+        triggerEvent: { type: [string, "null"] }
+        nextRunAt: { type: [string, "null"], format: date-time }
+        hookTokenPrefix: { type: [string, "null"] }
+        requireSignature: { type: boolean }
+        version: { type: integer }
+        ownerId: { type: string, format: uuid }
+        ownerName: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        lastRun: { oneOf: [{ $ref: "#/components/schemas/AutomationRunSummary" }, { type: "null" }] }
+        runsLast7Days: { type: integer }
+        failedLast7Days: { type: integer }
+    AutomationSaved:
+      type: object
+      required: [flow]
+      properties:
+        flow: { $ref: "#/components/schemas/Automation" }
+        hookToken: { type: string, description: "Letzter Teil der Webhook-Adresse /v1/automation-hooks/{token}, nur einmal sichtbar" }
+        secret: { type: string, description: "Signiert ausgehende HTTP-Schritte und prüft eingehende Webhooks, nur einmal sichtbar" }
+    AutomationLogEntry:
+      type: object
+      required: [stepId, type, status, attempt, startedAt, durationMs]
+      properties:
+        stepId: { type: string }
+        type: { type: string }
+        status: { type: string }
+        attempt: { type: integer }
+        error: { type: string }
+        startedAt: { type: string, format: date-time }
+        durationMs: { type: integer }
+    AutomationState:
+      type: object
+      required: [status, input, vars, steps, log, startedAt]
+      properties:
+        status: { type: string }
+        input: { type: object, additionalProperties: true }
+        vars: { type: object, additionalProperties: true }
+        steps:
+          type: object
+          additionalProperties:
+            type: object
+            required: [status]
+            properties:
+              status: { type: string }
+              output: {}
+              error: { type: string }
+        attempt: { type: integer }
+        waitUntil: { type: string, format: date-time }
+        error: { type: string }
+        log: { type: array, items: { $ref: "#/components/schemas/AutomationLogEntry" } }
+        startedAt: { type: string, format: date-time }
+        endedAt: { type: string, format: date-time }
+    AutomationRun:
+      type: object
+      required: [id, flowId, flowVersion, source, status, error, depth, nextAttemptAt, createdAt, startedAt, finishedAt]
+      properties:
+        id: { type: string, format: uuid }
+        flowId: { type: string, format: uuid }
+        flowVersion: { type: integer }
+        source: { type: string, enum: [event, webhook, schedule, manual, retry] }
+        status: { $ref: "#/components/schemas/AutomationRunStatus" }
+        error: { type: [string, "null"] }
+        depth: { type: integer }
+        nextAttemptAt: { type: [string, "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+        startedAt: { type: [string, "null"], format: date-time }
+        finishedAt: { type: [string, "null"], format: date-time }
+        input: {}
+        state: { $ref: "#/components/schemas/AutomationState" }
+        definition: { $ref: "#/components/schemas/AutomationDefinition" }
+    AutomationParam:
+      type: object
+      required: [key, label, type]
+      properties:
+        key: { type: string }
+        label: { type: string }
+        type: { type: string, enum: [string, text, number, boolean, select, json, map, id] }
+        required: { type: boolean }
+        help: { type: string }
+        default: {}
+        options: { type: array, items: { type: object, required: [value, label], properties: { value: { type: string }, label: { type: string } } } }
+        lookup: { type: string }
+    AutomationAction:
+      type: object
+      required: [type, label, params]
+      properties:
+        type: { type: string }
+        label: { type: string }
+        description: { type: string }
+        group: { type: string }
+        params: { type: [array, "null"], items: { $ref: "#/components/schemas/AutomationParam" } }
+        outputs: { type: array, items: { type: object, required: [key, label], properties: { key: { type: string }, label: { type: string } } } }
+    AutomationCatalog:
+      type: object
+      required: [triggers, events, actions, operators, filters]
+      properties:
+        triggers: { type: array, items: { type: string } }
+        events:
+          type: array
+          items:
+            type: object
+            required: [name, label]
+            properties:
+              name: { type: string }
+              label: { type: string }
+              group: { type: string }
+              description: { type: string }
+              fields: { type: array, items: { type: object, required: [key, label], properties: { key: { type: string }, label: { type: string } } } }
+        actions: { type: array, items: { $ref: "#/components/schemas/AutomationAction" } }
+        operators: { type: array, items: { type: string } }
+        filters: { type: array, items: { type: string } }
     SignatureRequest:
       type: object
       required: [id, customerId, scopeType, scopeId, title, description, documentHash, status, requestedBy, signerName, signerEmail, signatureHash, signedAt, createdAt]
