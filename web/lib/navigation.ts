@@ -31,6 +31,7 @@ import {
   StoreIcon,
   UsersIcon,
   WarehouseIcon,
+  WorkflowIcon,
   type LucideIcon,
 } from "lucide-react"
 
@@ -47,6 +48,7 @@ const shared: Section = {
   label: "System",
   items: [
     { href: "/integrations", label: "Integrationen", icon: PlugIcon },
+    { href: "/automations", label: "Automatisierungen", icon: WorkflowIcon },
     { href: "/settings", label: "Einstellungen", icon: SettingsIcon },
   ],
 }
