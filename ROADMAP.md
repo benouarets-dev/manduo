@@ -31,6 +31,7 @@
 | [M19 – Analytics, Cookie-Banner, Consent & Replays (Umami)](#m19--analytics-cookie-banner-consent--replays-umami) | 🟢 fertig | M10, M17 |
 | [M20 – Managed Service: Druckservice](#m20--managed-service-druckservice) | 🟡 in Arbeit | M3, M5, M14, Druck-Gateway (separat) |
 | [M21 – Kanal: WhatsApp Business](#m21--kanal-whatsapp-business) | ⚪ offen | M3, M8, M9, M12 |
+| [M22 – Automatisierungen (Flows)](#m22--automatisierungen-flows) | 🟡 in Arbeit | M8 |
 | [Später](#später) | ⚪ offen | – |
 
 Legende: ⚪ offen · 🟡 in Arbeit · 🟢 fertig · ⏸️ zurückgestellt
@@ -270,7 +271,7 @@ Die Signaturstufe und die benötigten Funktionen werden für die gewählte Betri
 
 - [ ] Twenty CRM
 - [ ] clockin
-- [ ] n8n-Community-Node
+- [x] n8n-Community-Node ([`packages/n8n-nodes-manduo`](packages/n8n-nodes-manduo/README.md): Kunden, Tickets, Projekte, Rechnungen, Flows; Trigger mit eigener Webhook-Registrierung und Signaturprüfung; noch nicht auf npm veröffentlicht)
 - [ ] **Ergebnis:** Integrationen lassen sich selbst verbinden, überwachen und trennen
 
 ## M16 – Kalender & Terminbuchung (Cal.eu)
@@ -366,6 +367,22 @@ Die Signaturstufe und die benötigten Funktionen werden für die gewählte Betri
 - [ ] Signer-IP nur aus vertrauenswürdigem Proxy-Header übernehmen (`X-Forwarded-For` ist fälschbar)
 - [ ] Nur-Lese-Rollen: Zugriff auf Druckeinstellungen und Briefinhalte (`/v1/print/jobs/{id}/file`) einschränken
 - [ ] Öffentliche Formulare/Buchungen: Zuordnung zu bestehenden Kontakten nur nach E-Mail-Bestätigung
+
+## M22 – Automatisierungen (Flows)
+
+> Betrieb und Format: [docs/operations/automations.md](docs/operations/automations.md). Engine als
+> eigenständiges Go-Modul ohne Abhängigkeiten: [`api/pkg/flows`](api/pkg/flows/README.md).
+
+- [x] Einbettbare Engine `api/pkg/flows`: Ausdrücke, Bedingungen, Zweige, Warten, Wiederholungen mit Backoff, HTTP mit HMAC-Signatur, Cron-Zeitpläne, `Store`/`Runner`, In-Memory-Speicher
+- [x] Manduo-Adapter: Flows und Läufe mit RLS, Ereignisse aus `audit_events` und `invoice.paid`, Schleifenschutz (drei Stufen, kein Selbstauslösen), Ausführung mit den Rechten der speichernden Person, Savepoint je Aktion
+- [x] Auslöser: Manduo-Ereignis, eingehender Webhook (`/v1/automation-hooks/{token}`, optional signiert), Zeitplan, manuell/API
+- [x] Aktionen: Datensatz laden, Ticket anlegen/kommentieren, Projektaufgabe, Kontakthistorie, CRM-Datensatz, HTTP
+- [x] Verwaltung → System → Automatisierungen: Editor mit Vorlagen, JSON-Ansicht, Testlauf, Laufprotokoll, Wiederholen/Abbrechen
+- [x] **Ergebnis:** Ein Ereignis in Manduo löst einen Flow aus, der Manduo-Aktionen und einen signierten externen Aufruf ausführt (`TestAutomationEventFlowRunsActionsAndSignsHTTP`, `TestAutomationLoopProtectionAndValidation`, `TestAutomationWebhookScheduleDelayAndCancel`)
+- [ ] Flows als Teil von CRM-Paketen importieren
+- [ ] Auswahllisten für Kunden, Projekte und Tickets im Editor statt freier IDs
+- [ ] Schleifen („für jedes Element“) und E-Mail-Versand als Aktion
+- [ ] Live-Test des eingehenden Webhooks über den produktiven Gateway nach dem Deployment (Migration `00151`)
 
 ## Später
 

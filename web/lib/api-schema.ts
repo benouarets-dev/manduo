@@ -6777,7 +6777,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Flows des Mandanten; ohne Verwaltungsrechte nur ID, Name und Auslöser */
+        /** Flows des Mandanten; ohne Verwaltungsrechte nur ID, Name, Beschreibung, Aktiv-Status und Auslöser */
         get: operations["listAutomations"];
         put?: never;
         /** Flow anlegen (inaktiv) */
@@ -6889,7 +6889,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Flow manuell starten (auch inaktiv, etwa als Testlauf). Erlaubt mit Schreibrecht. */
+        /**
+         * Flow manuell starten (auch inaktiv, etwa als Testlauf). Erlaubt mit Schreibrecht.
+         * @description Die Eingabe steht im Flow unter trigger.data; jedes Feld zusätzlich direkt unter trigger.<feld>, sofern es nicht event, actorId oder timestamp heißt.
+         */
         post: operations["runAutomation"];
         delete?: never;
         options?: never;

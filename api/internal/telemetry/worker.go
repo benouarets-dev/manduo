@@ -29,7 +29,7 @@ func NewWorker(reg prometheus.Registerer) *Worker {
 		}, []string{"queue", "result"}),
 	}
 	reg.MustRegister(w.cycles, w.lastOK, w.jobs)
-	for _, queue := range []string{"sevdesk", "webhook", "jobs"} {
+	for _, queue := range []string{"sevdesk", "webhook", "jobs", "automation"} {
 		for _, result := range []string{"idle", "worked", "error"} {
 			w.cycles.WithLabelValues(queue, result)
 		}

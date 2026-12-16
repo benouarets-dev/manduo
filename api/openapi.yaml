@@ -3574,7 +3574,7 @@ paths:
     parameters: [{ $ref: "#/components/parameters/Tenant" }]
     get:
       operationId: listAutomations
-      summary: Flows des Mandanten; ohne Verwaltungsrechte nur ID, Name und Auslöser
+      summary: Flows des Mandanten; ohne Verwaltungsrechte nur ID, Name, Beschreibung, Aktiv-Status und Auslöser
       responses:
         "200": { description: OK, content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/Automation" } } } } } } }
         default: { $ref: "#/components/responses/Problem" }
@@ -3632,6 +3632,7 @@ paths:
     post:
       operationId: runAutomation
       summary: Flow manuell starten (auch inaktiv, etwa als Testlauf). Erlaubt mit Schreibrecht.
+      description: Die Eingabe steht im Flow unter trigger.data; jedes Feld zusätzlich direkt unter trigger.<feld>, sofern es nicht event, actorId oder timestamp heißt.
       requestBody: { content: { application/json: { schema: { type: object, properties: { input: { type: object, additionalProperties: true } } } } } }
       responses:
         "202": { description: Lauf eingeplant, content: { application/json: { schema: { $ref: "#/components/schemas/AutomationRun" } } } }

@@ -1,0 +1,10 @@
+{
+	"node": "n8n-nodes-manduo.manduo",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Sales", "Productivity"],
+	"resources": {
+		"credentialDocumentation": [{ "url": "https://github.com/benouarets-dev/manduo/tree/main/packages/n8n-nodes-manduo#zugangsdaten" }],
+		"primaryDocumentation": [{ "url": "https://github.com/benouarets-dev/manduo/tree/main/packages/n8n-nodes-manduo#readme" }]
+	}
+}
