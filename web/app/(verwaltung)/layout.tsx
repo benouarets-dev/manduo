@@ -1,7 +1,12 @@
+import { cookies } from "next/headers"
 import { connection } from "next/server"
 
 import type { NotificationList } from "@/components/notification-actions"
-import { AssistantPanel } from "@/components/assistant/assistant-panel"
+import { AssistantDock } from "@/components/assistant/assistant-dock"
+import {
+  assistantModeCookie,
+  parseAssistantMode,
+} from "@/components/assistant/mode"
 import { NotificationsMenu } from "@/components/notifications-menu"
 import { RunningTimer } from "@/components/projects/running-timer"
 import { Shell } from "@/components/shell"
@@ -26,6 +31,9 @@ export default async function Layout({
   // eslint-disable-next-line react-hooks/purity
   const timerSnapshot = { ...timer, serverNow: Date.now() }
   const account = await currentAccount({ name: me.user, email: me.email })
+  const assistantMode = parseAssistantMode(
+    (await cookies()).get(assistantModeCookie)?.value
+  )
   return (
     <>
       <Shell
@@ -45,15 +53,16 @@ export default async function Layout({
           canReset: me.role === "owner" || me.role === "admin",
         }}
         actions={
-          <>
-            {!me.sandbox && <AssistantPanel />}
-            {notifications && (
-              <NotificationsMenu
-                items={notifications.items}
-                unread={notifications.unread}
-              />
-            )}
-          </>
+          notifications && (
+            <NotificationsMenu
+              items={notifications.items}
+              unread={notifications.unread}
+            />
+          )
+        }
+        aside={
+          !me.sandbox &&
+          assistantMode !== "off" && <AssistantDock mode={assistantMode} />
         }
       >
         {children}

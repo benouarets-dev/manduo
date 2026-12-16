@@ -18,11 +18,14 @@ import {
 export function Shell({
   children,
   actions,
+  aside,
   ...sidebar
 }: Omit<React.ComponentProps<typeof AppSidebar>, "canSignOut"> & {
   children: React.ReactNode
   /** Rechts im Kopfbereich. */
   actions?: React.ReactNode
+  /** Feste Elemente neben dem Inhalt, etwa der Assistent. */
+  aside?: React.ReactNode
 }) {
   return (
     <SidebarProvider>
@@ -65,7 +68,7 @@ export function Shell({
               Daten.
             </div>
           )}
-          <div className="flex min-w-0 flex-1 overflow-x-clip [--marketplace-cart-width:clamp(14rem,23vw,20rem)] md:has-[[data-slot=marketplace-cart-sidebar]]:pr-(--marketplace-cart-width) xl:has-[[data-slot=guide-sidebar][data-open]]:pr-96">
+          <div className="flex min-w-0 flex-1 overflow-x-clip [--marketplace-cart-width:clamp(14rem,23vw,20rem)] md:has-[[data-slot=marketplace-cart-sidebar]]:pr-(--marketplace-cart-width) lg:has-[[data-slot=assistant-sidebar]]:pr-96 xl:has-[[data-slot=guide-sidebar][data-open]]:pr-96">
             <main
               id="main-content"
               tabIndex={-1}
@@ -73,6 +76,7 @@ export function Shell({
             >
               {children}
             </main>
+            {aside}
           </div>
         </HeaderBreadcrumbProvider>
       </SidebarInset>

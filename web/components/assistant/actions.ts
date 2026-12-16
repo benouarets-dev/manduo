@@ -1,8 +1,15 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+import { cookies } from "next/headers"
 
 import { api, ApiError, type Schemas } from "@/lib/api"
+
+import {
+  assistantModeCookie,
+  parseAssistantMode,
+  type AssistantMode,
+} from "./mode"
 
 export type Session = Schemas["AssistantSession"]
 export type Detail = Schemas["AssistantDetail"]
@@ -114,4 +121,17 @@ export async function getAssistantStatus() {
 
 export async function getAssistantSession(id: string) {
   return call(() => api<Detail>(path(id)))
+}
+
+/** Speichert die Anzeige des Assistenten (unten rechts, Seitenleiste, aus) für diesen Browser. */
+export async function setAssistantMode(mode: AssistantMode) {
+  const value = parseAssistantMode(mode)
+  ;(await cookies()).set(assistantModeCookie, value, {
+    path: "/",
+    maxAge: 60 * 60 * 24 * 365,
+    sameSite: "lax",
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+  })
+  revalidatePath("/", "layout")
 }

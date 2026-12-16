@@ -15,11 +15,11 @@ export function UsageMeter({
   return (
     <div className="space-y-1">
       <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-        <span>Nutzung diesen Monat</span>
+        <span>Diesen Monat</span>
         <span className="tabular-nums">
           {compact
             ? `${percent} %`
-            : `${number.format(status.tokensUsed)} von ${number.format(status.tokenLimit)} Tokens (${percent} %)`}
+            : `${percent} % von ${number.format(status.tokenLimit)} Tokens`}
         </span>
       </div>
       <div

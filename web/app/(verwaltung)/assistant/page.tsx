@@ -1,8 +1,14 @@
 import { SparklesIcon } from "lucide-react"
 import type { Metadata } from "next"
+import { cookies } from "next/headers"
 import Link from "next/link"
 
 import { sessionStatus } from "@/components/assistant/status"
+import {
+  assistantModeCookie,
+  parseAssistantMode,
+} from "@/components/assistant/mode"
+import { ModeSwitch } from "@/components/assistant/mode-switch"
 import { NewSession } from "@/components/assistant/new-session"
 import { UsageMeter } from "@/components/assistant/usage-meter"
 import { PageHeader } from "@/components/page-header"
@@ -21,6 +27,9 @@ const dateTime = new Intl.DateTimeFormat("de-DE", {
 export default async function Page() {
   const status = await api<Schemas["AssistantStatus"]>("/v1/assistant/status")
   const ready = status.available && status.active
+  const mode = parseAssistantMode(
+    (await cookies()).get(assistantModeCookie)?.value
+  )
   const { items } = ready
     ? await api<{ items: Schemas["AssistantSession"][] }>(
         "/v1/assistant/sessions"
@@ -99,6 +108,7 @@ export default async function Page() {
             <div className="px-1">
               <UsageMeter status={status} />
             </div>
+            <ModeSwitch mode={mode} />
           </aside>
         </div>
       )}

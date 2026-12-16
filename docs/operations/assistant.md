@@ -3,8 +3,13 @@
 Der Assistent erledigt Aufgaben selbstständig bis zum Entwurf: Er liest Daten, legt Rechnungs- und
 Angebotsentwürfe an, fragt nach, wenn etwas unklar ist, und holt eine Freigabe ein, bevor er
 anderes schreibt. **Festsetzen, Versenden, Zustellen, Stornieren und Löschen führt er nie aus.**
-Man öffnet ihn über **Assistent** oben rechts auf jeder Verwaltungsseite oder unter
-**System → KI-Assistent** und sieht jeden Schritt live.
+Jede Person wählt die Anzeige selbst (Menü im Assistenten oder **System → KI-Assistent →
+Anzeige**, gespeichert als Cookie `manduo_assistant_mode`):
+
+- **Unten rechts** (Standard): runder Knopf, der sich zu einem schwebenden Fenster aufklappt. Es
+  bleibt beim Seitenwechsel offen und läuft zugeklappt weiter; der Knopf zeigt dann den Stand.
+- **Seitenleiste:** dauerhaft rechts neben dem Inhalt. Unter 1024 px wird sie zum Fenster unten rechts.
+- **Aus:** nichts sichtbar; Benachrichtigungen führen weiter zu `/assistant/{id}`.
 
 ## Aufbau
 
@@ -15,7 +20,7 @@ Man öffnet ihn über **Assistent** oben rechts auf jeder Verwaltungsseite oder 
 | Sperre | `internal/assistant/guard.go` | `Permitted(method, path, body)`: einzige Liste erlaubter API-Aufrufe |
 | Runner | `internal/assistant/runner.go` | Läuft im Worker, ruft Modell und Werkzeuge auf, schreibt das Protokoll |
 | API | `/v1/assistant/…`, `/v1/subscription/addons/{code}` | Siehe [OpenAPI](../../api/openapi.yaml) |
-| Oberfläche | `web/components/assistant` | Seitenpanel, Live-Ansicht, `/assistant` |
+| Oberfläche | `web/components/assistant` | Fenster unten rechts oder Seitenleiste (`assistant-dock.tsx`), Live-Ansicht, `/assistant` |
 
 ## Ablauf
 
