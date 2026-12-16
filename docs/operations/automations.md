@@ -10,7 +10,7 @@ Zeitplan oder ein manueller Start löst eine Folge von Schritten aus. Verwaltet 
 |---|---|---|
 | Engine | [`api/pkg/flows`](../../api/pkg/flows/README.md) | Eigenständiges Go-Modul ohne Abhängigkeiten, auch in anderen Projekten nutzbar |
 | Adapter | `api/internal/automations` | Manduo-Ereignisse, -Aktionen, Speicherung mit RLS, Worker |
-| API | `/v1/automations…`, `/v1/automation-runs…`, `/v1/automation-hooks/{token}` | Siehe [OpenAPI](../../api/openapi.yaml) |
+| API | `/v1/automations…`, `/v1/automation-runs…`, `/v1/automation-lookups/{kind}`, `/v1/automation-hooks/{token}` | Siehe [OpenAPI](../../api/openapi.yaml) |
 | Oberfläche | `web/app/(verwaltung)/automations` | Editor, Vorlagen, JSON-Ansicht, Testlauf, Laufprotokoll |
 | n8n | [`packages/n8n-nodes-manduo`](../../packages/n8n-nodes-manduo/README.md) | Community-Node mit Trigger |
 
@@ -61,6 +61,11 @@ Werte in `trigger`: Ereignisse liefern `event`, `objectType`, `objectId`, `objec
 `timestamp`; Webhooks `body`, `headers`, `query`; manuelle Starts `data`; Zeitpläne `scheduledAt`.
 Spätere Schritte lesen Ergebnisse über `{{ steps.<id>.… }}`. Den vollständigen Katalog liefert
 `GET /v1/automations/catalog`.
+
+Felder für Kunden, Projekte, Tickets und CRM-Tabellen sind im Editor Auswahllisten mit Suche
+(`GET /v1/automation-lookups/{customers|projects|tickets|crm_tables}?search=…`, mit `ids=…` löst
+die API gespeicherte Werte in Namen auf). Über „Ausdruck“ trägt man stattdessen einen Platzhalter
+wie `{{ trigger.objectId }}` ein; gespeichert wird in beiden Fällen nur der Wert.
 
 ## Betrieb
 

@@ -27,6 +27,7 @@ import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 
 import { ConditionEditor } from "./condition-editor"
+import { LookupField } from "./lookup-field"
 import { newStepID, type Action, type Catalog, type Step } from "./model"
 
 type Param = NonNullable<Action["params"]>[number]
@@ -396,6 +397,25 @@ function ParamField({
   )
   const placeholder =
     typeof param.default === "string" ? param.default : undefined
+
+  if (param.lookup && (param.type === "id" || param.type === "string")) {
+    const current = text(value)
+    return (
+      <div className="space-y-1">
+        {label}
+        <LookupField
+          id={id}
+          kind={param.lookup}
+          value={current}
+          fallback={placeholder}
+          disabled={disabled}
+          invalid={!!error}
+          onChange={onChange}
+        />
+        {help}
+      </div>
+    )
+  }
 
   switch (param.type) {
     case "boolean": {

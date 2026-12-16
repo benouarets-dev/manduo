@@ -6921,6 +6921,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/automation-lookups/{kind}": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                kind: "customers" | "projects" | "tickets" | "crm_tables";
+            };
+            cookie?: never;
+        };
+        /**
+         * Auswahlliste für Felder mit Lookup im Flow-Editor
+         * @description Ohne `ids` bis zu 25 Treffer zur Suche (nur aktive Einträge). Mit `ids` (kommagetrennt) löst die API gespeicherte Werte in Namen auf; Ausdrücke werden ignoriert.
+         */
+        get: operations["listAutomationLookup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/automation-runs/{id}": {
         parameters: {
             query?: never;
@@ -13301,6 +13326,11 @@ export interface components {
                 key: string;
                 label: string;
             }[];
+        };
+        AutomationLookupItem: {
+            id: string;
+            label: string;
+            sublabel?: string;
         };
         AutomationCatalog: {
             triggers: string[];
@@ -28452,6 +28482,37 @@ export interface operations {
                 content: {
                     "application/json": {
                         items: components["schemas"]["AutomationRun"][];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listAutomationLookup: {
+        parameters: {
+            query?: {
+                search?: string;
+                ids?: string;
+            };
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                kind: "customers" | "projects" | "tickets" | "crm_tables";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["AutomationLookupItem"][];
                     };
                 };
             };

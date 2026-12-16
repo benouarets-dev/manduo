@@ -139,3 +139,22 @@ export async function cancelAutomationRun(flow: string, id: string) {
   if (result.ok) refreshPaths(flow)
   return result
 }
+
+export type LookupItem = Schemas["AutomationLookupItem"]
+
+/** Sucht Einträge für Auswahllisten oder löst mit `ids` gespeicherte Werte in Namen auf. */
+export async function lookupAutomationItems(
+  kind: string,
+  search: string,
+  ids?: string[]
+) {
+  const query = new URLSearchParams()
+  if (search.trim()) query.set("search", search.trim().slice(0, 100))
+  if (ids?.length) query.set("ids", ids.join(","))
+  return call(async () => {
+    const { items } = await api<{ items: LookupItem[] }>(
+      `/v1/automation-lookups/${encodeURIComponent(kind)}?${query}`
+    )
+    return items
+  })
+}

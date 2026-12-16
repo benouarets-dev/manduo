@@ -303,3 +303,43 @@ func TestAutomationWebhookScheduleDelayAndCancel(t *testing.T) {
 		t.Fatalf("old token still accepted: %d", status)
 	}
 }
+
+func TestAutomationLookups(t *testing.T) {
+	e := setup(t)
+	status, body := e.do("POST", "/v1/customers", userA, tenantA, `{"kind":"organization","name":"Lookup Bau GmbH"}`)
+	e.expect(201, status, body)
+	customer := body["id"].(string)
+	status, body = e.do("POST", "/v1/tickets", userA, tenantA, fmt.Sprintf(`{"customerId":%q,"type":"support","subject":"Heizung defekt","body":"Hilfe"}`, customer))
+	e.expect(201, status, body)
+	ticket := body["id"].(string)
+
+	items := func(path, user, tenant string) []any {
+		t.Helper()
+		status, body := e.do("GET", path, user, tenant, "")
+		e.expect(200, status, body)
+		return body["items"].([]any)
+	}
+	found := items("/v1/automation-lookups/customers?search=lookup%20bau", userA, tenantA)
+	if len(found) != 1 || found[0].(map[string]any)["id"] != customer || found[0].(map[string]any)["label"] != "Lookup Bau GmbH" {
+		t.Fatalf("customers: %v", found)
+	}
+	// Platzhalter gelten wörtlich.
+	if got := items("/v1/automation-lookups/customers?search=%25", userA, tenantA); len(got) != 0 {
+		t.Fatalf("wildcard: %v", got)
+	}
+	found = items("/v1/automation-lookups/tickets?search=heizung", userA, tenantA)
+	if len(found) != 1 || found[0].(map[string]any)["id"] != ticket || found[0].(map[string]any)["sublabel"] != "Lookup Bau GmbH" {
+		t.Fatalf("tickets: %v", found)
+	}
+	found = items("/v1/automation-lookups/customers?ids="+customer+",{{%20trigger.objectId%20}}", userA, tenantA)
+	if len(found) != 1 {
+		t.Fatalf("ids: %v", found)
+	}
+	if got := items("/v1/automation-lookups/customers?ids="+customer, userB, tenantB); len(got) != 0 {
+		t.Fatalf("other tenant sees %v", got)
+	}
+	items("/v1/automation-lookups/crm_tables", userA, tenantA)
+	items("/v1/automation-lookups/projects?search=x", userA, tenantA)
+	status, body = e.do("GET", "/v1/automation-lookups/users", userA, tenantA, "")
+	e.expect(404, status, body)
+}

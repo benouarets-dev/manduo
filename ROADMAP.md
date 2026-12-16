@@ -380,7 +380,7 @@ Die Signaturstufe und die benötigten Funktionen werden für die gewählte Betri
 - [x] Verwaltung → System → Automatisierungen: Editor mit Vorlagen, JSON-Ansicht, Testlauf, Laufprotokoll, Wiederholen/Abbrechen
 - [x] **Ergebnis:** Ein Ereignis in Manduo löst einen Flow aus, der Manduo-Aktionen und einen signierten externen Aufruf ausführt (`TestAutomationEventFlowRunsActionsAndSignsHTTP`, `TestAutomationLoopProtectionAndValidation`, `TestAutomationWebhookScheduleDelayAndCancel`)
 - [ ] Flows als Teil von CRM-Paketen importieren
-- [ ] Auswahllisten für Kunden, Projekte und Tickets im Editor statt freier IDs
+- [x] Auswahllisten für Kunden, Projekte, Tickets und CRM-Tabellen im Editor (`GET /v1/automation-lookups/{kind}`), Umschalter auf Ausdruck
 - [ ] Schleifen („für jedes Element“) und E-Mail-Versand als Aktion
 - [ ] Live-Test des eingehenden Webhooks über den produktiven Gateway nach dem Deployment (Migration `00151`)
 

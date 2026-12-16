@@ -3647,6 +3647,20 @@ paths:
       responses:
         "200": { description: Die letzten 50 Läufe, content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/AutomationRun" } } } } } } }
         default: { $ref: "#/components/responses/Problem" }
+  /v1/automation-lookups/{kind}:
+    parameters:
+      - { $ref: "#/components/parameters/Tenant" }
+      - { name: kind, in: path, required: true, schema: { type: string, enum: [customers, projects, tickets, crm_tables] } }
+    get:
+      operationId: listAutomationLookup
+      summary: Auswahlliste für Felder mit Lookup im Flow-Editor
+      description: "Ohne `ids` bis zu 25 Treffer zur Suche (nur aktive Einträge). Mit `ids` (kommagetrennt) löst die API gespeicherte Werte in Namen auf; Ausdrücke werden ignoriert."
+      parameters:
+        - { name: search, in: query, schema: { type: string, maxLength: 100 } }
+        - { name: ids, in: query, schema: { type: string } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/AutomationLookupItem" } } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
   /v1/automation-runs/{id}:
     parameters: [{ $ref: "#/components/parameters/Tenant" }, { $ref: "#/components/parameters/ID" }]
     get:
@@ -8104,6 +8118,13 @@ components:
         group: { type: string }
         params: { type: [array, "null"], items: { $ref: "#/components/schemas/AutomationParam" } }
         outputs: { type: array, items: { type: object, required: [key, label], properties: { key: { type: string }, label: { type: string } } } }
+    AutomationLookupItem:
+      type: object
+      required: [id, label]
+      properties:
+        id: { type: string }
+        label: { type: string }
+        sublabel: { type: string }
     AutomationCatalog:
       type: object
       required: [triggers, events, actions, operators, filters]

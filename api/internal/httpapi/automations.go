@@ -3,6 +3,7 @@ package httpapi
 import (
 	"errors"
 	"net/http"
+	"strings"
 
 	"github.com/google/uuid"
 
@@ -42,6 +43,19 @@ func (s *server) automationRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /v1/automations/catalog", s.staff(identity.Role.CanManage, func(c call) (result, error) {
 		return ok(svc.Registry.Catalog(), nil)
 	}))
+	// Auswahllisten für Felder mit Lookup im Editor; ids löst gespeicherte Werte in Namen auf.
+	manage("GET /v1/automation-lookups/{kind}", func(c call) (result, error) {
+		q := c.req.URL.Query()
+		var ids []string
+		for _, raw := range q["ids"] {
+			ids = append(ids, strings.Split(raw, ",")...)
+		}
+		items, err := automations.Lookup(c.ctx, c.tx, c.actor, c.req.PathValue("kind"), q.Get("search"), ids)
+		if errors.Is(err, automations.ErrUnknownLookup) {
+			return result{}, fail(http.StatusNotFound, "not_found")
+		}
+		return ok(map[string]any{"items": items}, err)
+	})
 	// Ohne Verwaltungsrechte zeigt die Liste nur Namen und Auslöser, damit Integrationen wie n8n
 	// Flows starten können, ohne Definitionen (mit möglichen Zugangsdaten in Headern) zu sehen.
 	mux.HandleFunc("GET /v1/automations", s.staff(identity.Role.CanManage, func(c call) (result, error) {
