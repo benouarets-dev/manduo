@@ -32,6 +32,7 @@
 | [M20 – Managed Service: Druckservice](#m20--managed-service-druckservice) | 🟡 in Arbeit | M3, M5, M14, Druck-Gateway (separat) |
 | [M21 – Kanal: WhatsApp Business](#m21--kanal-whatsapp-business) | ⚪ offen | M3, M8, M9, M12 |
 | [M22 – Automatisierungen (Flows)](#m22--automatisierungen-flows) | 🟡 in Arbeit | M8 |
+| [M23 – KI-Assistent (Add-on)](#m23--ki-assistent-add-on) | 🟡 in Arbeit | M11, opngw M30 |
 | [Später](#später) | ⚪ offen | – |
 
 Legende: ⚪ offen · 🟡 in Arbeit · 🟢 fertig · ⏸️ zurückgestellt
@@ -383,6 +384,22 @@ Die Signaturstufe und die benötigten Funktionen werden für die gewählte Betri
 - [x] Auswahllisten für Kunden, Projekte, Tickets und CRM-Tabellen im Editor (`GET /v1/automation-lookups/{kind}`), Umschalter auf Ausdruck
 - [ ] Schleifen („für jedes Element“) und E-Mail-Versand als Aktion
 - [ ] Live-Test des eingehenden Webhooks über den produktiven Gateway nach dem Deployment (Migration `00151`)
+
+## M23 – KI-Assistent (Add-on)
+
+> Betrieb, Werkzeuge und Sicherheit: [docs/operations/assistant.md](docs/operations/assistant.md).
+
+- [x] Add-on `assistant` mit Monatspreis (19,00 € netto) und Nutzungslimit je Kalendermonat (3 Mio. Tokens) in `saas_addons`; Buchung über eine offene SaaS-Rechnung, freigeschaltet nach Zahlungsbestätigung durch den Betreiber, Kündigung zum Periodenende (Einstellungen → Tarif & Abo)
+- [x] Aufträge im Worker: Mistral-kompatibles Chat-API mit Werkzeugen, Ausführung über die normale API im Namen der Person (Rechte, Validierung, Audit wie bei ihr), Idempotenz je Werkzeugaufruf, Leases, Abbrechen jederzeit
+- [x] Drei Stufen: Lesen und Entwürfe (Rechnung, Angebot, Rechnung aus Projektzeiten) selbstständig; Notizen, Aufgaben und Kunden erst nach Freigabe; Festsetzen, Versenden, Zustellen, Stornieren und Löschen nie (zentrale Sperre `assistant.Permitted` im Werkzeug, im Runner und in der API)
+- [x] Rückfragen (`ask_user`) und Freigaben halten den Auftrag an und melden sich per Benachrichtigung
+- [x] Live zuschauen: Seitenpanel auf jeder Verwaltungsseite und `/assistant/{id}`, Protokoll per SSE (`/v1/assistant/sessions/{id}/events`, Postgres `LISTEN manduo_assistant`)
+- [x] **Ergebnis:** Der Assistent legt einen Rechnungsentwurf an, fragt nach, wartet auf die Freigabe und kann nichts festsetzen (`TestAssistantDraftsAsksAndWaitsForApproval`, `TestAssistantCannotFinalize`, `TestAssistantAddonBooking`)
+- [ ] Anbindung über das opngw-Binding `ai` (opngw M30, v0.2.3): `resources.ai` im Manifest, `MANDUO_AI_URL`/`MANDUO_AI_TOKEN` daraus
+- [ ] BYOK: eigener Anbieter-Schlüssel je Mandant über das AI-Gateway von opngw
+- [ ] Monatliche Verlängerungsrechnung für Tarife und Add-ons (bisher entstehen SaaS-Rechnungen nur beim Wechsel oder bei der Buchung)
+- [ ] Weitere Entwürfe: Briefe, Mahnungen, Ticketantworten als Entwurf; Werkzeuge für Zeiten und Termine
+- [ ] Live-Test mit Mistral (Modell `mistral-medium-latest`) nach dem Deployment (Migration `00152`)
 
 ## Später
 

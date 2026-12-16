@@ -269,7 +269,8 @@ func invoiceBody(a args) (map[string]any, error) {
 	body := map[string]any{
 		"customerId": customer, "title": title, "items": list,
 		// Rechnungen bleiben immer Entwurf; Festsetzen ist der Person vorbehalten.
-		"draft": true, "taxRegime": "standard", "dueDate": nil, "serviceDate": nil,
+		// Den Steuerfall legt das Rechnungsprofil fest, nicht der Assistent.
+		"draft": true, "dueDate": nil, "serviceDate": nil,
 	}
 	if v := a.str("date"); v != "" {
 		if _, err := time.Parse(time.DateOnly, v); err != nil {
@@ -284,9 +285,6 @@ func invoiceBody(a args) (map[string]any, error) {
 	}
 	if v := a.str("paymentTerms"); v != "" {
 		body["paymentTerms"] = v
-	}
-	if v := a.str("taxRegime"); v != "" {
-		body["taxRegime"] = v
 	}
 	if v := a.str("quoteId"); v != "" {
 		if _, err := uuid.Parse(v); err != nil {
@@ -324,7 +322,6 @@ var invoiceProps = map[string]any{
 	"date":         prop("string", "Rechnungsdatum JJJJ-MM-TT, Standard heute."),
 	"serviceDate":  prop("string", "Leistungsdatum JJJJ-MM-TT."),
 	"paymentTerms": prop("string", "Zahlungsbedingungen als Text."),
-	"taxRegime":    enum("Steuerfall, Standard standard.", "standard", "small_business", "reverse_charge", "eu_b2b"),
 	"quoteId":      prop("string", "Optional: UUID des zugrunde liegenden Angebots."),
 	"items":        itemsProp,
 }
