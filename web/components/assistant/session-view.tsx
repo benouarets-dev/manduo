@@ -1,6 +1,16 @@
 "use client"
 
-import { ArrowRightIcon, ArrowUpIcon, SquareIcon } from "lucide-react"
+import {
+  ArrowRightIcon,
+  ArrowUpIcon,
+  CheckIcon,
+  ChevronRightIcon,
+  CopyIcon,
+  MapPinIcon,
+  RotateCcwIcon,
+  SquareIcon,
+  XIcon,
+} from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useMemo, useRef, useState, useTransition } from "react"
@@ -19,6 +29,8 @@ import {
   type Detail,
   type Session,
 } from "./actions"
+import { pageContext } from "./context"
+import { AssistantMarkdown } from "./markdown"
 
 const working = (s?: Session["status"]) => s === "queued" || s === "running"
 
@@ -38,6 +50,11 @@ function text(data: AssistantEvent["data"], key: string) {
   return typeof v === "string" ? v : ""
 }
 
+const time = new Intl.DateTimeFormat("de-DE", {
+  hour: "2-digit",
+  minute: "2-digit",
+})
+
 /** Nachrichten der Person stehen frei; alles, was der Assistent tut, läuft an einer Linie entlang. */
 type Block =
   | { kind: "user"; event: AssistantEvent }
@@ -54,11 +71,41 @@ function blocks(events: AssistantEvent[]): Block[] {
   return out
 }
 
-const suggestions = [
-  "Erstelle einen Rechnungsentwurf aus den offenen Projektzeiten.",
-  "Bereite einen Angebotsentwurf für einen Kunden vor.",
-  "Welche Tickets brauchen heute eine Antwort?",
-]
+const isStep = (e: AssistantEvent) =>
+  e.kind === "tool" || (e.kind === "approval" && e.status !== "pending")
+
+/** Ab so vielen erledigten Schritten am Stück fasst die Spur sie zusammen. */
+const collapseAfter = 3
+
+type Item =
+  | { kind: "event"; event: AssistantEvent }
+  | { kind: "steps"; events: AssistantEvent[] }
+
+function items(events: AssistantEvent[]): Item[] {
+  const out: Item[] = []
+  let run: AssistantEvent[] = []
+  const flush = () => {
+    if (
+      run.length > collapseAfter &&
+      run.every((e) => e.status !== "running")
+    ) {
+      out.push({ kind: "steps", events: run })
+    } else {
+      for (const event of run) out.push({ kind: "event", event })
+    }
+    run = []
+  }
+  for (const event of events) {
+    // Schritte mit Ergebnis (etwa ein Entwurf) bleiben immer sichtbar.
+    if (isStep(event) && !text(event.data, "href")) run.push(event)
+    else {
+      flush()
+      out.push({ kind: "event", event })
+    }
+  }
+  flush()
+  return out
+}
 
 /** Live-Ansicht eines Auftrags: Arbeitsspur, Fragen, Freigaben und Eingabe. */
 export function SessionView({
@@ -66,6 +113,7 @@ export function SessionView({
   onStarted,
   onSession,
   footnote,
+  inputId,
   className,
 }: {
   initial: Detail | null
@@ -75,19 +123,30 @@ export function SessionView({
   onSession?: (session: Session) => void
   /** Leise Zeile unter der Eingabe, etwa der Monatsverbrauch. */
   footnote?: React.ReactNode
+  /** ID des Eingabefelds, damit andere Teile (Tastenkürzel) es fokussieren können. */
+  inputId?: string
   className?: string
 }) {
   const pathname = usePathname()
+  const context = pageContext(pathname)
   const [session, setSession] = useState<Session | null>(
     initial?.session ?? null
   )
   const [events, setEvents] = useState<AssistantEvent[]>(initial?.events ?? [])
   const [draft, setDraft] = useState("")
+  const [withContext, setWithContext] = useState(true)
+  const [contextFor, setContextFor] = useState(pathname)
   const [pending, startTransition] = useTransition()
   const scroller = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLTextAreaElement>(null)
   const sessionID = session?.id
   const revRef = useRef(0)
+
+  // Auf einer neuen Seite gilt deren Bezug wieder.
+  if (contextFor !== pathname) {
+    setContextFor(pathname)
+    setWithContext(true)
+  }
 
   useEffect(() => {
     revRef.current = Math.max(0, ...events.map((e) => e.rev))
@@ -119,21 +178,21 @@ export function SessionView({
   useEffect(() => {
     const el = scroller.current
     if (!el) return
-    if (el.scrollHeight - el.scrollTop - el.clientHeight < 200) {
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < 240) {
       el.scrollTo({ top: el.scrollHeight, behavior: "smooth" })
     }
   }, [events, session?.status])
 
   const canWrite =
     !session || ["idle", "failed", "cancelled"].includes(session.status)
+  const page = withContext && context.label ? pathname : ""
 
-  function submit() {
-    const message = draft.trim()
-    if (!message || pending) return
+  function send(message: string) {
+    if (!message.trim() || pending) return
     startTransition(async () => {
       const result = session
-        ? await sendAssistantMessage(session.id, message, pathname)
-        : await startAssistant(message, pathname)
+        ? await sendAssistantMessage(session.id, message.trim(), page)
+        : await startAssistant(message.trim(), page)
       if (!result.ok) {
         toast.error(result.error)
         return
@@ -158,16 +217,21 @@ export function SessionView({
   const stepRunning = events.some(
     (e) => e.kind === "tool" && e.status === "running"
   )
+  const finalMessage =
+    session?.status === "idle"
+      ? [...events].reverse().find((e) => e.kind === "message")?.id
+      : undefined
 
   return (
     <div className={cn("flex min-h-0 flex-col", className)}>
       <div
         ref={scroller}
-        className="min-h-0 flex-1 overflow-y-auto px-5 py-6"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-6"
         aria-live="polite"
       >
         {!session && events.length === 0 ? (
           <Intro
+            suggestions={context.suggestions}
             onPick={(prompt) => {
               setDraft(prompt)
               input.current?.focus()
@@ -177,7 +241,7 @@ export function SessionView({
           <div className="space-y-5">
             {grouped.map((block, index) =>
               block.kind === "user" ? (
-                <Bubble key={block.event.id}>
+                <Bubble key={block.event.id} at={block.event.createdAt}>
                   {text(block.event.data, "text")}
                 </Bubble>
               ) : (
@@ -186,6 +250,7 @@ export function SessionView({
                   events={block.events}
                   session={session}
                   busy={pending}
+                  finalMessage={finalMessage}
                   thinking={
                     index === grouped.length - 1 &&
                     working(session?.status) &&
@@ -211,10 +276,23 @@ export function SessionView({
                 onDecide={() => {}}
               />
             )}
-            {session?.status === "failed" && session.error && (
-              <p role="alert" className="text-[13px] text-destructive">
-                {session.error}
-              </p>
+            {session?.status === "failed" && (
+              <div className="flex flex-wrap items-center gap-3 pl-5 text-[13px]">
+                {session.error && (
+                  <span role="alert" className="text-destructive">
+                    {session.error}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => send("Bitte versuche es erneut.")}
+                  className="inline-flex items-center gap-1.5 font-medium text-foreground hover:underline focus-visible:underline focus-visible:outline-none disabled:opacity-50"
+                >
+                  <RotateCcwIcon aria-hidden className="size-3.5" />
+                  Erneut versuchen
+                </button>
+              </div>
             )}
           </div>
         )}
@@ -224,7 +302,13 @@ export function SessionView({
         <div className="rounded-2xl border bg-background shadow-xs transition-shadow focus-within:border-ring/50 focus-within:ring-3 focus-within:ring-ring/15">
           {session && !canWrite ? (
             <div className="flex items-center gap-3 py-2 pr-2 pl-4 text-[13px] text-muted-foreground">
-              <span className="flex-1">
+              <span className="flex flex-1 items-center gap-2">
+                {working(session.status) && (
+                  <span
+                    aria-hidden
+                    className="size-1.5 rounded-full bg-kumo-brand motion-safe:animate-pulse"
+                  />
+                )}
                 {session.status === "waiting_input"
                   ? "Wartet auf deine Antwort"
                   : session.status === "waiting_approval"
@@ -244,48 +328,84 @@ export function SessionView({
             </div>
           ) : (
             <form
-              className="flex items-end gap-2 p-2 pl-4"
+              className="p-2 pl-4"
               onSubmit={(e) => {
                 e.preventDefault()
-                submit()
+                send(draft)
               }}
             >
-              <textarea
-                ref={input}
-                value={draft}
-                rows={1}
-                maxLength={8000}
-                aria-label="Auftrag an den KI-Assistenten"
-                placeholder={
-                  session
-                    ? "Antworten oder weitermachen …"
-                    : "Was soll ich erledigen?"
-                }
-                className="[field-sizing:content] max-h-40 min-h-8 flex-1 resize-none bg-transparent py-1.5 text-sm outline-none placeholder:text-muted-foreground"
-                onChange={(e) => setDraft(e.target.value)}
-                onKeyDown={(e) => {
-                  if (
-                    e.key === "Enter" &&
-                    !e.shiftKey &&
-                    !e.nativeEvent.isComposing
-                  ) {
-                    e.preventDefault()
-                    submit()
+              {context.label && (
+                <div className="pt-1 pb-1.5">
+                  {withContext ? (
+                    <span className="inline-flex h-6 items-center gap-1 rounded-full bg-muted pr-1 pl-2 text-[12px] text-muted-foreground">
+                      <MapPinIcon aria-hidden className="size-3" />
+                      {context.label}
+                      <button
+                        type="button"
+                        aria-label={`Bezug „${context.label}“ entfernen`}
+                        onClick={() => setWithContext(false)}
+                        className="flex size-4 items-center justify-center rounded-full hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"
+                      >
+                        <XIcon aria-hidden className="size-3" />
+                      </button>
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setWithContext(true)}
+                      className="inline-flex h-6 items-center gap-1 rounded-full border border-dashed px-2 text-[12px] text-muted-foreground hover:text-foreground"
+                    >
+                      <MapPinIcon aria-hidden className="size-3" />
+                      {context.label} einbeziehen
+                    </button>
+                  )}
+                </div>
+              )}
+              <div className="flex items-end gap-2">
+                <textarea
+                  ref={input}
+                  id={inputId}
+                  value={draft}
+                  rows={1}
+                  maxLength={8000}
+                  aria-label="Auftrag an den KI-Assistenten"
+                  aria-describedby={inputId ? `${inputId}-hint` : undefined}
+                  placeholder={
+                    session
+                      ? "Antworten oder weitermachen …"
+                      : "Aufgabe beschreiben …"
                   }
-                }}
-              />
-              <button
-                type="submit"
-                aria-label="Senden"
-                disabled={pending || !draft.trim()}
-                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-foreground text-background transition-opacity focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none disabled:opacity-20"
-              >
-                {pending ? (
-                  <Spinner className="size-3.5" />
-                ) : (
-                  <ArrowUpIcon aria-hidden className="size-4" />
-                )}
-              </button>
+                  className="[field-sizing:content] max-h-40 min-h-8 flex-1 resize-none bg-transparent py-1.5 text-sm outline-none placeholder:text-muted-foreground"
+                  onChange={(e) => setDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (
+                      e.key === "Enter" &&
+                      !e.shiftKey &&
+                      !e.nativeEvent.isComposing
+                    ) {
+                      e.preventDefault()
+                      send(draft)
+                    }
+                  }}
+                />
+                <button
+                  type="submit"
+                  aria-label="Senden"
+                  disabled={pending || !draft.trim()}
+                  className="flex size-8 shrink-0 items-center justify-center rounded-full bg-foreground text-background transition-opacity focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none disabled:opacity-20"
+                >
+                  {pending ? (
+                    <Spinner className="size-3.5" />
+                  ) : (
+                    <ArrowUpIcon aria-hidden className="size-4" />
+                  )}
+                </button>
+              </div>
+              {inputId && (
+                <p id={`${inputId}-hint`} className="sr-only">
+                  Enter sendet, Umschalt und Enter für eine neue Zeile.
+                </p>
+              )}
             </form>
           )}
         </div>
@@ -299,7 +419,13 @@ export function SessionView({
   )
 }
 
-function Intro({ onPick }: { onPick: (prompt: string) => void }) {
+function Intro({
+  suggestions,
+  onPick,
+}: {
+  suggestions: string[]
+  onPick: (prompt: string) => void
+}) {
   return (
     <div className="flex min-h-full flex-col justify-end gap-6 pb-2">
       <div className="space-y-1.5">
@@ -332,9 +458,12 @@ function Intro({ onPick }: { onPick: (prompt: string) => void }) {
   )
 }
 
-function Bubble({ children }: { children: React.ReactNode }) {
+function Bubble({ children, at }: { children: React.ReactNode; at: string }) {
   return (
-    <div className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-muted px-3.5 py-2 text-sm whitespace-pre-wrap">
+    <div
+      title={time.format(new Date(at))}
+      className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-muted px-3.5 py-2 text-sm whitespace-pre-wrap motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1"
+    >
       {children}
     </div>
   )
@@ -349,6 +478,7 @@ function Rail({
   session,
   busy,
   thinking,
+  finalMessage,
   onAnswer,
   onDecide,
 }: {
@@ -356,25 +486,32 @@ function Rail({
   session: Session | null
   busy: boolean
   thinking: boolean
+  finalMessage?: string
   onAnswer: (answer: string) => void
   onDecide: (approve: boolean, note: string) => void
 }) {
+  const list = useMemo(() => items(events), [events])
   return (
     <ol className="relative space-y-3 pl-5 before:absolute before:top-2 before:bottom-2 before:left-[3px] before:w-px before:bg-border">
-      {events.map((event) => (
-        <RailItem
-          key={event.id}
-          event={event}
-          session={session}
-          busy={busy}
-          onAnswer={onAnswer}
-          onDecide={onDecide}
-        />
-      ))}
+      {list.map((item) =>
+        item.kind === "steps" ? (
+          <Steps key={item.events[0].id} events={item.events} />
+        ) : (
+          <RailItem
+            key={item.event.id}
+            event={item.event}
+            session={session}
+            busy={busy}
+            final={item.event.id === finalMessage}
+            onAnswer={onAnswer}
+            onDecide={onDecide}
+          />
+        )
+      )}
       {thinking && (
         <li className="relative text-[13px] leading-5 text-muted-foreground">
           <Dot className="bg-kumo-brand motion-safe:animate-pulse" />
-          Denkt nach …
+          <span className="motion-safe:animate-pulse">Denkt nach …</span>
         </li>
       )}
     </ol>
@@ -393,6 +530,34 @@ function Dot({ className }: { className: string }) {
   )
 }
 
+/** Mehrere erledigte Schritte am Stück, eingeklappt. */
+function Steps({ events }: { events: AssistantEvent[] }) {
+  const [open, setOpen] = useState(false)
+  if (open) {
+    return (
+      <>
+        {events.map((event) => (
+          <Step key={event.id} event={event} />
+        ))}
+      </>
+    )
+  }
+  return (
+    <li className="relative text-[13px] leading-5">
+      <Dot className="bg-muted-foreground/50" />
+      <button
+        type="button"
+        aria-expanded={false}
+        onClick={() => setOpen(true)}
+        className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground focus-visible:text-foreground focus-visible:outline-none"
+      >
+        {events.length} Schritte erledigt
+        <ChevronRightIcon aria-hidden className="size-3.5" />
+      </button>
+    </li>
+  )
+}
+
 const approvalNote: Record<string, string> = {
   approved: "freigegeben",
   done: "freigegeben",
@@ -406,15 +571,22 @@ function Step({ event }: { event: AssistantEvent }) {
   const href = text(data, "href")
   const summary = text(data, "summary")
   const label = text(data, "label")
+  const result = text(data, "result")
   const failed = event.status === "failed" || event.status === "rejected"
+  const query = summary.startsWith(label + ": ")
+    ? summary.slice(label.length + 2)
+    : ""
   const detail =
     event.kind === "approval"
-      ? approvalNote[event.status]
-      : summary.startsWith(label + ": ")
-        ? summary.slice(label.length + 2)
-        : ""
+      ? [approvalNote[event.status], result].filter(Boolean).join(" · ")
+      : event.status === "running"
+        ? query
+        : result || query
   return (
-    <li className="relative text-[13px] leading-5">
+    <li
+      className="relative text-[13px] leading-5 motion-safe:animate-in motion-safe:fade-in"
+      title={time.format(new Date(event.createdAt))}
+    >
       <Dot
         className={
           event.status === "running"
@@ -423,19 +595,21 @@ function Step({ event }: { event: AssistantEvent }) {
               ? "bg-destructive"
               : event.status === "cancelled"
                 ? "bg-muted-foreground/30"
-                : "bg-muted-foreground/50"
+                : href
+                  ? "bg-foreground"
+                  : "bg-muted-foreground/50"
         }
       />
       <span
         className={
-          event.status === "running"
+          event.status === "running" || href
             ? "text-foreground"
             : "text-muted-foreground"
         }
       >
         {label}
       </span>
-      {detail && <span className="text-muted-foreground/70"> · {detail}</span>}
+      {detail && <span className="text-muted-foreground"> · {detail}</span>}
       {href && (
         <Link
           href={href}
@@ -456,12 +630,14 @@ function RailItem({
   event,
   session,
   busy,
+  final,
   onAnswer,
   onDecide,
 }: {
   event: AssistantEvent
   session: Session | null
   busy: boolean
+  final: boolean
   onAnswer: (answer: string) => void
   onDecide: (approve: boolean, note: string) => void
 }) {
@@ -472,8 +648,9 @@ function RailItem({
       return <Step event={event} />
     case "message":
       return (
-        <li className="text-sm leading-relaxed whitespace-pre-wrap">
-          {text(data, "text")}
+        <li className="group/message motion-safe:animate-in motion-safe:fade-in">
+          <AssistantMarkdown text={text(data, "text")} />
+          {final && <CopyButton value={text(data, "text")} />}
         </li>
       )
     case "question":
@@ -525,6 +702,32 @@ function RailItem({
   }
 }
 
+function CopyButton({ value }: { value: string }) {
+  const [copied, setCopied] = useState(false)
+  return (
+    <button
+      type="button"
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(value)
+          setCopied(true)
+          setTimeout(() => setCopied(false), 1500)
+        } catch {
+          toast.error("Kopieren hat nicht funktioniert.")
+        }
+      }}
+      className="mt-2 inline-flex h-7 items-center gap-1.5 rounded-full px-2 text-[12px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none"
+    >
+      {copied ? (
+        <CheckIcon aria-hidden className="size-3.5" />
+      ) : (
+        <CopyIcon aria-hidden className="size-3.5" />
+      )}
+      {copied ? "Kopiert" : "Kopieren"}
+    </button>
+  )
+}
+
 function Card({
   eyebrow,
   children,
@@ -533,7 +736,7 @@ function Card({
   children: React.ReactNode
 }) {
   return (
-    <section className="space-y-3 rounded-2xl border bg-card p-4 shadow-xs">
+    <section className="space-y-3 rounded-2xl border bg-card p-4 shadow-xs motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1">
       <p className="text-[12px] font-medium text-amber-700 dark:text-amber-400">
         {eyebrow}
       </p>
@@ -606,6 +809,54 @@ function QuestionCard({
   )
 }
 
+/** Lesbare Felder der geplanten Aktion; IDs stehen nur in den Rohdaten. */
+const fieldLabels: Record<string, string> = {
+  title: "Titel",
+  subject: "Betreff",
+  body: "Text",
+  description: "Beschreibung",
+  kind: "Art",
+  name: "Name",
+  firstName: "Vorname",
+  lastName: "Nachname",
+  email: "E-Mail",
+  phone: "Telefon",
+  street: "Straße",
+  postalCode: "PLZ",
+  city: "Ort",
+  country: "Land",
+  dueDate: "Fällig am",
+  priority: "Priorität",
+}
+
+const valueLabels: Record<string, string> = {
+  note: "Notiz",
+  call: "Anruf",
+  email: "E-Mail",
+  meeting: "Termin",
+  organization: "Firma",
+  person: "Person",
+  low: "Niedrig",
+  medium: "Mittel",
+  high: "Hoch",
+}
+
+function fields(args: unknown) {
+  if (!args || typeof args !== "object") return []
+  return Object.entries(args as Record<string, unknown>)
+    .filter(
+      ([key, value]) =>
+        key in fieldLabels &&
+        (typeof value === "string" || typeof value === "number") &&
+        String(value).trim() !== ""
+    )
+    .map(([key, value]) => ({
+      label: fieldLabels[key],
+      value: valueLabels[String(value)] ?? String(value),
+      long: key === "body" || key === "description",
+    }))
+}
+
 function ApprovalCard({
   event,
   open,
@@ -619,15 +870,34 @@ function ApprovalCard({
 }) {
   const [rejecting, setRejecting] = useState(false)
   const [note, setNote] = useState("")
+  const list = fields(event.data.arguments)
   return (
     <Card eyebrow={`Freigabe · ${text(event.data, "label")}`}>
-      <p className="text-sm leading-relaxed whitespace-pre-wrap">
-        {text(event.data, "summary")}
-      </p>
+      {list.length > 0 ? (
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-[13px]">
+          {list.map((f) => (
+            <div key={f.label} className="contents">
+              <dt className="text-muted-foreground">{f.label}</dt>
+              <dd
+                className={cn(
+                  "min-w-0",
+                  f.long ? "whitespace-pre-wrap" : "truncate"
+                )}
+              >
+                {f.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p className="text-sm leading-relaxed whitespace-pre-wrap">
+          {text(event.data, "summary")}
+        </p>
+      )}
       <details className="group text-[12px] text-muted-foreground">
         <summary className="cursor-pointer list-none hover:text-foreground">
-          <span className="group-open:hidden">Details anzeigen</span>
-          <span className="hidden group-open:inline">Details ausblenden</span>
+          <span className="group-open:hidden">Rohdaten anzeigen</span>
+          <span className="hidden group-open:inline">Rohdaten ausblenden</span>
         </summary>
         <pre className="mt-2 max-h-48 overflow-auto rounded-lg bg-muted/60 p-3 font-mono text-[11px] break-all whitespace-pre-wrap">
           {JSON.stringify(event.data.arguments ?? {}, null, 2)}
@@ -677,6 +947,7 @@ function ApprovalCard({
               onClick={() => onDecide(true, "")}
               className={cn(pill, "bg-foreground text-background")}
             >
+              <CheckIcon aria-hidden className="size-3.5" />
               Freigeben
             </button>
             <button

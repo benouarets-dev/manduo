@@ -4,6 +4,8 @@ import {
   CheckIcon,
   ChevronDownIcon,
   HistoryIcon,
+  Maximize2Icon,
+  Minimize2Icon,
   PanelRightIcon,
   PlusIcon,
   SparklesIcon,
@@ -67,7 +69,9 @@ export function AssistantDock({
   mode: Exclude<AssistantMode, "off">
 }) {
   const panelId = useId()
+  const inputId = useId()
   const [expanded, setExpanded] = useState(false)
+  const [large, setLarge] = useState(false)
   const [status, setStatus] = useState<AssistantStatus | null>(null)
   const [detail, setDetail] = useState<Detail | null>(null)
   const [sessions, setSessions] = useState<Session[] | null>(null)
@@ -95,6 +99,31 @@ export function AssistantDock({
     load(remembered())
   }, [])
 
+  // ⌘J / Strg+J öffnet den Assistenten und setzt den Cursor in die Eingabe; erneut drücken klappt zu.
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key.toLowerCase() !== "j" || !(e.metaKey || e.ctrlKey) || e.altKey)
+        return
+      e.preventDefault()
+      const docked = sidebar && window.matchMedia("(min-width: 1024px)").matches
+      const input = document.getElementById(inputId)
+      if (docked || !expanded || document.activeElement !== input) {
+        setExpanded(true)
+        setView("session")
+        requestAnimationFrame(() => document.getElementById(inputId)?.focus())
+      } else {
+        setExpanded(false)
+      }
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [expanded, sidebar, inputId])
+
+  function open() {
+    setExpanded(true)
+    requestAnimationFrame(() => document.getElementById(inputId)?.focus())
+  }
+
   function showList() {
     setView("list")
     startTransition(async () => {
@@ -111,16 +140,24 @@ export function AssistantDock({
     )
       ? sessionStatus[current.status].dot
       : null
+  const waiting =
+    current?.status === "waiting_input" ||
+    current?.status === "waiting_approval"
 
   return (
     <>
       <button
         type="button"
-        aria-label="KI-Assistent öffnen"
+        aria-label={
+          waiting
+            ? "KI-Assistent öffnen – wartet auf dich"
+            : "KI-Assistent öffnen"
+        }
+        title="KI-Assistent (⌘J)"
         aria-expanded={expanded}
         aria-controls={panelId}
         data-slot="assistant-launcher"
-        onClick={() => setExpanded(true)}
+        onClick={open}
         className={cn(
           "no-print fixed right-4 bottom-4 z-40 flex size-12 items-center justify-center rounded-full bg-foreground text-background shadow-lg transition-transform hover:scale-105 focus-visible:ring-4 focus-visible:ring-ring/40 focus-visible:outline-none motion-reduce:transition-none",
           expanded && "hidden",
@@ -128,6 +165,12 @@ export function AssistantDock({
         )}
       >
         <SparklesIcon aria-hidden className="size-5" />
+        {waiting && (
+          <span
+            aria-hidden
+            className="absolute inset-0 rounded-full ring-2 ring-amber-500/60 motion-safe:animate-ping"
+          />
+        )}
         {attention && (
           <span
             aria-hidden
@@ -152,7 +195,10 @@ export function AssistantDock({
         className={cn(
           "no-print z-40 flex-col overflow-hidden bg-background",
           // Fenster unten rechts (auch die Seitenleiste auf schmalen Bildschirmen)
-          "fixed right-2 bottom-2 left-2 h-[min(42rem,calc(100dvh-1rem))] rounded-2xl border shadow-2xl sm:right-4 sm:bottom-4 sm:left-auto sm:h-[min(42rem,calc(100dvh-6rem))] sm:w-[26rem]",
+          "fixed right-2 bottom-2 left-2 h-[min(42rem,calc(100dvh-1rem))] rounded-2xl border shadow-2xl transition-[width,height] duration-200 motion-reduce:transition-none sm:right-4 sm:bottom-4 sm:left-auto",
+          large
+            ? "sm:h-[calc(100dvh-2rem)] sm:w-[min(48rem,calc(100vw-2rem))]"
+            : "sm:h-[min(42rem,calc(100dvh-6rem))] sm:w-[26rem]",
           expanded
             ? "flex origin-bottom-right motion-safe:animate-in motion-safe:zoom-in-95 motion-safe:fade-in"
             : "hidden",
@@ -160,11 +206,15 @@ export function AssistantDock({
             "lg:top-12 lg:right-0 lg:bottom-0 lg:left-auto lg:z-20 lg:flex lg:h-auto lg:w-96 lg:animate-none lg:rounded-none lg:border-y-0 lg:border-r-0 lg:border-l lg:shadow-none"
         )}
       >
-        <header className="flex h-14 shrink-0 items-center gap-2 pr-2 pl-5">
-          <h2 className="flex min-w-0 flex-1 items-center gap-2 text-sm font-medium">
-            {view === "list" ? "Verlauf" : "Assistent"}
+        <header className="flex h-14 shrink-0 items-center gap-2 border-b border-transparent pr-2 pl-5">
+          <div className="min-w-0 flex-1">
+            <h2 className="truncate text-sm font-medium">
+              {view === "list"
+                ? "Verlauf"
+                : (current?.title ?? "Neuer Auftrag")}
+            </h2>
             {current && view === "session" && (
-              <span className="flex items-center gap-1.5 truncate text-[12px] font-normal text-muted-foreground">
+              <p className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
                 <span
                   aria-hidden
                   className={cn(
@@ -173,9 +223,9 @@ export function AssistantDock({
                   )}
                 />
                 {sessionStatus[current.status].label}
-              </span>
+              </p>
             )}
-          </h2>
+          </div>
           <div className="flex items-center gap-0.5">
             {ready && (
               <>
@@ -202,6 +252,17 @@ export function AssistantDock({
               </>
             )}
             <ModeMenu mode={mode} />
+            <IconButton
+              label={large ? "Verkleinern" : "Vergrößern"}
+              className={cn("hidden sm:flex", sidebar && "lg:hidden")}
+              onClick={() => setLarge((v) => !v)}
+            >
+              {large ? (
+                <Minimize2Icon aria-hidden className="size-4" />
+              ) : (
+                <Maximize2Icon aria-hidden className="size-4" />
+              )}
+            </IconButton>
             <IconButton
               label="Zuklappen"
               className={sidebar ? "lg:hidden" : undefined}
@@ -260,6 +321,7 @@ export function AssistantDock({
             className="min-h-0 flex-1"
             onStarted={(id) => remember(id)}
             onSession={setCurrent}
+            inputId={inputId}
             footnote={
               <span className="flex items-center justify-between gap-2">
                 <span>

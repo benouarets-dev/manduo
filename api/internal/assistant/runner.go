@@ -233,7 +233,7 @@ Regeln:
 `)
 	fmt.Fprintf(&b, "\nHeute ist %s.", now.Format("Monday, 2.1.2006"))
 	if page != "" {
-		fmt.Fprintf(&b, " Die Person ist gerade auf der Seite %s in Manduo.", page)
+		fmt.Fprintf(&b, " Die Person ist gerade auf der Seite %s in Manduo. Bezieht sich die Aufgabe auf „diese“ Rechnung, „diesen“ Kunden usw., nutze die ID aus dieser Adresse mit dem passenden Lesewerkzeug.", page)
 	}
 	return b.String()
 }
@@ -464,6 +464,9 @@ func (r *Runner) runTool(ctx context.Context, j *job, tool *Tool, a args, eventI
 			}
 		}
 		content = compact(raw)
+		if line := describe(out); line != "" {
+			result["result"] = line
+		}
 		result["httpStatus"] = status
 	}
 	if saveErr := r.save(ctx, j, func(tx pgx.Tx) error { return updateEvent(ctx, tx, j.tenant, eventID, eventStatus, result) }); saveErr != nil {

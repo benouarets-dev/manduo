@@ -11,6 +11,13 @@ Anzeige**, gespeichert als Cookie `manduo_assistant_mode`):
 - **Seitenleiste:** dauerhaft rechts neben dem Inhalt. Unter 1024 px wird sie zum Fenster unten rechts.
 - **Aus:** nichts sichtbar; Benachrichtigungen führen weiter zu `/assistant/{id}`.
 
+Bedienung: **⌘J / Strg+J** öffnet den Assistenten und setzt den Cursor in die Eingabe. Auf
+Detailseiten (Rechnung, Angebot, Kunde, Projekt, Ticket) bezieht sich ein Auftrag auf den
+angezeigten Datensatz („Dieses Projekt“, entfernbar); die Vorschläge passen zur Seite. Die
+Arbeitsspur zeigt je Schritt eine Ergebniszeile („1 Treffer: HMA Bau“, „Beratung Dezember ·
+285,00 € netto“) und fasst mehr als drei erledigte Schritte am Stück zusammen. Antworten werden
+als Markdown dargestellt; Freigaben zeigen die Felder lesbar, die Rohdaten auf Wunsch.
+
 ## Aufbau
 
 | Teil | Ort | Aufgabe |
