@@ -139,8 +139,12 @@ export function AppSidebar({
                 <span>{item.label}</span>
               </SidebarMenuButton>
             )
+            // Nur der genaueste passende Unterpunkt ist aktiv (Brand-Kit statt Dokumente).
+            const currentChild = (item.children ?? [])
+              .filter((child) => isActive(pathname, child.href))
+              .sort((a, b) => b.href.length - a.href.length)[0]
             const subLinks = item.children?.map((child) => {
-              const current = isActive(pathname, child.href)
+              const current = child === currentChild
               return (
                 <SidebarMenuSubItem key={child.href}>
                   <SidebarMenuSubButton

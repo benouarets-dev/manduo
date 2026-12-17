@@ -73,9 +73,12 @@ export function HeaderBreadcrumb({
   const params = useSearchParams()
   const workspace =
     area === "staff" ? staffWorkspace(pathname, params.get("area")) : undefined
+  // Der genaueste Eintrag gewinnt (z. B. /documents/brand-kit vor /documents).
   const place = navigationLinks(
     sectionsFor(area, managed, workspace, hasBrandKit, canShop, hiddenPages)
-  ).find((item) => isActive(pathname, item.href))
+  )
+    .filter((item) => isActive(pathname, item.href))
+    .sort((a, b) => b.href.length - a.href.length)[0]
   if (!place) return null
   return (
     <Breadcrumb className="min-w-0">
