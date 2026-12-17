@@ -6,7 +6,11 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
   return (
     <table
       data-slot="table"
-      className={cn("w-full caption-bottom border-collapse text-sm", className)}
+      className={cn(
+        // Schmal: erste Inhaltsspalte nicht zerquetschen, die Tabelle scrollt seitlich.
+        "w-full caption-bottom border-collapse text-sm max-sm:[&_td:first-child:has([role=checkbox],input)+td]:min-w-40 max-sm:[&_td:first-child:not(:has([role=checkbox],input))]:min-w-40",
+        className
+      )}
       {...props}
     />
   )

@@ -314,9 +314,12 @@ export function StalwartDirectorySection({
             onClick={handleSyncAll}
           >
             <RefreshCwIcon
+              aria-hidden
               className={`size-4 ${syncing ? "animate-spin" : ""}`}
             />
-            {syncing ? "Synchronisiere …" : "Jetzt synchronisieren"}
+            <span className="max-sm:sr-only">
+              {syncing ? "Synchronisiere …" : "Jetzt synchronisieren"}
+            </span>
           </Button>
         )}
         {canManage && (
