@@ -183,18 +183,25 @@ const administration: Section[] = [
 
 const portal: Section[] = [
   {
-    items: [{ href: "/", label: "Meine Vorgänge", icon: LayoutDashboardIcon }],
-  },
-  { label: "Vorgänge", items: portalSales },
-  {
-    label: "Kommunikation",
     items: [
-      collab[0],
+      { href: "/", label: "Meine Vorgänge", icon: LayoutDashboardIcon },
       {
-        href: "/documents",
-        label: "Dokumente & Geschäftsbriefe",
-        icon: FilesIcon,
+        href: "/requests",
+        label: "Vorgänge",
+        icon: InboxIcon,
+        children: portalSales,
+      },
+      {
+        href: "/tickets",
+        label: "Kommunikation",
+        icon: MessagesSquareIcon,
         children: [
+          collab[0],
+          {
+            href: "/documents",
+            label: "Dokumente & Briefe",
+            icon: FilesIcon,
+          },
           {
             href: "/documents/brand-kit",
             label: "Brand-Kit",
@@ -202,26 +209,17 @@ const portal: Section[] = [
           },
         ],
       },
-    ],
-  },
-  {
-    label: "Managed Service",
-    items: [
       {
         href: "/email",
-        label: "E-Mail",
+        label: "Dienste",
         icon: AtSignIcon,
         children: [
+          { href: "/email", label: "E-Mail", icon: AtSignIcon },
           { href: "/email/mailboxes", label: "Postfächer", icon: MailIcon },
           { href: "/email/domains", label: "Domains", icon: GlobeIcon },
+          { href: "/print", label: "Druckservice", icon: PrinterIcon },
         ],
       },
-      { href: "/print", label: "Druckservice", icon: PrinterIcon },
-    ],
-  },
-  {
-    label: "Verwaltung",
-    items: [
       {
         href: "/billing",
         label: "Abrechnung",
@@ -251,16 +249,29 @@ const portal: Section[] = [
           { href: "/licenses", label: "Lizenzen", icon: KeyRoundIcon },
         ],
       },
-      { href: "/employees", label: "Mitarbeiter", icon: UsersIcon },
-      { href: "/marketplace", label: "Marktplatz", icon: StoreIcon },
-      { href: "/privacy", label: "Datenschutz", icon: ShieldCheckIcon },
+      {
+        href: "/employees",
+        label: "Unternehmen",
+        icon: Building2Icon,
+        children: [
+          { href: "/employees", label: "Mitarbeiter", icon: UsersIcon },
+          { href: "/marketplace", label: "Marktplatz", icon: StoreIcon },
+          { href: "/privacy", label: "Datenschutz", icon: ShieldCheckIcon },
+        ],
+      },
     ],
   },
   {
-    label: "Konto",
     items: [
-      { href: "/settings", label: "Einstellungen", icon: SettingsIcon },
-      { href: "/help", label: "Hilfe", icon: CircleHelpIcon },
+      {
+        href: "/settings",
+        label: "Einstellungen",
+        icon: SettingsIcon,
+        children: [
+          { href: "/settings", label: "Konto", icon: SettingsIcon },
+          { href: "/help", label: "Hilfe", icon: CircleHelpIcon },
+        ],
+      },
     ],
   },
 ]
@@ -324,32 +335,32 @@ export function sectionsFor(
   return sections.map((section) => ({
     ...section,
     items: section.items
-      .filter(visible)
-      .map((item) =>
-        item.children
-          ? { ...item, children: item.children.filter(visible) }
-          : item
-      )
+      // Bereiche mit Unterseiten bleiben, solange eine Unterseite sichtbar ist.
+      .filter((item) => item.children !== undefined || visible(item))
       .map((item) => {
-        if (area !== "staff" && !hasBrandKit && item.href === "/documents")
-          return { ...item, children: undefined }
-        if (area === "portal" && item.href === "/billing")
-          return {
-            ...item,
-            children: item.children?.filter(
-              ({ href }) =>
-                href === "/billing/subscriptions" ||
-                href === "/billing/quotes" ||
-                href === "/billing/credit"
-            ),
-          }
-        if (area !== "staff" && item.href === "/billing" && !canShop)
-          return {
-            ...item,
-            children: item.children?.filter(({ href }) => href !== "/licenses"),
-          }
-        return item
-      }),
+        if (!item.children) return item
+        let children = item.children.filter(
+          (child) =>
+            visible(child) &&
+            (child.href !== "/documents/brand-kit" ||
+              area === "staff" ||
+              hasBrandKit)
+        )
+        if (area === "portal" && item.href === "/billing") {
+          children = children.filter(
+            ({ href }) =>
+              href === "/billing/subscriptions" ||
+              href === "/billing/quotes" ||
+              href === "/billing/credit"
+          )
+        }
+        return { ...item, children }
+      })
+      .filter((item) => !item.children || item.children.length > 0)
+      // Mit nur einer Unterseite wird der Bereich zum einfachen Link dorthin.
+      .map((item) =>
+        item.children?.length === 1 ? { ...item.children[0] } : item
+      ),
   }))
 }
 
