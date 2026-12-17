@@ -139,6 +139,7 @@ func newHandlerWithServer(pool *pgxpool.Pool, auth identity.Authenticator, box *
 	s.salesRoutes(mux)
 	s.customerCRMRoutes(mux)
 	s.crmRoutes(mux)
+	s.objectRoutes(mux)
 	s.articleRoutes(mux)
 	s.billingRoutes(mux)
 	s.paymentRoutes(mux)

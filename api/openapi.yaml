@@ -2,6 +2,70 @@ openapi: 3.1.0
 info: { title: Manduo API, version: 0.1.0 }
 security: [{ opngw: [] }]
 paths:
+  /v1/objects:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }]
+    get:
+      operationId: listObjects
+      summary: Alle Objekte mit ihren eigenen Feldern (offenes Datenmodell)
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/DataObject" } } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/objects/{object}/fields:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }, { name: object, in: path, required: true, schema: { type: string } }]
+    post:
+      operationId: createObjectField
+      summary: Eigenes Feld auf einem Standardobjekt anlegen (Inhaber und Admins)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ObjectField" } } } }
+      responses:
+        "201": { description: Angelegt, content: { application/json: { schema: { $ref: "#/components/schemas/ObjectField" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/objects/{object}/fields/{key}:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }, { name: object, in: path, required: true, schema: { type: string } }, { name: key, in: path, required: true, schema: { type: string } }]
+    put:
+      operationId: updateObjectField
+      summary: Name, Beschreibung, Pflicht und Optionen ändern; Typ und Ziel bleiben
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ObjectField" } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/ObjectField" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    delete:
+      operationId: deleteObjectField
+      summary: Feld samt Werten löschen
+      responses:
+        "204": { description: Gelöscht }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/objects/{object}/records/{id}/values:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }, { name: object, in: path, required: true, schema: { type: string } }, { $ref: "#/components/parameters/ID" }]
+    get:
+      operationId: getObjectValues
+      summary: Werte der eigenen Felder eines Datensatzes (Rechte wie beim Objekt)
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/ObjectValues" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    patch:
+      operationId: updateObjectValues
+      summary: Werte zusammenführen; null leert ein Feld
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ObjectValues" } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/ObjectValues" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/apps:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }]
+    get:
+      operationId: listApps
+      summary: Apps (Funktionsbereiche) mit Schaltzustand des Mandanten
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/TenantApp" } } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/apps/{key}:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }, { name: key, in: path, required: true, schema: { type: string } }]
+    put:
+      operationId: setApp
+      summary: App ein- oder ausschalten (Inhaber und Admins); Daten bleiben erhalten
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [enabled], properties: { enabled: { type: boolean } } } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/TenantApp" } } } }
+        default: { $ref: "#/components/responses/Problem" }
   /v1/crm:
     parameters:
       - { $ref: "#/components/parameters/Tenant" }
@@ -5929,6 +5993,43 @@ components:
   responses:
     Problem: { description: Fehler nach RFC 9457, content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } } }
   schemas:
+    ObjectField:
+      type: object
+      required: [key, name, type]
+      properties:
+        key: { type: string, pattern: "^[a-z][a-z0-9_]{0,47}$" }
+        name: { type: string, maxLength: 120 }
+        type: { type: string, enum: [text, long_text, number, currency, boolean, date, select, multi_select, email, url, phone, relation] }
+        description: { type: string, maxLength: 500 }
+        required: { type: boolean }
+        options: { type: array, items: { type: string, maxLength: 120 }, maxItems: 100 }
+        target: { type: string, description: "Zielobjekt einer Relation (Standardobjekt oder eigenes Objekt)" }
+    DataObject:
+      type: object
+      required: [key, name, plural, kind, fields, editable]
+      properties:
+        key: { type: string }
+        name: { type: string }
+        plural: { type: string }
+        kind: { type: string, enum: [standard, custom] }
+        app: { type: string }
+        fields: { type: array, items: { $ref: "#/components/schemas/ObjectField" } }
+        editable: { type: boolean, description: "Eigene Felder lassen sich hier verwalten" }
+    ObjectValues:
+      type: object
+      required: [values]
+      properties:
+        values: { type: object, additionalProperties: true, description: "Feldschlüssel → Wert (Text, Zahl, Cent, Ja/Nein, JJJJ-MM-TT, Option(en), UUID)" }
+    TenantApp:
+      type: object
+      required: [key, name, description, objects, pages, enabled]
+      properties:
+        key: { type: string }
+        name: { type: string }
+        description: { type: string }
+        objects: { type: array, items: { type: string } }
+        pages: { type: array, items: { type: string } }
+        enabled: { type: boolean }
     Me:
       type: object
       required: [user, email, tenant, tenantSlug, role, managed, employeeNumber, externalRef, sandbox, phone, jobTitle]
