@@ -1,5 +1,7 @@
 "use client"
 
+import { useFieldId } from "@/components/ui/field-scope"
+
 import { Switch as SwitchPrimitive } from "@base-ui/react/switch"
 import { cn } from "cn"
 
@@ -19,6 +21,7 @@ function Switch({
         className
       )}
       {...props}
+      id={useFieldId(props.id)}
     >
       <SwitchPrimitive.Thumb
         data-slot="switch-thumb"

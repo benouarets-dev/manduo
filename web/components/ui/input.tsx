@@ -1,5 +1,7 @@
 "use client"
 
+import { useFieldId } from "@/components/ui/field-scope"
+
 import { Input as InputPrimitive } from "@base-ui/react/input"
 import { cva } from "class-variance-authority"
 import { cn } from "cn"
@@ -32,6 +34,7 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
         className
       )}
       {...props}
+      id={useFieldId(props.id)}
     />
   )
 }

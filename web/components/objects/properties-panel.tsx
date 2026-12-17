@@ -166,7 +166,7 @@ function Display({
   relation?: RecordChoice
 }) {
   if (value === undefined || value === null || value === "") {
-    return <span className="text-muted-foreground/70">Leer</span>
+    return <span className="text-muted-foreground">Leer</span>
   }
   switch (field.type) {
     case "number":

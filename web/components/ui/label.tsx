@@ -1,5 +1,7 @@
 "use client"
 
+import { useFieldId } from "@/components/ui/field-scope"
+
 import * as React from "react"
 import { cn } from "cn"
 
@@ -12,6 +14,7 @@ function Label({ className, ...props }: React.ComponentProps<"label">) {
         className
       )}
       {...props}
+      htmlFor={useFieldId(props.htmlFor)}
     />
   )
 }

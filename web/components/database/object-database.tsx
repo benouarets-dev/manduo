@@ -270,42 +270,47 @@ export function ObjectDatabase({
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b pb-2">
         <div
-          role="tablist"
-          aria-label="Ansichten"
           // Am Handy seitlich scrollen wie in Notion, statt in mehrere Zeilen umzubrechen.
           className="flex max-w-full min-w-0 items-center gap-0.5 *:shrink-0 max-sm:-mx-4 max-sm:[scrollbar-width:none] max-sm:overflow-x-auto max-sm:px-4 sm:flex-wrap"
         >
-          {lead && (
-            <ExtraButton
-              tab={lead}
-              active={lead.id === activeId}
-              onSelect={select}
-            />
-          )}
-          {views.map((v) => {
-            const Icon = layoutMeta[v.layout].icon
-            return (
-              <button
-                key={v.id}
-                type="button"
-                role="tab"
-                aria-selected={!extraTab && v.id === view?.id}
-                onClick={() => select(v.id)}
-                className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground aria-selected:bg-accent aria-selected:font-medium aria-selected:text-foreground"
-              >
-                <Icon aria-hidden className="size-4" />
-                {v.name}
-              </button>
-            )
-          })}
-          {extra?.map((e) => (
-            <ExtraButton
-              key={e.id}
-              tab={e}
-              active={e.id === activeId}
-              onSelect={select}
-            />
-          ))}
+          {/* Nur Tabs in der Tab-Liste; „Neue Ansicht“ steht als eigener Knopf daneben. */}
+          <div
+            role="tablist"
+            aria-label="Ansichten"
+            className="flex items-center gap-0.5 *:shrink-0 sm:flex-wrap"
+          >
+            {lead && (
+              <ExtraButton
+                tab={lead}
+                active={lead.id === activeId}
+                onSelect={select}
+              />
+            )}
+            {views.map((v) => {
+              const Icon = layoutMeta[v.layout].icon
+              return (
+                <button
+                  key={v.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={!extraTab && v.id === view?.id}
+                  onClick={() => select(v.id)}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground aria-selected:bg-accent aria-selected:font-medium aria-selected:text-foreground"
+                >
+                  <Icon aria-hidden className="size-4" />
+                  {v.name}
+                </button>
+              )
+            })}
+            {extra?.map((e) => (
+              <ExtraButton
+                key={e.id}
+                tab={e}
+                active={e.id === activeId}
+                onSelect={select}
+              />
+            ))}
+          </div>
           <NewView onCreate={addView} />
         </div>
         {extraTab && newAction && <div className="ml-auto">{newAction}</div>}

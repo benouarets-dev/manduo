@@ -1,5 +1,6 @@
 "use client"
 
+import { FieldScope } from "@/components/ui/field-scope"
 import {
   ArrowLeftRightIcon,
   CheckCircle2Icon,
@@ -568,7 +569,7 @@ export function BankTransactionsClient({
             <DialogTitle>Buchung erfassen</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleCreate} className="space-y-4">
-            <div className="space-y-1.5">
+            <FieldScope className="space-y-1.5">
               <Label>Buchungsart</Label>
               <Select
                 value={newKind}
@@ -585,11 +586,11 @@ export function BankTransactionsClient({
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </FieldScope>
 
             {isTransfer ? (
               <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
+                <FieldScope className="space-y-1.5">
                   <Label>Von Konto</Label>
                   <Select
                     value={transferFrom}
@@ -606,8 +607,8 @@ export function BankTransactionsClient({
                       ))}
                     </SelectContent>
                   </Select>
-                </div>
-                <div className="space-y-1.5">
+                </FieldScope>
+                <FieldScope className="space-y-1.5">
                   <Label>Auf Konto</Label>
                   <Select
                     value={transferTo}
@@ -626,10 +627,10 @@ export function BankTransactionsClient({
                         ))}
                     </SelectContent>
                   </Select>
-                </div>
+                </FieldScope>
               </div>
             ) : (
-              <div className="space-y-1.5">
+              <FieldScope className="space-y-1.5">
                 <Label>Zahlungskonto</Label>
                 <Select
                   value={newAccountId}
@@ -646,11 +647,11 @@ export function BankTransactionsClient({
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
+              </FieldScope>
             )}
 
             {!isTransfer && !isPrivate && (
-              <div className="space-y-1.5">
+              <FieldScope className="space-y-1.5">
                 <Label>Empfänger / Auftraggeber</Label>
                 <Input
                   required
@@ -658,7 +659,7 @@ export function BankTransactionsClient({
                   onChange={(e) => setNewCounterparty(e.target.value)}
                   placeholder="z. B. Musterkunde GmbH"
                 />
-              </div>
+              </FieldScope>
             )}
 
             <div className="grid grid-cols-3 gap-3">
@@ -670,7 +671,7 @@ export function BankTransactionsClient({
                   onValueChange={setNewDate}
                 />
               </div>
-              <div className="space-y-1.5">
+              <FieldScope className="space-y-1.5">
                 <Label>Betrag (EUR)</Label>
                 <Input
                   required
@@ -679,15 +680,15 @@ export function BankTransactionsClient({
                   onChange={(e) => setNewAmount(e.target.value)}
                   placeholder="150,00"
                 />
-              </div>
-              <div className="space-y-1.5">
+              </FieldScope>
+              <FieldScope className="space-y-1.5">
                 <Label>Verwendungszweck</Label>
                 <Input
                   value={newPurpose}
                   onChange={(e) => setNewPurpose(e.target.value)}
                   placeholder={isTransfer ? "Umbuchung" : "z. B. RE-1015"}
                 />
-              </div>
+              </FieldScope>
             </div>
             {(isTransfer || isPrivate) && (
               <p className="text-xs text-muted-foreground">
@@ -767,7 +768,7 @@ export function BankTransactionsClient({
                 </button>
               </div>
 
-              <div className="space-y-1.5">
+              <FieldScope className="space-y-1.5">
                 <Label>
                   {matchKind === "invoice"
                     ? "Rechnung auswählen"
@@ -796,7 +797,7 @@ export function BankTransactionsClient({
                         ))}
                   </SelectContent>
                 </Select>
-              </div>
+              </FieldScope>
 
               <DialogFooter>
                 <Button

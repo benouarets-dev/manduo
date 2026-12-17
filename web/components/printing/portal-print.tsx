@@ -217,8 +217,9 @@ function PortalCalculator({ balance }: { balance: number }) {
           />
         </div>
         <div className="space-y-1.5">
-          <Label>Versand</Label>
+          <Label htmlFor="portal-service">Versand</Label>
           <OptionSelect
+            id="portal-service"
             className="w-full"
             value={service}
             onValueChange={setService}

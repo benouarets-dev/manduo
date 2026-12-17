@@ -1,5 +1,7 @@
 "use client"
 
+import { useFieldId } from "@/components/ui/field-scope"
+
 import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox"
 import { cn } from "cn"
 import { CheckIcon } from "lucide-react"
@@ -13,6 +15,7 @@ function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {
         className
       )}
       {...props}
+      id={useFieldId(props.id)}
     >
       <CheckboxPrimitive.Indicator
         data-slot="checkbox-indicator"

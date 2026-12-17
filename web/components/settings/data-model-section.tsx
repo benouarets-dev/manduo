@@ -1,5 +1,6 @@
 "use client"
 
+import { FieldScope } from "@/components/ui/field-scope"
 import {
   ArrowDownIcon,
   ArrowUpIcon,
@@ -368,7 +369,7 @@ function FieldDialog({
             </div>
           )}
           {type === "relation" && (
-            <div className="flex flex-col gap-1.5">
+            <FieldScope className="flex flex-col gap-1.5">
               <Label>Verknüpft mit</Label>
               {field ? (
                 <p className="text-sm">
@@ -391,7 +392,7 @@ function FieldDialog({
                   </SelectContent>
                 </Select>
               )}
-            </div>
+            </FieldScope>
           )}
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="field-description">Beschreibung (optional)</Label>

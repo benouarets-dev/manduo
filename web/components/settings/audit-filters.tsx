@@ -49,7 +49,7 @@ export function AuditFilters({
         onValueChange={(v) => apply({ action: v && v !== "all" ? v : "" })}
         items={areaItems}
       >
-        <SelectTrigger className="w-48">
+        <SelectTrigger aria-label="Bereich" className="w-48">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -65,7 +65,7 @@ export function AuditFilters({
         onValueChange={(v) => apply({ userId: v && v !== "all" ? v : "" })}
         items={actorItems}
       >
-        <SelectTrigger className="w-48">
+        <SelectTrigger aria-label="Mitarbeiter" className="w-48">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

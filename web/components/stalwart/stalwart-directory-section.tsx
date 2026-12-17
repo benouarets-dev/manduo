@@ -1,5 +1,6 @@
 "use client"
 
+import { FieldScope } from "@/components/ui/field-scope"
 import { MailboxRulesDialog } from "@/components/stalwart/mailbox-rules"
 import {
   RowDialogItem,
@@ -593,7 +594,7 @@ export function StalwartDirectorySection({
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSaveAssignDomain} className="space-y-4">
-            <div className="space-y-1.5">
+            <FieldScope className="space-y-1.5">
               <Label>Kunde</Label>
               <Select
                 value={assignDomainCustomerId}
@@ -616,7 +617,7 @@ export function StalwartDirectorySection({
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </FieldScope>
 
             {assignDomainTarget && assignDomainTarget.mailboxCount > 0 && (
               <label className="flex items-start gap-2.5 rounded-lg border bg-muted/30 p-3 text-sm">
@@ -665,7 +666,7 @@ export function StalwartDirectorySection({
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSaveAssignMailbox} className="space-y-4">
-            <div className="space-y-1.5">
+            <FieldScope className="space-y-1.5">
               <Label>Kunde</Label>
               <Select
                 value={assignMbCustomerId}
@@ -688,7 +689,7 @@ export function StalwartDirectorySection({
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </FieldScope>
             <DialogFooter>
               <Button
                 type="button"

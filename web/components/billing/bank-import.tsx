@@ -1,5 +1,6 @@
 "use client"
 
+import { FieldScope } from "@/components/ui/field-scope"
 import {
   ChevronDownIcon,
   FileUpIcon,
@@ -183,7 +184,7 @@ export function BankHeaderActions({
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4">
-              <div className="space-y-1.5">
+              <FieldScope className="space-y-1.5">
                 <Label>Zahlungskonto</Label>
                 <Select
                   value={accountId}
@@ -213,7 +214,7 @@ export function BankHeaderActions({
                   Ein gewähltes Konto gilt nur für Dateien ohne IBAN, etwa
                   manche CSV-Exporte.
                 </p>
-              </div>
+              </FieldScope>
               <div className="space-y-1.5">
                 <Label htmlFor="bank-import-file">Datei</Label>
                 <label

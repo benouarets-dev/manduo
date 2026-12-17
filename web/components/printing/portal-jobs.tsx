@@ -1,5 +1,6 @@
 "use client"
 
+import { FieldScope } from "@/components/ui/field-scope"
 import {
   BanIcon,
   CheckCircle2Icon,
@@ -350,7 +351,7 @@ export function NewPrintJob({ balanceCents }: { balanceCents: number }) {
               </p>
             </div>
             <div className="grid gap-4 sm:grid-cols-[1fr_auto_auto] sm:items-end">
-              <div className="space-y-1.5">
+              <FieldScope className="space-y-1.5">
                 <Label>Versand</Label>
                 <OptionSelect
                   className="w-full"
@@ -363,7 +364,7 @@ export function NewPrintJob({ balanceCents }: { balanceCents: number }) {
                     </option>
                   ))}
                 </OptionSelect>
-              </div>
+              </FieldScope>
               <div className="flex items-center gap-2 pb-2">
                 <Switch
                   id="job-duplex"

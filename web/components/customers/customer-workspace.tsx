@@ -1,5 +1,6 @@
 "use client"
 
+import { FieldScope } from "@/components/ui/field-scope"
 import { DetailSheet } from "@/components/detail-sheet"
 import { Detail, SidebarCard } from "@/components/detail-panel"
 import {
@@ -890,7 +891,7 @@ export function CustomerWorkspace({
             <DialogTitle>Kundenpreis hinzufügen</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSavePrice} className="space-y-4">
-            <div className="space-y-1.5">
+            <FieldScope className="space-y-1.5">
               <Label>Artikel</Label>
               <Select
                 value={priceArticleId}
@@ -907,8 +908,8 @@ export function CustomerWorkspace({
                   ))}
                 </SelectContent>
               </Select>
-            </div>
-            <div className="space-y-1.5">
+            </FieldScope>
+            <FieldScope className="space-y-1.5">
               <Label>Kundenpreis netto (EUR)</Label>
               <Input
                 required
@@ -917,15 +918,15 @@ export function CustomerWorkspace({
                 onChange={(e) => setPriceAmount(e.target.value)}
                 placeholder="z. B. 149,00"
               />
-            </div>
-            <div className="space-y-1.5">
+            </FieldScope>
+            <FieldScope className="space-y-1.5">
               <Label>Notiz (optional)</Label>
               <Input
                 value={priceNote}
                 onChange={(e) => setPriceNote(e.target.value)}
                 placeholder="z. B. Rahmenvertrag 2026"
               />
-            </div>
+            </FieldScope>
             <DialogFooter>
               <Button
                 type="button"

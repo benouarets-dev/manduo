@@ -1,5 +1,6 @@
 "use client"
 
+import { FieldScope } from "@/components/ui/field-scope"
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { PlusIcon, Trash2Icon, XIcon } from "lucide-react"
 import { useRouter } from "next/navigation"
@@ -320,7 +321,7 @@ function CustomerEditForm({
             {isPerson ? (
               <>
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
+                  <FieldScope className="space-y-1.5">
                     <Label>Anrede</Label>
                     <Select
                       value={salutation || "__none__"}
@@ -338,18 +339,18 @@ function CustomerEditForm({
                         <SelectItem value="Divers">Divers</SelectItem>
                       </SelectContent>
                     </Select>
-                  </div>
-                  <div className="space-y-1.5">
+                  </FieldScope>
+                  <FieldScope className="space-y-1.5">
                     <Label>Titel</Label>
                     <Input
                       value={academicTitle}
                       onChange={(e) => setAcademicTitle(e.target.value)}
                       placeholder="z. B. Dr."
                     />
-                  </div>
+                  </FieldScope>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
+                  <FieldScope className="space-y-1.5">
                     <Label>Vorname *</Label>
                     <Input
                       required
@@ -357,8 +358,8 @@ function CustomerEditForm({
                       value={firstName}
                       onChange={(e) => setFirstName(e.target.value)}
                     />
-                  </div>
-                  <div className="space-y-1.5">
+                  </FieldScope>
+                  <FieldScope className="space-y-1.5">
                     <Label>Nachname *</Label>
                     <Input
                       required
@@ -366,11 +367,11 @@ function CustomerEditForm({
                       value={lastName}
                       onChange={(e) => setLastName(e.target.value)}
                     />
-                  </div>
+                  </FieldScope>
                 </div>
               </>
             ) : (
-              <div className="space-y-1.5">
+              <FieldScope className="space-y-1.5">
                 <Label>Firmenname *</Label>
                 <Input
                   required
@@ -378,17 +379,17 @@ function CustomerEditForm({
                   value={orgName}
                   onChange={(e) => setOrgName(e.target.value)}
                 />
-              </div>
+              </FieldScope>
             )}
 
-            <div className="space-y-1.5">
+            <FieldScope className="space-y-1.5">
               <Label>Namenszusatz</Label>
               <Input
                 value={nameAddition}
                 onChange={(e) => setNameAddition(e.target.value)}
                 placeholder="z. B. Abteilung Einkauf oder c/o"
               />
-            </div>
+            </FieldScope>
 
             <div className="flex items-center gap-2.5 pt-1">
               <Switch
@@ -412,7 +413,7 @@ function CustomerEditForm({
           {/* Rechts: Kunden-Nr., Typ, Position, Debitoren/Kreditoren */}
           <div className="space-y-3.5">
             <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
+              <FieldScope className="space-y-1.5">
                 <Label>Kunden-Nr.</Label>
                 <Input
                   disabled={customer.managed}
@@ -420,8 +421,8 @@ function CustomerEditForm({
                   onChange={(e) => setNumber(e.target.value)}
                   placeholder="z. B. 1001"
                 />
-              </div>
-              <div className="space-y-1.5">
+              </FieldScope>
+              <FieldScope className="space-y-1.5">
                 <Label>Typ</Label>
                 <Select
                   value={customerType}
@@ -439,37 +440,37 @@ function CustomerEditForm({
                     <SelectItem value="lead">Interessent</SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
+              </FieldScope>
             </div>
 
             {isPerson && (
-              <div className="space-y-1.5">
+              <FieldScope className="space-y-1.5">
                 <Label>Position</Label>
                 <Input
                   value={position}
                   onChange={(e) => setPosition(e.target.value)}
                   placeholder="z. B. Geschäftsführung, IT-Leitung"
                 />
-              </div>
+              </FieldScope>
             )}
 
             <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
+              <FieldScope className="space-y-1.5">
                 <Label>Debitoren-Nr.</Label>
                 <Input
                   value={debtorNumber}
                   onChange={(e) => setDebtorNumber(e.target.value)}
                   placeholder="z. B. 10001"
                 />
-              </div>
-              <div className="space-y-1.5">
+              </FieldScope>
+              <FieldScope className="space-y-1.5">
                 <Label>Kreditoren-Nr.</Label>
                 <Input
                   value={creditorNumber}
                   onChange={(e) => setCreditorNumber(e.target.value)}
                   placeholder="z. B. 70001"
                 />
-              </div>
+              </FieldScope>
             </div>
           </div>
         </div>
@@ -567,7 +568,10 @@ function CustomerEditForm({
                       )
                     }}
                   >
-                    <SelectTrigger className="w-full">
+                    <SelectTrigger
+                      aria-label="Art der Anschrift"
+                      className="w-full"
+                    >
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -634,7 +638,10 @@ function CustomerEditForm({
                       )
                     }
                   >
-                    <SelectTrigger className="w-full">
+                    <SelectTrigger
+                      aria-label="Art der Telefonnummer"
+                      className="w-full"
+                    >
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -701,7 +708,10 @@ function CustomerEditForm({
                       )
                     }
                   >
-                    <SelectTrigger className="w-full">
+                    <SelectTrigger
+                      aria-label="Art der E-Mail-Adresse"
+                      className="w-full"
+                    >
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -768,7 +778,10 @@ function CustomerEditForm({
                       )
                     }
                   >
-                    <SelectTrigger className="w-full">
+                    <SelectTrigger
+                      aria-label="Art der Webseite"
+                      className="w-full"
+                    >
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -808,27 +821,27 @@ function CustomerEditForm({
           {/* Tab 3: Zahlungsinformationen */}
           <TabsContent value="zahlung" className="space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
+              <FieldScope className="space-y-1.5">
                 <Label>IBAN</Label>
                 <Input
                   value={iban}
                   onChange={(e) => setIban(e.target.value)}
                   placeholder="DE89 3704 0044 0532 0130 00"
                 />
-              </div>
-              <div className="space-y-1.5">
+              </FieldScope>
+              <FieldScope className="space-y-1.5">
                 <Label>BIC</Label>
                 <Input
                   value={bic}
                   onChange={(e) => setBic(e.target.value)}
                   placeholder="COBADEFFXXX"
                 />
-              </div>
+              </FieldScope>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {!isPerson && (
-                <div className="space-y-1.5">
+                <FieldScope className="space-y-1.5">
                   <Label>Umsatzsteuer-ID</Label>
                   <Input
                     disabled={customer.managed}
@@ -836,20 +849,20 @@ function CustomerEditForm({
                     onChange={(e) => setVatId(e.target.value)}
                     placeholder="DE123456789"
                   />
-                </div>
+                </FieldScope>
               )}
-              <div className="space-y-1.5">
+              <FieldScope className="space-y-1.5">
                 <Label>Steuernummer</Label>
                 <Input
                   value={taxNumber}
                   onChange={(e) => setTaxNumber(e.target.value)}
                   placeholder="220/204/10381"
                 />
-              </div>
+              </FieldScope>
             </div>
 
             {!isPerson && (
-              <div className="space-y-1.5">
+              <FieldScope className="space-y-1.5">
                 <Label>Leitweg-ID (optional, öffentliche Auftraggeber)</Label>
                 <Input
                   disabled={customer.managed}
@@ -857,7 +870,7 @@ function CustomerEditForm({
                   onChange={(e) => setLeitwegId(e.target.value)}
                   placeholder="04011000-1234512345-06"
                 />
-              </div>
+              </FieldScope>
             )}
 
             <div className="flex items-center gap-2.5 pt-1">
@@ -879,7 +892,7 @@ function CustomerEditForm({
           {/* Tab 4: Konditionen */}
           <TabsContent value="conditions" className="space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
-              <div className="space-y-1.5">
+              <FieldScope className="space-y-1.5">
                 <Label>Skonto Tage</Label>
                 <Input
                   type="number"
@@ -888,16 +901,16 @@ function CustomerEditForm({
                   onChange={(e) => setSkontoDays(e.target.value)}
                   placeholder="z. B. 7"
                 />
-              </div>
-              <div className="space-y-1.5">
+              </FieldScope>
+              <FieldScope className="space-y-1.5">
                 <Label>Skonto Prozent</Label>
                 <Input
                   value={skontoPercent}
                   onChange={(e) => setSkontoPercent(e.target.value)}
                   placeholder="z. B. 2,0"
                 />
-              </div>
-              <div className="space-y-1.5">
+              </FieldScope>
+              <FieldScope className="space-y-1.5">
                 <Label>Zahlungsziel Tage</Label>
                 <Input
                   type="number"
@@ -906,7 +919,7 @@ function CustomerEditForm({
                   onChange={(e) => setPaymentTermDays(e.target.value)}
                   placeholder="z. B. 14"
                 />
-              </div>
+              </FieldScope>
               <div className="space-y-1.5">
                 <Label>Kundenrabatt</Label>
                 <div className="grid grid-cols-[1fr_76px] gap-1.5">
@@ -921,7 +934,10 @@ function CustomerEditForm({
                       v && setDiscountUnit(v as "percent" | "euro")
                     }
                   >
-                    <SelectTrigger className="w-full">
+                    <SelectTrigger
+                      aria-label="Einheit des Rabatts"
+                      className="w-full"
+                    >
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -998,15 +1014,15 @@ function CustomerEditForm({
 
           {/* Tab 6: Weiteres */}
           <TabsContent value="weiteres" className="space-y-4">
-            <div className="space-y-1.5">
+            <FieldScope className="space-y-1.5">
               <Label>Tags (kommagetrennt)</Label>
               <Input
                 value={tagsText}
                 onChange={(e) => setTagsText(e.target.value)}
                 placeholder="z. B. VIP, Wartung, Stammkunde"
               />
-            </div>
-            <div className="space-y-1.5">
+            </FieldScope>
+            <FieldScope className="space-y-1.5">
               <Label>Beschreibung</Label>
               <Textarea
                 rows={4}
@@ -1014,7 +1030,7 @@ function CustomerEditForm({
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Interne Informationen oder Besonderheiten zu diesem Kunden…"
               />
-            </div>
+            </FieldScope>
           </TabsContent>
         </Tabs>
       </div>

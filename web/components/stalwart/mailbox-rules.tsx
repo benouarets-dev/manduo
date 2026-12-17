@@ -1,5 +1,6 @@
 "use client"
 
+import { FieldScope } from "@/components/ui/field-scope"
 import * as React from "react"
 import { toast } from "sonner"
 
@@ -115,22 +116,22 @@ export function MailboxRulesDialog({
               </label>
               {rules.vacation.enabled && (
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="space-y-1.5">
+                  <FieldScope className="space-y-1.5">
                     <Label>Von</Label>
                     <DateInput
                       value={rules.vacation.fromDate}
                       onValueChange={(v) => setVacation({ fromDate: v })}
                       placeholder="Ab sofort"
                     />
-                  </div>
-                  <div className="space-y-1.5">
+                  </FieldScope>
+                  <FieldScope className="space-y-1.5">
                     <Label>Bis</Label>
                     <DateInput
                       value={rules.vacation.toDate}
                       onValueChange={(v) => setVacation({ toDate: v })}
                       placeholder="Offen"
                     />
-                  </div>
+                  </FieldScope>
                   <div className="space-y-1.5 sm:col-span-2">
                     <Label htmlFor={`vacation-subject-${id}`}>Betreff</Label>
                     <Input

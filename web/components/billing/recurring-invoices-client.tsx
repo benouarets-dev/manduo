@@ -1,5 +1,6 @@
 "use client"
 
+import { FieldScope } from "@/components/ui/field-scope"
 import {
   ArrowLeftIcon,
   PauseIcon,
@@ -460,7 +461,7 @@ export function RecurringInvoicesClient({
           </DialogHeader>
           <form onSubmit={handleCreate} className="space-y-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="space-y-1.5">
+              <FieldScope className="space-y-1.5">
                 <Label>Kunde</Label>
                 <Select
                   value={customerId}
@@ -481,7 +482,7 @@ export function RecurringInvoicesClient({
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
+              </FieldScope>
               <div className="space-y-1.5">
                 <Label htmlFor="rec-title">Titel</Label>
                 <Input
@@ -527,7 +528,7 @@ export function RecurringInvoicesClient({
             </div>
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div className="space-y-1.5">
+              <FieldScope className="space-y-1.5">
                 <Label>Intervall</Label>
                 <Select
                   value={interval}
@@ -545,7 +546,7 @@ export function RecurringInvoicesClient({
                     <SelectItem value="yearly">Jährlich</SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
+              </FieldScope>
               <div className="space-y-1.5">
                 <Label htmlFor="rec-next">Nächste Ausführung</Label>
                 <DateInput
@@ -577,7 +578,7 @@ export function RecurringInvoicesClient({
             </div>
 
             {defaultTaxRegime !== "small_business" && (
-              <div className="w-40 space-y-1.5">
+              <FieldScope className="w-40 space-y-1.5">
                 <Label>Steuersatz</Label>
                 <Select
                   value={taxRate}
@@ -592,7 +593,7 @@ export function RecurringInvoicesClient({
                     <SelectItem value="0">0 %</SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
+              </FieldScope>
             )}
 
             <div className="space-y-2 pt-2">

@@ -1,5 +1,6 @@
 "use client"
 
+import { FieldScope } from "@/components/ui/field-scope"
 import {
   ExternalLinkIcon,
   GlobeIcon,
@@ -547,7 +548,7 @@ export function CustomerStalwartSection({
             <DialogTitle>Paket zuweisen</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleAddSub} className="space-y-4">
-            <div className="space-y-1.5">
+            <FieldScope className="space-y-1.5">
               <Label>Paket</Label>
               <Select
                 value={subPackageId}
@@ -565,9 +566,9 @@ export function CustomerStalwartSection({
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </FieldScope>
             <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
+              <FieldScope className="space-y-1.5">
                 <Label>Menge</Label>
                 <Input
                   type="number"
@@ -575,14 +576,14 @@ export function CustomerStalwartSection({
                   value={subQty}
                   onChange={(e) => setSubQty(e.target.value)}
                 />
-              </div>
-              <div className="space-y-1.5">
+              </FieldScope>
+              <FieldScope className="space-y-1.5">
                 <Label>Notiz (optional)</Label>
                 <Input
                   value={subNote}
                   onChange={(e) => setSubNote(e.target.value)}
                 />
-              </div>
+              </FieldScope>
             </div>
             {selectedPackage &&
               (selectedPackage.articlePriceCents ?? 0) > 0 &&
@@ -614,7 +615,7 @@ export function CustomerStalwartSection({
             <DialogTitle>E-Mail-Postfach anlegen</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleCreateMailbox} className="space-y-4">
-            <div className="space-y-1.5">
+            <FieldScope className="space-y-1.5">
               <Label>E-Mail-Adresse *</Label>
               <Input
                 type="email"
@@ -623,25 +624,25 @@ export function CustomerStalwartSection({
                 onChange={(e) => setMbEmail(e.target.value)}
                 placeholder="name@kundendomain.de"
               />
-            </div>
-            <div className="space-y-1.5">
+            </FieldScope>
+            <FieldScope className="space-y-1.5">
               <Label>Anzeigename</Label>
               <Input
                 value={mbName}
                 onChange={(e) => setMbName(e.target.value)}
                 placeholder="Max Mustermann"
               />
-            </div>
+            </FieldScope>
             <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
+              <FieldScope className="space-y-1.5">
                 <Label>Speicher-Kontingent (GB)</Label>
                 <Input
                   value={mbQuotaGB}
                   onChange={(e) => setMbQuotaGB(e.target.value)}
                   placeholder="10"
                 />
-              </div>
-              <div className="space-y-1.5">
+              </FieldScope>
+              <FieldScope className="space-y-1.5">
                 <Label>Initial-Passwort (optional)</Label>
                 <Input
                   type="password"
@@ -649,16 +650,16 @@ export function CustomerStalwartSection({
                   onChange={(e) => setMbPassword(e.target.value)}
                   placeholder="Für Stalwart-Login"
                 />
-              </div>
+              </FieldScope>
             </div>
-            <div className="space-y-1.5">
+            <FieldScope className="space-y-1.5">
               <Label>Aliase (kommagetrennt, optional)</Label>
               <Input
                 value={mbAliases}
                 onChange={(e) => setMbAliases(e.target.value)}
                 placeholder="info@kundendomain.de, kontakt@kundendomain.de"
               />
-            </div>
+            </FieldScope>
             <DialogFooter>
               <Button
                 type="button"

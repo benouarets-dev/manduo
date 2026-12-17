@@ -1,5 +1,7 @@
 "use client"
 
+import { useFieldId } from "@/components/ui/field-scope"
+
 import { cn } from "cn"
 import * as React from "react"
 
@@ -15,6 +17,7 @@ function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
         className
       )}
       {...props}
+      id={useFieldId(props.id)}
     />
   )
 }

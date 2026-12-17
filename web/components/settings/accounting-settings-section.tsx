@@ -1,5 +1,6 @@
 "use client"
 
+import { FieldScope } from "@/components/ui/field-scope"
 import {
   LockIcon,
   PencilIcon,
@@ -655,7 +656,7 @@ export function AccountingSettingsSection({
             </DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSaveAccount} className="space-y-4">
-            <div className="space-y-1.5">
+            <FieldScope className="space-y-1.5">
               <Label>Name</Label>
               <Input
                 required
@@ -663,9 +664,9 @@ export function AccountingSettingsSection({
                 onChange={(e) => setAccName(e.target.value)}
                 placeholder="z. B. Geschäftskonto, Mollie, Stripe, Steuern"
               />
-            </div>
+            </FieldScope>
             <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
+              <FieldScope className="space-y-1.5">
                 <Label>Typ</Label>
                 <Select
                   value={accType}
@@ -685,39 +686,39 @@ export function AccountingSettingsSection({
                     <SelectItem value="cash">Kasse</SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
-              <div className="space-y-1.5">
+              </FieldScope>
+              <FieldScope className="space-y-1.5">
                 <Label>Anfangsbestand (EUR)</Label>
                 <Input
                   className="text-right tabular-nums"
                   value={accOpening}
                   onChange={(e) => setAccOpening(e.target.value)}
                 />
-              </div>
+              </FieldScope>
             </div>
-            <div className="space-y-1.5">
+            <FieldScope className="space-y-1.5">
               <Label>Bankname / Anbieter (optional)</Label>
               <Input
                 value={accBankName}
                 onChange={(e) => setAccBankName(e.target.value)}
                 placeholder="z. B. FINOM, Sparkasse, Mollie"
               />
-            </div>
+            </FieldScope>
             <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
+              <FieldScope className="space-y-1.5">
                 <Label>IBAN (optional)</Label>
                 <Input
                   value={accIban}
                   onChange={(e) => setAccIban(e.target.value)}
                 />
-              </div>
-              <div className="space-y-1.5">
+              </FieldScope>
+              <FieldScope className="space-y-1.5">
                 <Label>BIC (optional)</Label>
                 <Input
                   value={accBic}
                   onChange={(e) => setAccBic(e.target.value)}
                 />
-              </div>
+              </FieldScope>
             </div>
             <DialogFooter>
               <Button
@@ -742,7 +743,7 @@ export function AccountingSettingsSection({
             <DialogTitle>Zahlungsmethode erstellen</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSaveMethod} className="space-y-4">
-            <div className="space-y-1.5">
+            <FieldScope className="space-y-1.5">
               <Label>Name</Label>
               <Input
                 required
@@ -750,7 +751,7 @@ export function AccountingSettingsSection({
                 onChange={(e) => setMethodName(e.target.value)}
                 placeholder="z. B. Kreditkarte, Klarna"
               />
-            </div>
+            </FieldScope>
             <DialogFooter>
               <Button
                 type="button"
@@ -776,7 +777,7 @@ export function AccountingSettingsSection({
             </DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSaveCostCenter} className="space-y-4">
-            <div className="space-y-1.5">
+            <FieldScope className="space-y-1.5">
               <Label>Name</Label>
               <Input
                 required
@@ -784,15 +785,15 @@ export function AccountingSettingsSection({
                 onChange={(e) => setCcName(e.target.value)}
                 placeholder="z. B. Vertrieb, IT-Infrastruktur"
               />
-            </div>
-            <div className="space-y-1.5">
+            </FieldScope>
+            <FieldScope className="space-y-1.5">
               <Label>Nummer</Label>
               <Input
                 value={ccNumber}
                 onChange={(e) => setCcNumber(e.target.value)}
                 placeholder="z. B. KST-100"
               />
-            </div>
+            </FieldScope>
             <DialogFooter>
               <Button
                 type="button"
@@ -821,7 +822,7 @@ export function AccountingSettingsSection({
           </DialogHeader>
           <form onSubmit={handleSaveParty} className="space-y-4">
             {!selectedPartyName && (
-              <div className="space-y-1.5">
+              <FieldScope className="space-y-1.5">
                 <Label>Kunde / Lieferant</Label>
                 <Select
                   value={selectedPartyId}
@@ -839,24 +840,24 @@ export function AccountingSettingsSection({
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
+              </FieldScope>
             )}
-            <div className="space-y-1.5">
+            <FieldScope className="space-y-1.5">
               <Label>Debitorennummer (DATEV 10000–69999)</Label>
               <Input
                 value={partyDebtor}
                 onChange={(e) => setPartyDebtor(e.target.value)}
                 placeholder="z. B. 10001"
               />
-            </div>
-            <div className="space-y-1.5">
+            </FieldScope>
+            <FieldScope className="space-y-1.5">
               <Label>Kreditorennummer (DATEV 70000–99999)</Label>
               <Input
                 value={partyCreditor}
                 onChange={(e) => setPartyCreditor(e.target.value)}
                 placeholder="z. B. 70001"
               />
-            </div>
+            </FieldScope>
             <label className="flex items-center gap-2 text-sm">
               <Checkbox
                 checked={partyVendor}

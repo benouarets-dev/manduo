@@ -1,5 +1,6 @@
 "use client"
 
+import { FieldScope } from "@/components/ui/field-scope"
 import { CalendarClockIcon } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -170,7 +171,7 @@ export function ContractTermsDialog({
               )
             }}
           >
-            <div className="space-y-1.5">
+            <FieldScope className="space-y-1.5">
               <Label>Beginn</Label>
               <DateInput
                 value={form.startDate}
@@ -180,8 +181,8 @@ export function ContractTermsDialog({
               {errors.startDate && (
                 <p className="text-xs text-destructive">{errors.startDate}</p>
               )}
-            </div>
-            <div className="space-y-1.5">
+            </FieldScope>
+            <FieldScope className="space-y-1.5">
               <Label>Laufzeitende</Label>
               <DateInput
                 value={form.endDate ?? ""}
@@ -191,8 +192,8 @@ export function ContractTermsDialog({
               {errors.endDate && (
                 <p className="text-xs text-destructive">{errors.endDate}</p>
               )}
-            </div>
-            <div className="space-y-1.5 sm:col-span-2">
+            </FieldScope>
+            <FieldScope className="space-y-1.5 sm:col-span-2">
               <Label>Automatische Verlängerung</Label>
               <Select
                 value={String(form.renewalMonths)}
@@ -215,7 +216,7 @@ export function ContractTermsDialog({
                   {errors.renewalMonths}
                 </p>
               )}
-            </div>
+            </FieldScope>
             <div className="space-y-1.5">
               <Label htmlFor="notice-period">Kündigungsfrist</Label>
               <div className="flex gap-2">

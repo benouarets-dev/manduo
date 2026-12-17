@@ -299,7 +299,11 @@ export function FinanceDashboardView({
         if (val) navigateParams({ widgetRange: val })
       }}
     >
-      <SelectTrigger size="sm" className={footerSelectClass}>
+      <SelectTrigger
+        aria-label="Zeitraum"
+        size="sm"
+        className={footerSelectClass}
+      >
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -448,7 +452,11 @@ export function FinanceDashboardView({
                 }
               }}
             >
-              <SelectTrigger size="sm" className={footerSelectClass}>
+              <SelectTrigger
+                aria-label="Zeitraum des Diagramms"
+                size="sm"
+                className={footerSelectClass}
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -668,7 +676,10 @@ export function FinanceDashboardView({
                 value={selectedAccountId}
                 onValueChange={(v) => setSelectedAccountId(v || "all")}
               >
-                <SelectTrigger className="h-9 w-full bg-background/80">
+                <SelectTrigger
+                  aria-label="Konto"
+                  className="h-9 w-full bg-background/80"
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -963,7 +974,11 @@ export function FinanceDashboardView({
                 setActivityPage(0)
               }}
             >
-              <SelectTrigger size="sm" className={footerSelectClass}>
+              <SelectTrigger
+                aria-label="Verlauf filtern"
+                size="sm"
+                className={footerSelectClass}
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

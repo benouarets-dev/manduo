@@ -1,5 +1,6 @@
 "use client"
 
+import { FieldScope } from "@/components/ui/field-scope"
 import { CheckCircle2Icon } from "lucide-react"
 import { useRouter } from "next/navigation"
 import * as React from "react"
@@ -221,7 +222,7 @@ export function StalwartIntegrationSection({
           </DialogHeader>
           <form onSubmit={handleSaveConfig} className="space-y-4">
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div className="space-y-1.5">
+              <FieldScope className="space-y-1.5">
                 <Label>Server-URL *</Label>
                 <Input
                   required
@@ -229,8 +230,8 @@ export function StalwartIntegrationSection({
                   onChange={(e) => setBaseUrl(e.target.value)}
                   placeholder="https://mail.deinedomain.de:8080"
                 />
-              </div>
-              <div className="space-y-1.5">
+              </FieldScope>
+              <FieldScope className="space-y-1.5">
                 <Label>Authentifizierung</Label>
                 <Select
                   value={authMode}
@@ -248,21 +249,21 @@ export function StalwartIntegrationSection({
                     </SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
+              </FieldScope>
             </div>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               {authMode === "basic" && (
-                <div className="space-y-1.5">
+                <FieldScope className="space-y-1.5">
                   <Label>Benutzername</Label>
                   <Input
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     placeholder="admin"
                   />
-                </div>
+                </FieldScope>
               )}
-              <div className="space-y-1.5">
+              <FieldScope className="space-y-1.5">
                 <Label>
                   {authMode === "basic" ? "Passwort" : "API-Token"}{" "}
                   {config.hasSecret
@@ -278,42 +279,42 @@ export function StalwartIntegrationSection({
                     config.hasSecret ? "••••••••••••" : "Geheimnis eingeben"
                   }
                 />
-              </div>
-              <div className="space-y-1.5">
+              </FieldScope>
+              <FieldScope className="space-y-1.5">
                 <Label>Standard-Domain (optional)</Label>
                 <Input
                   value={defaultDomain}
                   onChange={(e) => setDefaultDomain(e.target.value)}
                   placeholder="kunde.de"
                 />
-              </div>
+              </FieldScope>
             </div>
 
             <div className="grid grid-cols-1 gap-4 pt-2 md:grid-cols-3">
-              <div className="space-y-1.5">
+              <FieldScope className="space-y-1.5">
                 <Label>Webmail-URL (für Kundenportal)</Label>
                 <Input
                   value={webmailUrl}
                   onChange={(e) => setWebmailUrl(e.target.value)}
                   placeholder="https://webmail.deinedomain.de"
                 />
-              </div>
-              <div className="space-y-1.5">
+              </FieldScope>
+              <FieldScope className="space-y-1.5">
                 <Label>IMAP-Host (Anzeige im Portal)</Label>
                 <Input
                   value={imapHost}
                   onChange={(e) => setImapHost(e.target.value)}
                   placeholder="mail.deinedomain.de (Port 993 SSL)"
                 />
-              </div>
-              <div className="space-y-1.5">
+              </FieldScope>
+              <FieldScope className="space-y-1.5">
                 <Label>SMTP-Host (Anzeige im Portal)</Label>
                 <Input
                   value={smtpHost}
                   onChange={(e) => setSmtpHost(e.target.value)}
                   placeholder="mail.deinedomain.de (Port 465 SSL)"
                 />
-              </div>
+              </FieldScope>
             </div>
 
             <DialogFooter>
