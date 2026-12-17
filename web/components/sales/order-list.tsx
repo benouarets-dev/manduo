@@ -22,11 +22,79 @@ export function OrderList({
   page,
   description,
   staff,
+  database,
 }: {
   page: OrderPage
   description?: string
   staff?: boolean
+  /** Bettet die Liste als ersten Reiter in Datenbank-Ansichten ein (Verwaltung). */
+  database?: (list: React.ReactNode) => React.ReactNode
 }) {
+  const list = (
+    <ListView>
+      <ListToolbar list="orders" />
+      <DataTable
+        columns={[
+          "Auftrag",
+          ...(staff ? ["Kunde"] : []),
+          "Brutto",
+          "Erteilt am",
+          "Status",
+          "",
+        ]}
+        numericColumns={[staff ? 2 : 1]}
+        empty="Noch keine Aufträge."
+        rows={page.items.map((order) => [
+          <div key="order" className="max-w-lg min-w-36">
+            {order.title && (
+              <div className="font-medium wrap-anywhere whitespace-normal">
+                {order.title}
+              </div>
+            )}
+            <div
+              className={
+                order.title
+                  ? "text-xs whitespace-nowrap text-muted-foreground tabular-nums"
+                  : "font-medium whitespace-nowrap tabular-nums"
+              }
+            >
+              {order.number}
+            </div>
+          </div>,
+          ...(staff
+            ? [
+                <Link
+                  key="customer"
+                  href={`/customers/${order.customerId}`}
+                  className={linkClass}
+                >
+                  {order.customer}
+                </Link>,
+              ]
+            : []),
+          formatCents(order.totals.grossCents),
+          <span key="date" className="whitespace-nowrap tabular-nums">
+            {formatBerlinDate(order.acceptedAt)}
+          </span>,
+          <OrderStatus key="status" order={order} />,
+          staff ? (
+            <RowDialogs key="actions">
+              <OrderDetails order={order} staff={staff} />
+              <OrderRowMenu
+                id={order.id}
+                number={order.number}
+                active={order.status === "active"}
+                projectId={order.projectId}
+              />
+            </RowDialogs>
+          ) : (
+            <OrderDetails key="actions" order={order} staff={staff} />
+          ),
+        ])}
+      />
+      <Pager total={page.total} />
+    </ListView>
+  )
   return (
     <>
       <PageHeader
@@ -34,69 +102,7 @@ export function OrderList({
         title="Aufträge"
         description={description}
       />
-      <ListView>
-        <ListToolbar list="orders" />
-        <DataTable
-          columns={[
-            "Auftrag",
-            ...(staff ? ["Kunde"] : []),
-            "Brutto",
-            "Erteilt am",
-            "Status",
-            "",
-          ]}
-          numericColumns={[staff ? 2 : 1]}
-          empty="Noch keine Aufträge."
-          rows={page.items.map((order) => [
-            <div key="order" className="max-w-lg min-w-36">
-              {order.title && (
-                <div className="font-medium wrap-anywhere whitespace-normal">
-                  {order.title}
-                </div>
-              )}
-              <div
-                className={
-                  order.title
-                    ? "text-xs whitespace-nowrap text-muted-foreground tabular-nums"
-                    : "font-medium whitespace-nowrap tabular-nums"
-                }
-              >
-                {order.number}
-              </div>
-            </div>,
-            ...(staff
-              ? [
-                  <Link
-                    key="customer"
-                    href={`/customers/${order.customerId}`}
-                    className={linkClass}
-                  >
-                    {order.customer}
-                  </Link>,
-                ]
-              : []),
-            formatCents(order.totals.grossCents),
-            <span key="date" className="whitespace-nowrap tabular-nums">
-              {formatBerlinDate(order.acceptedAt)}
-            </span>,
-            <OrderStatus key="status" order={order} />,
-            staff ? (
-              <RowDialogs key="actions">
-                <OrderDetails order={order} staff={staff} />
-                <OrderRowMenu
-                  id={order.id}
-                  number={order.number}
-                  active={order.status === "active"}
-                  projectId={order.projectId}
-                />
-              </RowDialogs>
-            ) : (
-              <OrderDetails key="actions" order={order} staff={staff} />
-            ),
-          ])}
-        />
-        <Pager total={page.total} />
-      </ListView>
+      {database ? database(list) : list}
     </>
   )
 }

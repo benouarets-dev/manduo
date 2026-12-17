@@ -28,7 +28,9 @@ type source struct {
 	id    string
 	title string
 	href  string
-	props []sysProp
+	// hrefSQL ersetzt href + ID, wenn ein Objekt keine eigene Detailseite hat.
+	hrefSQL string
+	props   []sysProp
 }
 
 func sel(key, name, expr string, options []string, labels map[string]string) sysProp {
@@ -89,6 +91,38 @@ JOIN customers c ON c.tenant_id = q.tenant_id AND c.id = q.customer_id`,
 			prop("gross", "Brutto", "currency", "i.gross_cents"),
 			prop("date", "Rechnungsdatum", "date", day("i.invoice_date")),
 			prop("dueDate", "Fällig am", "date", day("i.due_date")),
+		},
+	},
+	"orders": {
+		from: `orders o
+JOIN customers c ON c.tenant_id = o.tenant_id AND c.id = o.customer_id
+JOIN quote_revisions v ON v.tenant_id = o.tenant_id AND v.quote_id = o.quote_id AND v.revision = o.revision`,
+		where: "o.tenant_id = $1 AND NOT app_managed()",
+		id:    "o.id", title: "coalesce(nullif(v.title, ''), o.number)", href: "/orders/",
+		props: []sysProp{
+			sel("status", "Status", "CASE WHEN o.withdrawn_at IS NOT NULL THEN 'withdrawn' ELSE o.status END",
+				[]string{"active", "completed", "cancelled", "withdrawn"},
+				map[string]string{"active": "Aktiv", "completed": "Abgeschlossen", "cancelled": "Storniert", "withdrawn": "Widerrufen"}),
+			prop("customer", "Kunde", "text", "c.display_name"),
+			prop("number", "Nummer", "text", "o.number"),
+			prop("net", "Netto", "currency", "o.net_cents"),
+			prop("gross", "Brutto", "currency", "o.gross_cents"),
+			prop("accepted", "Angenommen am", "date", day("(o.accepted_at AT TIME ZONE 'Europe/Berlin')")),
+		},
+	},
+	"articles": {
+		from:  "articles a LEFT JOIN article_categories k ON k.tenant_id = a.tenant_id AND k.id = a.category_id",
+		where: "a.tenant_id = $1 AND a.archived_at IS NULL",
+		id:    "a.id", title: "a.name", href: "/articles",
+		hrefSQL: "'/articles?q=' || coalesce(nullif(a.number, ''), a.name)",
+		props: []sysProp{
+			prop("number", "Nummer", "text", "nullif(a.number, '')"),
+			// Kategorien sind je Mandant frei; die Spalten eines Boards ergeben sich aus den Daten.
+			sel("category", "Kategorie", "k.name", nil, nil),
+			prop("unit", "Einheit", "text", "nullif(a.unit, '')"),
+			prop("price", "Preis netto", "currency", "a.price_cents"),
+			prop("purchase", "Einkaufspreis", "currency", "a.purchase_price_cents"),
+			sel("tax", "Umsatzsteuer", "a.tax_rate::text", []string{"1900", "700", "0"}, map[string]string{"1900": "19 %", "700": "7 %", "0": "0 %"}),
 		},
 	},
 	"projects": {
@@ -294,8 +328,12 @@ func QueryRecords(ctx context.Context, tx pgx.Tx, a database.Actor, object strin
 	for _, p := range src.props {
 		pairs = append(pairs, "'"+p.Key+"', "+p.expr)
 	}
-	sql := fmt.Sprintf("SELECT %s, %s, jsonb_build_object(%s), cv.values FROM %s WHERE %s ORDER BY %s LIMIT %d OFFSET %d",
-		src.id, src.title, strings.Join(pairs, ", "), from, where, strings.Join(order, ", "), q.Limit, q.Offset)
+	href := "''::text"
+	if src.hrefSQL != "" {
+		href = src.hrefSQL
+	}
+	sql := fmt.Sprintf("SELECT %s, %s, jsonb_build_object(%s), cv.values, %s FROM %s WHERE %s ORDER BY %s LIMIT %d OFFSET %d",
+		src.id, src.title, strings.Join(pairs, ", "), href, from, where, strings.Join(order, ", "), q.Limit, q.Offset)
 	rows, err := tx.Query(ctx, sql, args...)
 	if err != nil {
 		return RecordPage{}, err
@@ -306,10 +344,14 @@ func QueryRecords(ctx context.Context, tx pgx.Tx, a database.Actor, object strin
 		var r Row
 		var props map[string]any
 		var values []byte
-		if err := rows.Scan(&r.ID, &r.Title, &props, &values); err != nil {
+		var href string
+		if err := rows.Scan(&r.ID, &r.Title, &props, &values, &href); err != nil {
 			return RecordPage{}, err
 		}
 		r.Href = src.href + r.ID.String()
+		if src.hrefSQL != "" {
+			r.Href = href
+		}
 		r.Props = map[string]any{}
 		for k, v := range props {
 			if v != nil {

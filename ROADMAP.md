@@ -431,7 +431,8 @@ Die Signaturstufe und die benötigten Funktionen werden für die gewählte Betri
 - [x] Ansichten wie Notion: Tabelle, Board und Kalender mit Filtern, Sortierung, Suche, Gruppierung und sichtbaren Eigenschaften; gespeicherte Ansichten je Mandant (Migration `00154`, `/v1/objects/{object}/views`), Karten per Ziehen oder Auswahl verschieben bei eigenen Auswahlfeldern; umgesetzt für Projekte, Angebote und Tickets
 - [x] Serverseitige Abfrage für Ansichten (`POST /v1/objects/{object}/records/query`): Suche, Filter und Sortierung in SQL über Systemeigenschaften und eigene Felder, mit Seiten und „Mehr laden“; Systemeigenschaften kommen aus dem Objektkatalog
 - [x] Ansichten auch für Rechnungen („Überfällig“, „Nach Status“, „Fälligkeiten“) und Kontakte („Nach Beziehung“, „Neueste“)
-- [ ] Ansichten für Aufträge und Artikel; Zeitleiste; Neu-Anlage direkt in einer Board-Spalte
+- [x] Ansichten für Aufträge („Nach Status“, „Nach Annahme“) und Artikel („Nach Kategorie“, „Nach Preis“)
+- [ ] Zeitleiste; Neu-Anlage direkt in einer Board-Spalte
 - [ ] Bereinigung von Werten gelöschter Datensätze
 
 ## Später

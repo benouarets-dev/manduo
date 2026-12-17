@@ -1,4 +1,4 @@
-import { PackageIcon, PencilIcon, Trash2Icon } from "lucide-react"
+import { ListIcon, PackageIcon, PencilIcon, Trash2Icon } from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { redirect } from "next/navigation"
@@ -6,6 +6,9 @@ import { redirect } from "next/navigation"
 import { ActionForm } from "@/components/action-form"
 import { CreateDialog } from "@/components/create-dialog"
 import { DataTable } from "@/components/data-table"
+import { loadDatabase } from "@/components/database/load"
+import { ObjectDatabase } from "@/components/database/object-database"
+import type { ViewDef } from "@/components/database/types"
 import { TextField } from "@/components/field"
 import { ListToolbar } from "@/components/list-toolbar"
 import { ListView } from "@/components/list-view"
@@ -39,6 +42,21 @@ import { canWriteSales, optionalFeature } from "@/lib/roles"
 
 export const metadata: Metadata = { title: "Artikel" }
 
+const articleViews: ViewDef[] = [
+  {
+    id: "default-category",
+    name: "Nach Kategorie",
+    layout: "board",
+    config: { groupBy: "category" },
+  },
+  {
+    id: "default-price",
+    name: "Nach Preis",
+    layout: "table",
+    config: { sorts: [{ field: "price", dir: "desc" }] },
+  },
+]
+
 export default async function Page({ searchParams }: PageProps<"/articles">) {
   const params = await searchParams
   if (params.tab === "inventory" || params.tab === "movements") {
@@ -70,6 +88,7 @@ export default async function Page({ searchParams }: PageProps<"/articles">) {
     categoriesRes,
     warehousesRes,
     numberRangesRes,
+    db,
   ] = await Promise.all([
     api<Me>("/v1/me"),
     api<ArticlePage>(`/v1/articles?${query}`),
@@ -79,6 +98,7 @@ export default async function Page({ searchParams }: PageProps<"/articles">) {
     ),
     optionalFeature(api<{ items: Warehouse[] }>("/v1/warehouses")),
     optionalFeature(api<{ items: NumberRange[] }>("/v1/number-ranges")),
+    loadDatabase("articles"),
   ])
 
   const categories = categoriesRes?.items ?? []
@@ -108,6 +128,7 @@ export default async function Page({ searchParams }: PageProps<"/articles">) {
       <PageHeader
         icon={PackageIcon}
         title="Artikel"
+        description="Leistungen und Produkte mit Preisen, Einheiten und Kategorien."
         info={
           me.managed ? "Artikel werden mit sevDesk abgeglichen." : undefined
         }
@@ -120,184 +141,221 @@ export default async function Page({ searchParams }: PageProps<"/articles">) {
         />
       </PageHeader>
 
-      <UrlTabs defaultValue={tab}>
-        <TabsList>
-          <TabsTrigger value="articles">Artikel ({page.total})</TabsTrigger>
-          <TabsTrigger value="categories">
-            Kategorien ({categories.length})
-          </TabsTrigger>
-        </TabsList>
+      <ObjectDatabase
+        object="articles"
+        records={db.records}
+        total={db.total}
+        properties={db.properties}
+        defaults={articleViews}
+        views={db.views}
+        lead={{
+          id: "list",
+          name: "Liste",
+          icon: <ListIcon />,
+          content: (
+            <UrlTabs defaultValue={tab}>
+              <TabsList>
+                <TabsTrigger value="articles">
+                  Artikel ({page.total})
+                </TabsTrigger>
+                <TabsTrigger value="categories">
+                  Kategorien ({categories.length})
+                </TabsTrigger>
+              </TabsList>
 
-        <TabsContent value="articles" className="flex flex-col gap-4 pt-4">
-          <ListView>
-            <ListToolbar
-              list="articles"
-              extraFilters={
-                categories.length > 0
-                  ? [
-                      {
-                        name: "category",
-                        label: "Kategorie",
-                        options: categories.map((cat): [string, string] => [
-                          cat.id,
-                          `${cat.name} (${cat.articleCount})`,
-                        ]),
-                      },
-                    ]
-                  : []
-              }
-            />
-            <DataTable
-              columns={[
-                "Nummer",
-                "Artikel",
-                "Kategorie",
-                "Einheit & Varianten",
-                "Bestand",
-                "Preis netto",
-                "Status",
-                ...(canEdit || canManageInventory ? [""] : []),
-              ]}
-              empty="Keine Artikel gefunden."
-              rows={page.items.map((article) => [
-                <span
-                  key="number"
-                  className="font-mono text-xs text-muted-foreground"
-                >
-                  {article.number}
-                </span>,
-                <span key="name" className="font-medium">
-                  {article.name}
-                </span>,
-                article.categoryName ? (
-                  <Badge key="cat" variant="outline">
-                    {article.categoryName}
-                  </Badge>
-                ) : (
-                  <span key="cat" className="text-muted-foreground">
-                    –
-                  </span>
-                ),
-                <span key="units" className="flex items-center gap-1.5">
-                  {article.unit || "–"}
-                  {article.unitVariants && article.unitVariants.length > 0 && (
-                    <Tooltip>
-                      <TooltipTrigger
-                        render={
-                          <Badge
-                            variant="secondary"
-                            className="cursor-default text-[11px] font-normal tabular-nums"
-                          />
-                        }
+              <TabsContent
+                value="articles"
+                className="flex flex-col gap-4 pt-4"
+              >
+                <ListView>
+                  <ListToolbar
+                    list="articles"
+                    extraFilters={
+                      categories.length > 0
+                        ? [
+                            {
+                              name: "category",
+                              label: "Kategorie",
+                              options: categories.map(
+                                (cat): [string, string] => [
+                                  cat.id,
+                                  `${cat.name} (${cat.articleCount})`,
+                                ]
+                              ),
+                            },
+                          ]
+                        : []
+                    }
+                  />
+                  <DataTable
+                    columns={[
+                      "Nummer",
+                      "Artikel",
+                      "Kategorie",
+                      "Einheit & Varianten",
+                      "Bestand",
+                      "Preis netto",
+                      "Status",
+                      ...(canEdit || canManageInventory ? [""] : []),
+                    ]}
+                    empty="Keine Artikel gefunden."
+                    rows={page.items.map((article) => [
+                      <span
+                        key="number"
+                        className="font-mono text-xs text-muted-foreground"
                       >
-                        +{article.unitVariants.length}{" "}
-                        {article.unitVariants.length === 1
-                          ? "Variante"
-                          : "Varianten"}
-                      </TooltipTrigger>
-                      <TooltipContent className="flex flex-col gap-0.5 tabular-nums">
-                        {article.unitVariants.map((v, i) => (
-                          <span key={`${v.unit}-${i}`}>
-                            {v.label ? `${v.label}: ` : ""}
-                            {v.unit} ({formatQuantity(v.multiplierMilli)}×) ·{" "}
-                            {formatCents(v.priceCents ?? 0)}
-                          </span>
-                        ))}
-                      </TooltipContent>
-                    </Tooltip>
-                  )}
-                </span>,
-                <span
-                  key="stock"
-                  className="font-mono text-xs whitespace-nowrap tabular-nums"
-                >
-                  {article.totalStockMilli > 0 ? (
-                    <Badge variant="outline" className="font-mono">
-                      {formatQuantity(article.totalStockMilli)}{" "}
-                      {article.unit || "Stk"}
-                    </Badge>
-                  ) : (
-                    <span className="text-muted-foreground">0</span>
-                  )}
-                </span>,
-                <span key="price" className="whitespace-nowrap tabular-nums">
-                  {formatCents(article.priceCents)}
-                </span>,
-                <Badge
-                  key="status"
-                  variant={article.archivedAt ? "secondary" : "success"}
-                >
-                  {article.archivedAt ? "Archiviert" : "Aktiv"}
-                </Badge>,
-                ...(canEdit || canManageInventory
-                  ? [
-                      <ArticleRowMenu
-                        key={article.id}
-                        article={article}
-                        allArticles={allArticles}
-                        categories={categories}
-                        warehouses={warehouses}
-                        canEdit={canEdit}
-                        canBookStock={canManageInventory}
-                      />,
-                    ]
-                  : []),
-              ])}
-            />
-            <Pager total={page.total} />
-          </ListView>
-        </TabsContent>
+                        {article.number}
+                      </span>,
+                      <span key="name" className="font-medium">
+                        {article.name}
+                      </span>,
+                      article.categoryName ? (
+                        <Badge key="cat" variant="outline">
+                          {article.categoryName}
+                        </Badge>
+                      ) : (
+                        <span key="cat" className="text-muted-foreground">
+                          –
+                        </span>
+                      ),
+                      <span key="units" className="flex items-center gap-1.5">
+                        {article.unit || "–"}
+                        {article.unitVariants &&
+                          article.unitVariants.length > 0 && (
+                            <Tooltip>
+                              <TooltipTrigger
+                                render={
+                                  <Badge
+                                    variant="secondary"
+                                    className="cursor-default text-[11px] font-normal tabular-nums"
+                                  />
+                                }
+                              >
+                                +{article.unitVariants.length}{" "}
+                                {article.unitVariants.length === 1
+                                  ? "Variante"
+                                  : "Varianten"}
+                              </TooltipTrigger>
+                              <TooltipContent className="flex flex-col gap-0.5 tabular-nums">
+                                {article.unitVariants.map((v, i) => (
+                                  <span key={`${v.unit}-${i}`}>
+                                    {v.label ? `${v.label}: ` : ""}
+                                    {v.unit} (
+                                    {formatQuantity(v.multiplierMilli)}×) ·{" "}
+                                    {formatCents(v.priceCents ?? 0)}
+                                  </span>
+                                ))}
+                              </TooltipContent>
+                            </Tooltip>
+                          )}
+                      </span>,
+                      <span
+                        key="stock"
+                        className="font-mono text-xs whitespace-nowrap tabular-nums"
+                      >
+                        {article.totalStockMilli > 0 ? (
+                          <Badge variant="outline" className="font-mono">
+                            {formatQuantity(article.totalStockMilli)}{" "}
+                            {article.unit || "Stk"}
+                          </Badge>
+                        ) : (
+                          <span className="text-muted-foreground">0</span>
+                        )}
+                      </span>,
+                      <span
+                        key="price"
+                        className="whitespace-nowrap tabular-nums"
+                      >
+                        {formatCents(article.priceCents)}
+                      </span>,
+                      <Badge
+                        key="status"
+                        variant={article.archivedAt ? "secondary" : "success"}
+                      >
+                        {article.archivedAt ? "Archiviert" : "Aktiv"}
+                      </Badge>,
+                      ...(canEdit || canManageInventory
+                        ? [
+                            <ArticleRowMenu
+                              key={article.id}
+                              article={article}
+                              allArticles={allArticles}
+                              categories={categories}
+                              warehouses={warehouses}
+                              canEdit={canEdit}
+                              canBookStock={canManageInventory}
+                            />,
+                          ]
+                        : []),
+                    ])}
+                  />
+                  <Pager total={page.total} />
+                </ListView>
+              </TabsContent>
 
-        <TabsContent value="categories" className="flex flex-col gap-4 pt-4">
-          <ListView>
-            <ListToolbar list="articleCategories" param="categories" />
-            <DataTable
-              columns={[
-                "Kategorie",
-                "Beschreibung",
-                "Artikel",
-                ...(canManageInventory ? ["Aktionen"] : []),
-              ]}
-              empty={
-                categorySearch
-                  ? "Keine passende Kategorie gefunden."
-                  : "Noch keine Artikel-Kategorien angelegt."
-              }
-              rows={filteredCategories.map((cat) => [
-                <Link
-                  key="name"
-                  href={`/articles?category=${encodeURIComponent(cat.id)}`}
-                  className="font-medium text-link hover:underline"
-                >
-                  {cat.name}
-                </Link>,
-                <span key="desc" className="text-muted-foreground">
-                  {cat.description || "–"}
-                </span>,
-                <Badge key="count" variant="secondary" className="tabular-nums">
-                  {cat.articleCount}
-                </Badge>,
-                ...(canManageInventory
-                  ? [
-                      <div
-                        key="actions"
-                        className="flex items-center justify-end gap-1"
+              <TabsContent
+                value="categories"
+                className="flex flex-col gap-4 pt-4"
+              >
+                <ListView>
+                  <ListToolbar list="articleCategories" param="categories" />
+                  <DataTable
+                    columns={[
+                      "Kategorie",
+                      "Beschreibung",
+                      "Artikel",
+                      ...(canManageInventory ? ["Aktionen"] : []),
+                    ]}
+                    empty={
+                      categorySearch
+                        ? "Keine passende Kategorie gefunden."
+                        : "Noch keine Artikel-Kategorien angelegt."
+                    }
+                    rows={filteredCategories.map((cat) => [
+                      <Link
+                        key="name"
+                        href={`/articles?category=${encodeURIComponent(cat.id)}`}
+                        className="font-medium text-link hover:underline"
                       >
-                        <CategoryDialog category={cat} />
-                        <ActionForm
-                          action={deleteArticleCategory.bind(null, cat.id)}
-                          submit="Kategorie löschen"
-                          icon={<Trash2Icon />}
-                          confirm={`Kategorie „${cat.name}“ löschen? Zugeordnete Artikel bleiben ohne Kategorie erhalten.`}
-                        />
-                      </div>,
-                    ]
-                  : []),
-              ])}
-            />
-          </ListView>
-        </TabsContent>
-      </UrlTabs>
+                        {cat.name}
+                      </Link>,
+                      <span key="desc" className="text-muted-foreground">
+                        {cat.description || "–"}
+                      </span>,
+                      <Badge
+                        key="count"
+                        variant="secondary"
+                        className="tabular-nums"
+                      >
+                        {cat.articleCount}
+                      </Badge>,
+                      ...(canManageInventory
+                        ? [
+                            <div
+                              key="actions"
+                              className="flex items-center justify-end gap-1"
+                            >
+                              <CategoryDialog category={cat} />
+                              <ActionForm
+                                action={deleteArticleCategory.bind(
+                                  null,
+                                  cat.id
+                                )}
+                                submit="Kategorie löschen"
+                                icon={<Trash2Icon />}
+                                confirm={`Kategorie „${cat.name}“ löschen? Zugeordnete Artikel bleiben ohne Kategorie erhalten.`}
+                              />
+                            </div>,
+                          ]
+                        : []),
+                    ])}
+                  />
+                </ListView>
+              </TabsContent>
+            </UrlTabs>
+          ),
+        }}
+      />
     </>
   )
 }

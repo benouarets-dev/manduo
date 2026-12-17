@@ -222,8 +222,17 @@ func TestObjectRecordQuery(t *testing.T) {
 			t.Fatalf("no system fields: %v", o)
 		}
 	}
+	// Artikel ohne Detailseite verlinken in die gefilterte Liste.
+	status, body = e.do("POST", "/v1/articles", userA, tenantA, `{"number":"ART-7","name":"Wartung","description":"","unit":"Std","priceCents":9500,"taxRate":1900}`)
+	e.expect(201, status, body)
+	status, body = e.do("POST", "/v1/objects/articles/records/query", userA, tenantA, `{"filters":[{"field":"tax","op":"is","value":"1900"}],"search":"Wartung"}`)
+	e.expect(200, status, body)
+	if items := body["items"].([]any); len(items) != 1 || items[0].(map[string]any)["href"] != "/articles?q=ART-7" ||
+		items[0].(map[string]any)["props"].(map[string]any)["price"] != float64(9500) {
+		t.Fatalf("articles: %v", body)
+	}
 	// Alle Objekte mit Ansicht lassen sich abfragen.
-	for _, object := range []string{"quotes", "invoices", "projects", "tickets"} {
+	for _, object := range []string{"quotes", "invoices", "projects", "tickets", "orders", "articles"} {
 		status, body = e.do("POST", "/v1/objects/"+object+"/records/query", userA, tenantA, `{"search":"x","sorts":[{"field":"title","dir":"asc"}]}`)
 		e.expect(200, status, body)
 	}

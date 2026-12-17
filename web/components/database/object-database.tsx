@@ -593,9 +593,11 @@ function FilterMenu({
   const [op, setOp] = React.useState<Filter["op"]>("contains")
   const [value, setValue] = React.useState("")
   const property = properties.find((p) => p.key === field)
-  const choice =
-    property?.type === "select" || property?.type === "multi_select"
   const options = property?.options ?? []
+  // Auswahl ohne feste Optionen (etwa Kategorien) filtert wie Text.
+  const choice =
+    (property?.type === "select" || property?.type === "multi_select") &&
+    options.length > 0
   return (
     <Popover>
       <PopoverTrigger
@@ -635,7 +637,8 @@ function FilterMenu({
               setField(k)
               const p = properties.find((x) => x.key === k)
               setOp(
-                p?.type === "select" || p?.type === "multi_select"
+                (p?.type === "select" || p?.type === "multi_select") &&
+                  (p.options?.length ?? 0) > 0
                   ? "is"
                   : "contains"
               )
