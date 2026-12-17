@@ -272,7 +272,8 @@ export function ObjectDatabase({
         <div
           role="tablist"
           aria-label="Ansichten"
-          className="flex min-w-0 flex-wrap items-center gap-0.5"
+          // Am Handy seitlich scrollen wie in Notion, statt in mehrere Zeilen umzubrechen.
+          className="flex max-w-full min-w-0 items-center gap-0.5 *:shrink-0 max-sm:-mx-4 max-sm:[scrollbar-width:none] max-sm:overflow-x-auto max-sm:px-4 sm:flex-wrap"
         >
           {lead && (
             <ExtraButton

@@ -30,9 +30,14 @@ const tabsListVariants = cva(
       variant: {
         default: "bg-muted ring ring-border",
         // Wie Notion: Textreiter mit Unterstrich auf einer Hairline.
-        line: "w-full gap-4 border-b bg-transparent px-0 pt-0 pb-1 group-data-vertical/tabs:w-fit group-data-vertical/tabs:border-b-0",
+        line: cn(
+          "w-full gap-4 border-b bg-transparent px-0 pt-0 pb-1 group-data-vertical/tabs:w-fit group-data-vertical/tabs:border-b-0",
+          // Am Handy eine scrollbare Zeile statt zwei umbrechender Reihen.
+          "group-data-horizontal/tabs:*:shrink-0 max-sm:group-data-horizontal/tabs:[scrollbar-width:none] max-sm:group-data-horizontal/tabs:flex-nowrap max-sm:group-data-horizontal/tabs:overflow-x-auto max-sm:group-data-horizontal/tabs:pb-1.5"
+        ),
         // Zweite Ebene unter einer Reiterleiste: ruhige Chips statt Reiter in Reitern.
-        chips: "gap-1 bg-transparent p-0",
+        chips:
+          "gap-1 bg-transparent p-0 *:shrink-0 max-sm:max-w-none max-sm:[scrollbar-width:none] max-sm:flex-nowrap max-sm:overflow-x-auto",
       },
     },
     defaultVariants: {
@@ -90,7 +95,10 @@ function TabLinks({
 }) {
   if (variant === "chips") {
     return (
-      <nav aria-label={label} className="flex flex-wrap items-center gap-1">
+      <nav
+        aria-label={label}
+        className="flex items-center gap-1 *:shrink-0 max-sm:-mx-4 max-sm:[scrollbar-width:none] max-sm:overflow-x-auto max-sm:px-4 sm:flex-wrap"
+      >
         {items.map(({ href, label, active }) => (
           <Link
             key={href}
@@ -109,7 +117,10 @@ function TabLinks({
       aria-label={label}
       data-slot="tabs-list"
       data-variant="line"
-      className={tabsListVariants({ variant: "line" })}
+      className={cn(
+        tabsListVariants({ variant: "line" }),
+        "*:shrink-0 max-sm:[scrollbar-width:none] max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:pb-1.5"
+      )}
     >
       {items.map(({ href, label, active }) => (
         <Link

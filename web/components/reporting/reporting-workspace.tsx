@@ -176,7 +176,7 @@ export function ReportingWorkspace({
     <>
       <PageHeader
         icon={ChartColumnIcon}
-        title="Reporting"
+        title="Auswertungen"
         info="Stelle eigene Dashboards aus Kennzahlen zusammen: Karten hinzufügen, Darstellung wählen, per Ziehen anordnen und in der Größe anpassen."
       >
         {canEdit && (

@@ -10,7 +10,7 @@ import {
 } from "@/lib/api"
 import { canTrack } from "@/lib/roles"
 
-export const metadata: Metadata = { title: "Reporting" }
+export const metadata: Metadata = { title: "Auswertungen" }
 
 export default async function Page({ searchParams }: PageProps<"/reporting">) {
   const { dashboard } = await searchParams
