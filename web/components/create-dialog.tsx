@@ -172,12 +172,15 @@ function FormPages({
   /** Zeigt die erste ungültige Seite in [from, to) und meldet, ob alle gültig sind. */
   function check(from: number, to: number) {
     for (let index = from; index < to; index++) {
-      const invalid = element(index)?.querySelector<HTMLInputElement>(
-        ":is(input, select, textarea):invalid"
-      )
-      if (invalid) {
+      const invalid = [
+        ...(element(index)?.querySelectorAll<HTMLInputElement>(
+          ":is(input, select, textarea):invalid"
+        ) ?? []),
+      ]
+      if (invalid.length > 0) {
         if (index !== page) show(index)
-        invalid.reportValidity()
+        // Löst „invalid“ aus: Das Formular zeigt die Meldungen an den Feldern und fokussiert das erste.
+        for (const field of invalid) field.checkValidity()
         return false
       }
     }

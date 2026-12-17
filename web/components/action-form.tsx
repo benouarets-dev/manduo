@@ -208,12 +208,66 @@ export function ActionForm({
     },
     {}
   )
+  // Pflichtfelder & Co. prüft der Browser; die Meldung erscheint wie ein Serverfehler am Feld
+  // statt als flüchtige Sprechblase.
+  const [clientErrors, setClientErrors] = React.useState<
+    Record<string, string>
+  >({})
+  const firstInvalid = React.useRef<Element | null>(null)
+  const value = React.useMemo(
+    () =>
+      Object.keys(clientErrors).length === 0
+        ? state
+        : { ...state, errors: { ...state.errors, ...clientErrors } },
+    [state, clientErrors]
+  )
+  function clear(event: React.SyntheticEvent) {
+    const name = (event.target as HTMLInputElement).name
+    if (name && clientErrors[name]) {
+      setClientErrors((all) => {
+        const next = { ...all }
+        delete next[name]
+        return next
+      })
+    }
+  }
   return (
-    <FormStateContext value={state}>
+    <FormStateContext value={value}>
       <form
         {...props}
         ref={form}
         action={formAction}
+        onInvalidCapture={(event) => {
+          const field = event.target as HTMLInputElement
+          if (!field.name) return
+          event.preventDefault()
+          const message = field.validationMessage
+          setClientErrors((all) =>
+            all[field.name] === message
+              ? all
+              : { ...all, [field.name]: message }
+          )
+          // Den ersten ungültigen Eintrag eines Prüfdurchlaufs fokussieren; versteckte Felder
+          // (z. B. von Auswahllisten) über ihr sichtbares Gegenstück mit gleicher ID.
+          if (!firstInvalid.current) {
+            firstInvalid.current = field
+            queueMicrotask(() => {
+              const target = firstInvalid.current as HTMLElement | null
+              firstInvalid.current = null
+              if (!target) return
+              target.focus()
+              if (document.activeElement !== target) {
+                form.current
+                  ?.querySelector<HTMLElement>(
+                    `[id="${CSS.escape(field.name)}"]`
+                  )
+                  ?.focus()
+              }
+            })
+          }
+        }}
+        onInputCapture={clear}
+        onChangeCapture={clear}
         onResetCapture={(event) => {
           if (keepFilesOnReset.current) event.preventDefault()
           keepFilesOnReset.current = false
