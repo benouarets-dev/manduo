@@ -90,7 +90,46 @@ export default async function Page({ searchParams }: PageProps<"/quotes">) {
       <PageHeader
         {...header}
         description="Erstelle Angebote, hole Freigaben ein und verfolge, was angenommen wird."
-      />
+      >
+        <>
+          {canWriteSales(me) && (
+            <QuoteDialog
+              action={createQuote}
+              articles={articles?.items ?? []}
+              members={members?.items ?? []}
+              templates={textTemplates?.items ?? []}
+              taxSettings={taxSettings ?? null}
+              branding={branding ?? null}
+              ourRef={me.externalRef}
+              nextQuoteNumber={nextQuoteNumber}
+              customers={customers.items
+                .map(
+                  ({
+                    id,
+                    displayName,
+                    primaryContact,
+                    kind,
+                    street,
+                    postalCode,
+                    city,
+                    vatId,
+                  }) => ({
+                    id,
+                    name: displayName,
+                    primaryContact,
+                    kind,
+                    street,
+                    postalCode,
+                    city,
+                    vatId,
+                  })
+                )
+                .sort((a, b) => a.name.localeCompare(b.name, "de"))}
+              validUntil={defaultValidUntil()}
+            />
+          )}
+        </>
+      </PageHeader>
       <ObjectDatabase
         object="quotes"
         records={db.records}
@@ -98,46 +137,6 @@ export default async function Page({ searchParams }: PageProps<"/quotes">) {
         properties={db.properties}
         defaults={quoteViews}
         views={db.views}
-        newAction={
-          <>
-            {canWriteSales(me) && (
-              <QuoteDialog
-                action={createQuote}
-                articles={articles?.items ?? []}
-                members={members?.items ?? []}
-                templates={textTemplates?.items ?? []}
-                taxSettings={taxSettings ?? null}
-                branding={branding ?? null}
-                ourRef={me.externalRef}
-                nextQuoteNumber={nextQuoteNumber}
-                customers={customers.items
-                  .map(
-                    ({
-                      id,
-                      displayName,
-                      primaryContact,
-                      kind,
-                      street,
-                      postalCode,
-                      city,
-                      vatId,
-                    }) => ({
-                      id,
-                      name: displayName,
-                      primaryContact,
-                      kind,
-                      street,
-                      postalCode,
-                      city,
-                      vatId,
-                    })
-                  )
-                  .sort((a, b) => a.name.localeCompare(b.name, "de"))}
-                validUntil={defaultValidUntil()}
-              />
-            )}
-          </>
-        }
         lead={{
           id: "list",
           name: "Liste",

@@ -87,7 +87,8 @@ export function PropertiesPanel({
             className={cn(
               "grid min-h-9 items-start gap-2",
               compact
-                ? "grid-cols-[minmax(0,9.5rem)_minmax(0,1fr)]"
+                ? // Wie die Detail-Zeilen darüber: Bezeichnung links, Wert rechtsbündig.
+                  "grid-cols-[auto_minmax(0,1fr)]"
                 : "grid-cols-[minmax(0,10rem)_minmax(0,1fr)] sm:grid-cols-[12rem_minmax(0,1fr)]"
             )}
           >
@@ -100,7 +101,12 @@ export function PropertiesPanel({
             </div>
             <div className="min-w-0">
               {field.type === "boolean" ? (
-                <label className="flex h-9 items-center px-1.5">
+                <label
+                  className={cn(
+                    "flex h-9 items-center px-1.5",
+                    compact && "justify-end"
+                  )}
+                >
                   <Checkbox
                     checked={value === true}
                     aria-label={field.name}
@@ -122,7 +128,10 @@ export function PropertiesPanel({
                   type="button"
                   onClick={() => setEditing(field.key)}
                   aria-label={`${field.name} bearbeiten`}
-                  className="flex min-h-9 w-full items-center rounded-md px-1.5 py-1.5 text-left text-sm transition-colors hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/35 focus-visible:outline-none"
+                  className={cn(
+                    "flex min-h-9 w-full items-center rounded-md px-1.5 py-1.5 text-sm transition-colors hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/35 focus-visible:outline-none",
+                    compact ? "justify-end text-right" : "text-left"
+                  )}
                 >
                   <Display
                     field={field}

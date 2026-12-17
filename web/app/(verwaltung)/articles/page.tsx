@@ -220,10 +220,11 @@ export default async function Page({ searchParams }: PageProps<"/articles">) {
                                 />
                               }
                             >
-                              +{article.unitVariants.length}{" "}
-                              {article.unitVariants.length === 1
-                                ? "Variante"
-                                : "Varianten"}
+                              {`+${article.unitVariants.length} ${
+                                article.unitVariants.length === 1
+                                  ? "Variante"
+                                  : "Varianten"
+                              }`}
                             </TooltipTrigger>
                             <TooltipContent className="flex flex-col gap-0.5 tabular-nums">
                               {article.unitVariants.map((v, i) => (

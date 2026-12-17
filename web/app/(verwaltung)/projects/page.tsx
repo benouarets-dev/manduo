@@ -46,7 +46,14 @@ export default async function Page() {
         title="Projekte"
         description="Verwalte Projekte von der Beauftragung bis zur Abrechnung."
         info="Verknüpfte Projekte legst du in der Auftragsliste über „Projekt erstellen“ an. Leistungen über einem Festpreis können als Zusatzleistung erfasst und bei Projektabschluss direkt als Rechnungsentwurf abgerechnet werden."
-      />
+      >
+        <ProjectDialog
+          customers={customers.items
+            .map(({ id, displayName }) => ({ id, name: displayName }))
+            .sort((a, b) => a.name.localeCompare(b.name, "de"))}
+          quotes={quotes.items}
+        />
+      </PageHeader>
       <ObjectDatabase
         object="projects"
         records={db.records}
@@ -54,14 +61,6 @@ export default async function Page() {
         properties={db.properties}
         defaults={defaults}
         views={db.views}
-        newAction={
-          <ProjectDialog
-            customers={customers.items
-              .map(({ id, displayName }) => ({ id, name: displayName }))
-              .sort((a, b) => a.name.localeCompare(b.name, "de"))}
-            quotes={quotes.items}
-          />
-        }
         extra={[
           {
             id: "tasks",

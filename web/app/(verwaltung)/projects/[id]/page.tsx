@@ -1,4 +1,5 @@
 import {
+  ArrowRightIcon,
   Building2Icon,
   CalendarDaysIcon,
   CircleDotIcon,
@@ -295,9 +296,13 @@ export default async function Page({
                   </ul>
                   <Link
                     href={`/projects/${id}?tab=board`}
-                    className="inline-flex min-h-6 w-fit items-center text-sm font-medium underline-offset-4 hover:underline"
+                    className="group/board inline-flex min-h-6 w-fit items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
                   >
                     Zum Board
+                    <ArrowRightIcon
+                      aria-hidden
+                      className="size-3.5 transition-transform group-hover/board:translate-x-0.5"
+                    />
                   </Link>
                 </div>
               </SidebarCard>

@@ -56,7 +56,15 @@ export default async function Page({ searchParams }: PageProps<"/tickets">) {
         icon={MessagesSquareIcon}
         title="Tickets"
         description="Anliegen deiner Kunden an einem Ort, vom Eingang bis zur Lösung."
-      />
+      >
+        {canTrack(me) && (
+          <TicketDialog
+            customers={customers.items
+              .map(({ id, displayName }) => ({ id, name: displayName }))
+              .sort((a, b) => a.name.localeCompare(b.name, "de"))}
+          />
+        )}
+      </PageHeader>
       <ObjectDatabase
         object="tickets"
         records={db.records}
@@ -64,18 +72,6 @@ export default async function Page({ searchParams }: PageProps<"/tickets">) {
         properties={db.properties}
         defaults={ticketViews}
         views={db.views}
-        newAction={
-          <>
-            {" "}
-            {canTrack(me) && (
-              <TicketDialog
-                customers={customers.items
-                  .map(({ id, displayName }) => ({ id, name: displayName }))
-                  .sort((a, b) => a.name.localeCompare(b.name, "de"))}
-              />
-            )}
-          </>
-        }
         lead={{
           id: "list",
           name: "Eingang",
