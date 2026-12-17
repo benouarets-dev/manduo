@@ -11,6 +11,7 @@ import {
 import { ModeSwitch } from "@/components/assistant/mode-switch"
 import { NewSession } from "@/components/assistant/new-session"
 import { UsageMeter } from "@/components/assistant/usage-meter"
+import { SidebarCard } from "@/components/detail-panel"
 import { PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
 import { api, type Schemas } from "@/lib/api"
@@ -103,12 +104,15 @@ export default async function Page() {
               </ul>
             )}
           </section>
-          <aside className="space-y-4">
+          {/* Unten Luft, damit der schwebende Assistent-Knopf nichts verdeckt. */}
+          <aside className="flex flex-col gap-4 pb-16">
             <NewSession />
-            <div className="px-1">
-              <UsageMeter status={status} />
-            </div>
-            <ModeSwitch mode={mode} />
+            <SidebarCard title="Nutzung & Anzeige">
+              <div className="flex flex-col gap-5 px-4 pt-1 pb-3">
+                <UsageMeter status={status} />
+                <ModeSwitch mode={mode} />
+              </div>
+            </SidebarCard>
           </aside>
         </div>
       )}

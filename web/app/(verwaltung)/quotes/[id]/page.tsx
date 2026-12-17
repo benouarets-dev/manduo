@@ -171,17 +171,12 @@ export default async function Page({
             label="Angebotsdetails"
             title="Details"
             footer={
-              <>
-                <h3 className="px-1.5 pb-1 text-xs font-medium text-muted-foreground">
-                  Weitere Felder
-                </h3>
-                <ObjectProperties
-                  object="quotes"
-                  id={id}
-                  canManage={canManage(me)}
-                  compact
-                />
-              </>
+              <ObjectProperties
+                object="quotes"
+                id={id}
+                canManage={canManage(me)}
+                compact
+              />
             }
             facts={[
               {

@@ -42,7 +42,7 @@ export function DocumentFactsCard({
             </Detail>
           ))}
         </dl>
-        {footer && <div className="border-t px-2.5 pt-2 pb-2">{footer}</div>}
+        {footer}
       </SidebarCard>
     )
   }

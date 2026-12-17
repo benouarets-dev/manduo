@@ -122,14 +122,7 @@ export function TicketSidebar({
             </time>
           </Detail>
         </dl>
-        {properties && (
-          <div className="border-t px-2.5 pt-2 pb-2">
-            <h3 className="px-1.5 pb-1 text-xs font-medium text-muted-foreground">
-              Weitere Felder
-            </h3>
-            {properties}
-          </div>
-        )}
+        {properties}
       </SidebarCard>
       {attachments.total > 0 && (
         <SidebarDocuments title="Anhänge" documents={attachments} />

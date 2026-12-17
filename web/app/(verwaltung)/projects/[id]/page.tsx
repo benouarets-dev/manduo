@@ -337,17 +337,12 @@ export default async function Page({
                     {formatDateTime(project.createdAt)}
                   </Detail>
                 </dl>
-                <div className="border-t px-2.5 pt-2 pb-2">
-                  <h3 className="px-1.5 pb-1 text-xs font-medium text-muted-foreground">
-                    Weitere Felder
-                  </h3>
-                  <ObjectProperties
-                    object="projects"
-                    id={id}
-                    canManage={canManage(me)}
-                    compact
-                  />
-                </div>
+                <ObjectProperties
+                  object="projects"
+                  id={id}
+                  canManage={canManage(me)}
+                  compact
+                />
               </SidebarCard>
             </DetailSheet>
           </div>

@@ -127,17 +127,12 @@ export default async function Page({ params }: PageProps<"/invoices/[id]">) {
             label="Rechnungsdetails"
             title="Details"
             footer={
-              <>
-                <h3 className="px-1.5 pb-1 text-xs font-medium text-muted-foreground">
-                  Weitere Felder
-                </h3>
-                <ObjectProperties
-                  object="invoices"
-                  id={id}
-                  canManage={canManage(me)}
-                  compact
-                />
-              </>
+              <ObjectProperties
+                object="invoices"
+                id={id}
+                canManage={canManage(me)}
+                compact
+              />
             }
             facts={[
               {

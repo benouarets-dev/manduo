@@ -14,15 +14,15 @@ export function ModeSwitch({ mode }: { mode: AssistantMode }) {
   const [pending, startTransition] = useTransition()
   return (
     <fieldset className="space-y-2" disabled={pending}>
-      <legend className="text-[13px] font-medium text-muted-foreground">
+      <legend className="mb-1 text-xs font-medium text-muted-foreground">
         Anzeige
       </legend>
-      <div className="grid gap-1">
+      <div className="-mx-2 grid gap-0.5">
         {assistantModes.map((m) => (
           <label
             key={m.value}
             className={cn(
-              "flex cursor-pointer items-start gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-muted has-focus-visible:ring-3 has-focus-visible:ring-ring/30",
+              "flex cursor-pointer items-start gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-muted has-focus-visible:ring-3 has-focus-visible:ring-ring/30",
               m.value === mode && "bg-muted"
             )}
           >
