@@ -29,7 +29,7 @@ const secretContext = "stalwart"
 
 // ErrUnreadableSecret: Der gespeicherte Zugang passt nicht zum Schlüssel des Servers, etwa nach
 // einem Schlüsselwechsel. Der Mandant muss ihn unter Integrationen neu hinterlegen.
-var ErrUnreadableSecret = errors.New("stalwart secret cannot be decrypted")
+var ErrUnreadableSecret = errors.New("Der gespeicherte Stalwart-Zugang lässt sich nicht lesen. Bitte die Zugangsdaten neu hinterlegen.")
 
 type Config struct {
 	Connected     bool       `json:"connected"`
@@ -315,7 +315,7 @@ FROM stalwart_configs WHERE tenant_id = $1`, a.TenantID).Scan(&baseURL, &authMod
 	}
 	plain, err := box.Open(sealed, a.TenantID.String()+":"+secretContext)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrUnreadableSecret, err)
+		return nil, ErrUnreadableSecret
 	}
 	baseURL, err = serverBaseURL(baseURL)
 	if err != nil {

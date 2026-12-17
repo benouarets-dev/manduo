@@ -356,7 +356,7 @@ export default async function Page({
                   <span>sevDesk</span>
                   {sevdeskBadge}
                 </AccordionTrigger>
-                <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+                <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:pl-9 sm:ml-auto sm:justify-end">
                   {sevdesk.connected && !sevdesk.disabled && (
                     <ActionForm
                       action={syncNow}
@@ -595,7 +595,7 @@ export default async function Page({
                     {stripeConfig?.active ? "Verbunden" : "Nicht verbunden"}
                   </Badge>
                 </AccordionTrigger>
-                <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+                <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:pl-9 sm:ml-auto sm:justify-end">
                   <PaymentProviderActions
                     provider="stripe"
                     config={stripeConfig}
@@ -621,7 +621,7 @@ export default async function Page({
                     {mollieConfig?.active ? "Verbunden" : "Nicht verbunden"}
                   </Badge>
                 </AccordionTrigger>
-                <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+                <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:pl-9 sm:ml-auto sm:justify-end">
                   <PaymentProviderActions
                     provider="mollie"
                     config={mollieConfig}
@@ -659,7 +659,7 @@ export default async function Page({
                         <Badge variant="success">Verbunden</Badge>
                       )}
                     </AccordionTrigger>
-                    <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+                    <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:pl-9 sm:ml-auto sm:justify-end">
                       <DocuSealActions
                         config={docuseal}
                         customers={customerOptions}

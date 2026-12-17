@@ -107,7 +107,7 @@ function Header({
         <span>{title}</span>
         {status}
       </AccordionTrigger>
-      <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+      <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:pl-9 sm:ml-auto sm:justify-end">
         {children}
       </div>
     </div>
