@@ -124,7 +124,7 @@ export function APIKeysSection({
                 <ActionForm
                   action={revokeAPIKey.bind(null, key.id)}
                   submit="Widerrufen"
-                  variant="destructive"
+                  variant="ghost"
                   size="sm"
                   confirm="Der API-Schlüssel verliert sofort seinen Zugang."
                 />
