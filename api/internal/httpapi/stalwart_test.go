@@ -185,6 +185,20 @@ func TestStalwartJMAPConnectionAndDirectory(t *testing.T) {
 	if directory := p.as(200, "GET", "/stalwart/tenants", ""); directory["status"] != "unsupported" {
 		t.Fatalf("unsupported tenant method produced the wrong state: %v", directory)
 	}
+	// Ein Zugang, den der Serverschlüssel nicht mehr öffnet, ist ein Hinweis und kein 500er.
+	var sealed []byte
+	if err := e.owner.QueryRow(context.Background(), `SELECT secret_encrypted FROM stalwart_configs WHERE tenant_id = $1`, tenantA).Scan(&sealed); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.owner.Exec(context.Background(), `UPDATE stalwart_configs SET secret_encrypted = $2 WHERE tenant_id = $1`, tenantA, []byte("ein-anderer-schluessel-war-hier")); err != nil {
+		t.Fatal(err)
+	}
+	if directory := p.as(200, "GET", "/stalwart/tenants", ""); directory["status"] != "credentials" {
+		t.Fatalf("unreadable secret produced the wrong state: %v", directory)
+	}
+	if _, err := e.owner.Exec(context.Background(), `UPDATE stalwart_configs SET secret_encrypted = $2 WHERE tenant_id = $1`, tenantA, sealed); err != nil {
+		t.Fatal(err)
+	}
 	status, body := p.do("GET", "/v1/stalwart/tenants", "muster", tenantA, "")
 	p.expect(403, status, body)
 	status, body = p.do("POST", "/v1/stalwart/tenants", "muster", tenantA, newTenant)

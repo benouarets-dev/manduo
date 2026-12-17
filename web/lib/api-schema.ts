@@ -16487,7 +16487,7 @@ export interface components {
         };
         StalwartTenantDirectory: {
             /** @enum {string} */
-            status: "ready" | "disconnected" | "unsupported" | "forbidden" | "unavailable";
+            status: "ready" | "disconnected" | "credentials" | "unsupported" | "forbidden" | "unavailable";
             items: components["schemas"]["StalwartTenant"][];
         };
         StalwartTenantInput: {

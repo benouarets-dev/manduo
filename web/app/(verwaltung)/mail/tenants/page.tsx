@@ -39,6 +39,8 @@ export const metadata: Metadata = { title: "Tenants" }
 
 const directoryMessages = {
   disconnected: "Verbinde Stalwart unter Integrationen, um Tenants abzurufen.",
+  credentials:
+    "Der gespeicherte Stalwart-Zugang lässt sich nicht mehr lesen. Hinterlege ihn unter Integrationen neu.",
   unsupported:
     "Dieser Stalwart-Server stellt keine Tenant-Verwaltung bereit. Die Funktion gehört zu Stalwart Enterprise.",
   forbidden: "Der hinterlegte Stalwart-Zugang benötigt Leserechte für Tenants.",
@@ -67,9 +69,9 @@ export default async function Page({
   return (
     <div className="space-y-6">
       <PageHeader icon={Building2Icon} title="Tenants">
-        {allowed && directory?.status !== "disconnected" && (
-          <TenantRefreshButton />
-        )}
+        {allowed &&
+          directory?.status !== "disconnected" &&
+          directory?.status !== "credentials" && <TenantRefreshButton />}
         {directory?.status === "ready" && <TenantCreateDialog />}
         {allowed && <StalwartSettingsButton />}
       </PageHeader>

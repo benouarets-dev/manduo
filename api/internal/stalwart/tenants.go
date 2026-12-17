@@ -117,6 +117,10 @@ func tenantCreateError(result jmapResult) error {
 
 func ListTenants(ctx context.Context, tx pgx.Tx, a database.Actor, box *secrets.Box) (TenantDirectory, error) {
 	client, err := loadClient(ctx, tx, a, box)
+	if errors.Is(err, ErrUnreadableSecret) {
+		// Die Seite zeigt dann einen Hinweis statt eines Fehlers.
+		return TenantDirectory{Status: "credentials", Items: []Tenant{}}, nil
+	}
 	if err != nil {
 		return TenantDirectory{}, err
 	}

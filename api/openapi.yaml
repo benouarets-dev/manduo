@@ -11050,7 +11050,7 @@ components:
       type: object
       required: [status, items]
       properties:
-        status: { type: string, enum: [ready, disconnected, unsupported, forbidden, unavailable] }
+        status: { type: string, enum: [ready, disconnected, credentials, unsupported, forbidden, unavailable] }
         items: { type: array, items: { $ref: "#/components/schemas/StalwartTenant" } }
     StalwartTenantInput:
       type: object
