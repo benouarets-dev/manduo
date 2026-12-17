@@ -7,6 +7,7 @@ import { usePathname, useSearchParams } from "next/navigation"
 import { AccountMenu, type Account } from "@/components/account-menu"
 import type { Profile } from "@/components/profile-dialog"
 import { CommandSearch } from "@/components/command-search"
+import { IconTip } from "@/components/icon-tip"
 import { ManduoIcon, ManduoLogo } from "@/components/manduo-brand"
 import {
   Collapsible,
@@ -30,6 +31,7 @@ import {
   SidebarMenuSubItem,
   SidebarRail,
 } from "@/components/ui/sidebar"
+import { cn } from "@/lib/utils"
 import {
   isActive,
   navigationLinks,
@@ -233,34 +235,43 @@ export function AppSidebar({
           </SidebarMenuItem>
         </SidebarMenu>
         {workspace && (
-          <nav aria-label="Arbeitsbereich">
-            <SidebarMenu className="grid grid-cols-2 gap-0.5 rounded-md bg-sidebar-accent/70 p-0.5 group-data-[collapsible=icon]:grid-cols-1 group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:p-0">
-              {staffWorkspaces.map(({ value, label, href, icon: Icon }) => (
-                <SidebarMenuItem key={value}>
-                  <SidebarMenuButton
-                    size="sm"
-                    className="justify-center gap-1 px-1 text-xs data-active:bg-background data-active:shadow-[0_1px_2px_oklch(0_0_0/0.06)]"
-                    isActive={workspace === value}
-                    tooltip={label}
-                    render={
-                      <Link
-                        href={href}
-                        aria-label={label}
-                        aria-current={workspace === value ? "true" : undefined}
-                      />
-                    }
-                  >
-                    <Icon
-                      aria-hidden="true"
-                      className="hidden group-data-[collapsible=icon]:block"
-                    />
-                    <span className="group-data-[collapsible=icon]:hidden">
+          <nav
+            aria-label="Arbeitsbereich"
+            className="flex items-center gap-1 px-0.5 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:px-0"
+          >
+            {/* Wie Notions „Home“-Leiste: der aktive Bereich mit Namen, die anderen als Symbol. */}
+            {staffWorkspaces.map(({ value, label, href, icon: Icon }) => {
+              const active = workspace === value
+              const link = (
+                <Link
+                  href={href}
+                  aria-label={label}
+                  aria-current={active ? "true" : undefined}
+                  className={cn(
+                    "flex h-8 shrink-0 items-center justify-center gap-2 rounded-lg text-muted-foreground transition-colors outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-3 focus-visible:ring-ring/35 [&_svg]:size-[18px] [&_svg]:shrink-0",
+                    active
+                      ? "bg-sidebar-accent px-2.5 font-semibold text-sidebar-accent-foreground group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:px-0"
+                      : "size-8"
+                  )}
+                >
+                  <Icon aria-hidden="true" />
+                  {active && (
+                    <span className="text-base group-data-[collapsible=icon]:hidden">
                       {label}
                     </span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
+                  )}
+                </Link>
+              )
+              return active ? (
+                <span key={value} className="contents">
+                  {link}
+                </span>
+              ) : (
+                <IconTip key={value} label={label}>
+                  {link}
+                </IconTip>
+              )
+            })}
           </nav>
         )}
         <CommandSearch items={searchItems} />
