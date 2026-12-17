@@ -4,14 +4,17 @@ import { useLayoutEffect, useRef, type ReactNode } from "react"
 
 export function ProjectConversationFrame({
   children,
+  fill = true,
 }: {
   children: ReactNode
+  /** false: so hoch wie der Inhalt (z. B. leere Unterhaltung) statt bis zum Fensterrand. */
+  fill?: boolean
 }) {
   const ref = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
     const frame = ref.current
-    if (!frame) return
+    if (!frame || !fill) return
 
     const main = frame.closest("main")
     const viewport = window.visualViewport
@@ -52,10 +55,13 @@ export function ProjectConversationFrame({
       window.removeEventListener("resize", fit)
       viewport?.removeEventListener("resize", fit)
     }
-  }, [])
+  }, [fill])
 
   return (
-    <div ref={ref} className="h-[calc(100dvh-18rem)] min-h-64 min-w-0">
+    <div
+      ref={ref}
+      className={fill ? "h-[calc(100dvh-18rem)] min-h-64 min-w-0" : "min-w-0"}
+    >
       {children}
     </div>
   )

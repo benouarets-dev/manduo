@@ -358,9 +358,9 @@ export default async function Page({
         </TabsContent>
         <TabsContent value="conversation" className="pt-4">
           <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(17rem,20rem)]">
-            <ProjectConversationFrame>
+            <ProjectConversationFrame fill={messages.total > 0}>
               <Conversation
-                className="h-full min-h-0"
+                className={messages.total > 0 ? "h-full min-h-0" : undefined}
                 messages={messages}
                 page={messagePage}
                 pageParam="chat"

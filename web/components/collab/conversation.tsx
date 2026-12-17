@@ -55,7 +55,9 @@ export function Conversation({
     <section
       aria-label="Unterhaltung"
       className={cn(
-        "flex h-[calc(100dvh-14.5rem)] min-h-[26rem] min-w-0 flex-col overflow-hidden rounded-2xl border bg-card",
+        "flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-card",
+        // Leer wächst die Unterhaltung nur so hoch wie Hinweis und Eingabe.
+        messages.total > 0 && "h-[calc(100dvh-14.5rem)] min-h-[26rem]",
         className
       )}
     >
@@ -166,7 +168,7 @@ export function Conversation({
           </MessageScroller>
         </MessageScrollerProvider>
       ) : (
-        <div className="flex flex-1 items-end justify-center px-4 py-5 sm:px-6">
+        <div className="flex flex-1 items-center justify-center px-4 py-10 sm:px-6">
           <p className="text-center text-sm text-muted-foreground">
             Hier gibt es noch keine Nachrichten.
           </p>
