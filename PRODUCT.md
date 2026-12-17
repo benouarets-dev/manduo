@@ -22,6 +22,8 @@ Manduo ist das Kundenportal für Dienstleister und Handwerk: von der Anfrage bis
 
 Verwaltung und white-label Kundenportal sind ein System: Was der Mandant anlegt, sieht und bearbeitet sein Kunde im eigenen Portal. Dazu kommen Freigaben mit Betragsgrenzen und Vier-Augen-Prinzip beim Kunden und rechtssichere deutsche Abrechnung (E-Rechnung, revisionssicheres Archiv), wahlweise nativ oder über sevDesk.
 
+Neue Ausrichtung (Dezember 2026): Manduo wird anpassbar und modular. Die Datenstruktur ist offen wie bei Twenty (eigene Felder auf allen Standardobjekten, eigene Objekte, Relationen, alles per API erreichbar). Die Modularität folgt Salesforce (Funktionsbereiche als installierbare Apps mit Objekten, Ansichten, Automatisierungen und Rechten). Die Gestaltung folgt Notion.
+
 ## Operating Context
 
 - Tägliche Arbeit in Listen und Detailseiten: Kontakte, CRM, Aufträge, Projekte, Termine, Angebote, Rechnungen, Ausgaben, Zahlungen, Artikel, Lager, Tickets, Nachrichten, Automatisierungen, Integrationen, Einstellungen.
@@ -43,7 +45,7 @@ Verwaltung und white-label Kundenportal sind ein System: Was der Mandant anlegt,
 - Das Manduo-Logo (Wortmarke) bleibt.
 - Das Kundenportal trägt das Branding des Mandanten (Logo, Akzentfarbe `brand_accent`); die Verwaltung und Team-Benachrichtigungen tragen das Manduo-Branding.
 - Alles andere an der heutigen Optik darf grundlegend neu gedacht werden, solange alle Funktionen erhalten bleiben.
-- Bewusste Entscheidung (Dezember 2026): Manduo folgt dem Kategoriestandard eines klassischen, sehr sauberen SaaS-Produkts, ohne eigene Themenwelt. Die Messlatte für Verarbeitung sind Stripe Dashboard, Linear, Attio und Vercel.
+- Bewusste Entscheidung (Dezember 2026): Manduo folgt dem Kategoriestandard eines sehr sauberen SaaS-Produkts, ohne eigene Themenwelt, minimalistisch in Schwarz, Weiß und warmem Grau; Farbe nur in Diagrammen. Vorbild für Komponenten ist Notion, Messlatte für die Verarbeitung sind Vercel, Linear, Stripe und Attio. Mehrere Aktionen erscheinen als Gruppe oder als Hauptaktion mit Menü.
 
 ## Evidence on Hand
 
@@ -58,6 +60,8 @@ Verwaltung und white-label Kundenportal sind ein System: Was der Mandant anlegt,
 3. Endgültiges bleibt bewusst: Festsetzen, Versenden, Stornieren und Löschen sind klar erkennbare, bewusste Handlungen.
 4. Desktop und Handy sind gleichwertig.
 5. Das Portal gehört dem Mandanten: Seine Marke führt, Manduo tritt zurück.
+6. Offen und anpassbar: Jeder Betrieb formt Manduo selbst, mit eigenen Feldern, Objekten und Ansichten, ohne Code und ohne die rechtssicheren Kernabläufe (Rechnung, Steuer, Archiv) aufzuweichen.
+7. Modular: Funktionsbereiche lassen sich als Apps zu- und abschalten; was ein Betrieb nicht braucht, sieht er nicht.
 
 ## Accessibility & Inclusion
 
