@@ -859,7 +859,7 @@ export function InventoryArticlePicker({
           compact ? (
             <button
               type="button"
-              className="inline-flex items-center gap-1 rounded-md border border-border bg-white/95 px-2 py-0.5 text-[10.5px] font-medium text-foreground shadow-xs hover:bg-muted"
+              className="inline-flex items-center gap-1 rounded-md border border-border bg-background/95 px-2 py-0.5 text-[10.5px] font-medium text-foreground shadow-xs hover:bg-muted"
             />
           ) : (
             <Button
