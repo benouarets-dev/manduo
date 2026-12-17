@@ -4,7 +4,7 @@ import type { Metadata } from "next"
 import { ExternalQuotes } from "@/components/billing/external-quotes"
 import { loadDatabase } from "@/components/database/load"
 import { ObjectDatabase } from "@/components/database/object-database"
-import type { DbRecord, Property, ViewDef } from "@/components/database/types"
+import type { ViewDef } from "@/components/database/types"
 import { ListToolbar } from "@/components/list-toolbar"
 import { ListView } from "@/components/list-view"
 import { PageHeader } from "@/components/page-header"
@@ -30,27 +30,6 @@ import { pageQuery } from "@/lib/paging"
 import { canWriteSales, optionalFeature } from "@/lib/roles"
 
 export const metadata: Metadata = { title: "Angebote" }
-
-const quoteProperties: Property[] = [
-  {
-    key: "status",
-    name: "Status",
-    type: "select",
-    options: ["draft", "sent", "accepted", "declined", "withdrawn"],
-    labels: {
-      draft: "Entwurf",
-      sent: "Versendet",
-      accepted: "Angenommen",
-      declined: "Abgelehnt",
-      withdrawn: "Zurückgezogen",
-    },
-  },
-  { key: "customer", name: "Kunde", type: "text" },
-  { key: "number", name: "Nummer", type: "text" },
-  { key: "net", name: "Netto", type: "currency" },
-  { key: "date", name: "Datum", type: "date" },
-  { key: "validUntil", name: "Gültig bis", type: "date" },
-]
 
 const quoteViews: ViewDef[] = [
   {
@@ -86,7 +65,6 @@ export default async function Page({ searchParams }: PageProps<"/quotes">) {
   }
   const [
     page,
-    all,
     customers,
     articles,
     members,
@@ -96,7 +74,6 @@ export default async function Page({ searchParams }: PageProps<"/quotes">) {
     textTemplates,
   ] = await Promise.all([
     api<QuotePage>(`/v1/quotes?${pageQuery(params, "quotes")}`),
-    api<QuotePage>("/v1/quotes?limit=200"),
     api<CustomerPage>("/v1/customers?limit=200"),
     optionalFeature(api<ArticlePage>("/v1/articles?limit=200")),
     optionalFeature(api<Members>("/v1/members?all=1")),
@@ -105,22 +82,7 @@ export default async function Page({ searchParams }: PageProps<"/quotes">) {
     optionalFeature(api<{ items: NumberRange[] }>("/v1/number-ranges")),
     optionalFeature(api<{ items: TextTemplate[] }>("/v1/text-templates")),
   ])
-  const db = await loadDatabase(
-    "quotes",
-    all.items.map((q): DbRecord => ({
-      id: q.id,
-      title: q.title || q.number || "Angebot",
-      href: `/quotes/${q.id}`,
-      props: {
-        status: q.status,
-        customer: q.customer,
-        number: q.number ?? undefined,
-        net: q.totals.netCents,
-        date: q.date,
-        validUntil: q.validUntil,
-      },
-    }))
-  )
+  const db = await loadDatabase("quotes")
   const nextQuoteNumber =
     numberRanges?.items?.find((r) => r.kind === "quote")?.preview ?? null
   return (
@@ -132,8 +94,8 @@ export default async function Page({ searchParams }: PageProps<"/quotes">) {
       <ObjectDatabase
         object="quotes"
         records={db.records}
-        total={all.total}
-        properties={[...quoteProperties, ...db.custom]}
+        total={db.total}
+        properties={db.properties}
         defaults={quoteViews}
         views={db.views}
         newAction={

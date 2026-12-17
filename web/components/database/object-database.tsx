@@ -29,6 +29,7 @@ import {
 import { cn } from "@/lib/utils"
 
 import { createView, deleteView, saveView } from "./actions"
+import { queryRecords } from "./query"
 import { BoardLayout, CalendarLayout, TableLayout } from "./layouts"
 import { apply, valueText } from "./logic"
 import type {
@@ -87,12 +88,14 @@ export function ObjectDatabase({
     ...defaults,
     ...initialViews,
   ])
-  // Aktive Ansicht aus ?view=, damit Links und Neuladen sie behalten (auch beim Server-Rendern).
+  // Aktive Ansicht aus ?v=, damit Links und Neuladen sie behalten (auch beim Server-Rendern).
   const params = useSearchParams()
   const [activeId, setActiveId] = React.useState(
-    () => params.get("view") ?? lead?.id ?? defaults[0]?.id ?? ""
+    () => params.get("v") ?? lead?.id ?? defaults[0]?.id ?? ""
   )
   const [rows, setRows] = React.useState(records)
+  const [count, setCount] = React.useState(total ?? records.length)
+  const [loading, setLoading] = React.useState(false)
   const [, startTransition] = React.useTransition()
   const saveTimer = React.useRef<number | undefined>(undefined)
 
@@ -101,6 +104,7 @@ export function ObjectDatabase({
   if (source !== records) {
     setSource(records)
     setRows(records)
+    setCount(total ?? records.length)
   }
 
   const extraTab = [...(lead ? [lead] : []), ...(extra ?? [])].find(
@@ -115,7 +119,7 @@ export function ObjectDatabase({
   function select(id: string) {
     setActiveId(id)
     const url = new URL(window.location.href)
-    url.searchParams.set("view", id)
+    url.searchParams.set("v", id)
     window.history.replaceState(null, "", url)
   }
 
@@ -206,6 +210,50 @@ export function ObjectDatabase({
           )
         )
         toast.error(result.error)
+      }
+    })
+  }
+
+  // Suche, Filter und Sortierung laufen auf dem Server, damit auch mehr als die geladenen
+  // Datensätze erfasst werden. Im Browser wird sofort vorgefiltert, bis die Antwort da ist.
+  const queryKey = view
+    ? JSON.stringify({
+        s: view.config.search ?? "",
+        f: view.config.filters ?? [],
+        o: view.config.sorts ?? [],
+      })
+    : ""
+  const initialKey = React.useRef(JSON.stringify({ s: "", f: [], o: [] }))
+  const latestQuery = React.useRef(queryKey)
+  React.useEffect(() => {
+    latestQuery.current = queryKey
+    if (!view || queryKey === initialKey.current) return
+    initialKey.current = ""
+    const config = view.config
+    const timer = window.setTimeout(async () => {
+      setLoading(true)
+      const page = await queryRecords(object, config)
+      if (latestQuery.current !== queryKey) return
+      setLoading(false)
+      if (page) {
+        setRows(page.items)
+        setCount(page.total)
+      } else {
+        toast.error("Die Ansicht konnte nicht geladen werden.")
+      }
+    }, 250)
+    return () => window.clearTimeout(timer)
+    // view.config ist über queryKey abgedeckt.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [queryKey, object])
+
+  function loadMore() {
+    if (!view) return
+    startTransition(async () => {
+      const page = await queryRecords(object, view.config, rows.length)
+      if (page) {
+        setRows((all) => [...all, ...page.items])
+        setCount(page.total)
       }
     })
   }
@@ -360,18 +408,25 @@ export function ObjectDatabase({
       )}
 
       {!extraTab && (
-        <p className="text-xs text-muted-foreground tabular-nums">
-          {filtered.length === rows.length
-            ? `${rows.length} Einträge`
-            : `${filtered.length} von ${rows.length} Einträgen`}
-          {total !== undefined && total > rows.length && (
-            <>
-              {" · "}Es werden die neuesten {rows.length} von {total} gezeigt;
-              grenze mit der Suche ein.
-            </>
+        <div
+          className="flex items-center gap-3 text-xs text-muted-foreground tabular-nums"
+          aria-live="polite"
+        >
+          <span>
+            {loading
+              ? "Wird geladen …"
+              : count === 1
+                ? "1 Eintrag"
+                : `${count} Einträge`}
+            {!loading && count > rows.length && ` · ${rows.length} geladen`}
+            <span className="sr-only"> auf {pathname}</span>
+          </span>
+          {!loading && count > rows.length && (
+            <Button size="xs" variant="outline" onClick={loadMore}>
+              Mehr laden
+            </Button>
           )}
-          <span className="sr-only"> auf {pathname}</span>
-        </p>
+        </div>
       )}
     </div>
   )

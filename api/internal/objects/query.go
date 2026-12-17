@@ -48,7 +48,8 @@ var sources = map[string]source{
 		id:    "c.id", title: "c.display_name", href: "/customers/",
 		props: []sysProp{
 			sel("kind", "Art", "c.kind", []string{"organization", "person"}, map[string]string{"organization": "Firma", "person": "Privatperson"}),
-			sel("relation", "Beziehung", "CASE WHEN c.is_vendor THEN 'supplier' ELSE 'customer' END", []string{"customer", "supplier"}, map[string]string{"customer": "Kunde", "supplier": "Lieferant"}),
+			sel("relation", "Beziehung", customers.TypeSQL, []string{"customer", "supplier", "both", "lead"},
+				map[string]string{"customer": "Kunde", "supplier": "Lieferant", "both": "Kunde & Lieferant", "lead": "Interessent"}),
 			prop("number", "Nummer", "text", "c.number"),
 			prop("email", "E-Mail", "email", "nullif(c.email, '')"),
 			prop("phone", "Telefon", "phone", "nullif(c.phone, '')"),

@@ -4,7 +4,7 @@ import type { Metadata } from "next"
 import { TicketDialog, TicketTable } from "@/components/collab/tickets"
 import { loadDatabase } from "@/components/database/load"
 import { ObjectDatabase } from "@/components/database/object-database"
-import type { DbRecord, Property, ViewDef } from "@/components/database/types"
+import type { ViewDef } from "@/components/database/types"
 import { BulkBar, BulkSelection } from "@/components/bulk-selection"
 import { ListToolbar } from "@/components/list-toolbar"
 import { ListView } from "@/components/list-view"
@@ -16,45 +16,6 @@ import { pageQuery } from "@/lib/paging"
 import { canTrack } from "@/lib/roles"
 
 export const metadata: Metadata = { title: "Tickets" }
-
-const ticketProperties: Property[] = [
-  {
-    key: "status",
-    name: "Status",
-    type: "select",
-    options: ["open", "in_progress", "waiting", "closed"],
-    labels: {
-      open: "Offen",
-      in_progress: "In Bearbeitung",
-      waiting: "Wartet auf Kunden",
-      closed: "Erledigt",
-    },
-  },
-  {
-    key: "priority",
-    name: "Priorität",
-    type: "select",
-    options: ["high", "medium", "low"],
-    labels: { high: "Hoch", medium: "Mittel", low: "Niedrig" },
-  },
-  {
-    key: "type",
-    name: "Art",
-    type: "select",
-    options: ["support", "bug", "message", "billing"],
-    labels: {
-      support: "Support",
-      bug: "Fehler",
-      message: "Nachricht",
-      billing: "Abrechnung",
-    },
-  },
-  { key: "customer", name: "Kunde", type: "text" },
-  { key: "assignee", name: "Bearbeitung", type: "text" },
-  { key: "number", name: "Nummer", type: "text" },
-  { key: "created", name: "Eingang", type: "date" },
-  { key: "due", name: "Antwort fällig", type: "date" },
-]
 
 const ticketViews: ViewDef[] = [
   {
@@ -83,30 +44,12 @@ export default async function Page({ searchParams }: PageProps<"/tickets">) {
   const queue = queues.find(({ value }) => value === params.queue)?.value ?? ""
   const query = new URLSearchParams(pageQuery(params, "tickets"))
   if (queue) query.set("queue", queue)
-  const [me, page, customers, all] = await Promise.all([
+  const [me, page, customers] = await Promise.all([
     api<Me>("/v1/me"),
     api<TicketPage>(`/v1/tickets?${query}`),
     api<CustomerPage>("/v1/customers?limit=200"),
-    api<TicketPage>("/v1/tickets?limit=200"),
   ])
-  const db = await loadDatabase(
-    "tickets",
-    all.items.map((t): DbRecord => ({
-      id: t.id,
-      title: t.subject,
-      href: `/tickets/${t.id}`,
-      props: {
-        status: t.status,
-        priority: t.priority,
-        type: t.type,
-        customer: t.customer,
-        assignee: t.assignee ?? undefined,
-        number: `#${t.number}`,
-        created: t.createdAt.slice(0, 10),
-        due: t.responseDueAt?.slice(0, 10),
-      },
-    }))
-  )
+  const db = await loadDatabase("tickets")
   return (
     <>
       <PageHeader
@@ -117,8 +60,8 @@ export default async function Page({ searchParams }: PageProps<"/tickets">) {
       <ObjectDatabase
         object="tickets"
         records={db.records}
-        total={all.total}
-        properties={[...ticketProperties, ...db.custom]}
+        total={db.total}
+        properties={db.properties}
         defaults={ticketViews}
         views={db.views}
         newAction={

@@ -173,6 +173,10 @@ func (in Input) displayName() string {
 }
 
 // Führt sevDesk die Daten, ist nur sichtbar, was von dort stammt oder dorthin übertragen wird.
+// TypeSQL ist die Beziehung eines Kontakts (customer, supplier, both, lead) als SQL-Ausdruck über
+// den Alias c; auch für Datenbank-Ansichten.
+const TypeSQL = customerTypeSQL
+
 const customerTypeSQL = `CASE
   WHEN c.crm_profile->>'customerType' IN ('supplier', 'both', 'lead') THEN c.crm_profile->>'customerType'
   WHEN c.is_vendor THEN 'both'

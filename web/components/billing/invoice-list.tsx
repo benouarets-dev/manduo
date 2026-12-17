@@ -89,6 +89,7 @@ export function InvoiceList({
   nextCreditNoteNumber,
   signedAgreements = [],
   initialEditInvoice,
+  database,
 }: {
   page: InvoicePage
   description?: string
@@ -106,62 +107,11 @@ export function InvoiceList({
   nextCreditNoteNumber?: string | null
   signedAgreements?: SignedAgreement[]
   initialEditInvoice?: Invoice | null
+  /** Bettet die Liste als ersten Reiter in Datenbank-Ansichten ein (Verwaltung). */
+  database?: (list: React.ReactNode) => React.ReactNode
 }) {
-  return (
+  const list = (
     <>
-      {staff &&
-        canCreate &&
-        initialEditInvoice &&
-        isEditableInvoice(initialEditInvoice) &&
-        customers &&
-        customers.length > 0 && (
-          <InvoiceAutoEdit
-            invoice={initialEditInvoice}
-            customers={customers}
-            articles={articles}
-            quotes={quotes}
-            existingInvoices={page.items}
-            members={members}
-            taxSettings={taxSettings}
-            branding={branding}
-            ourRef={ourRef}
-            nextInvoiceNumber={nextInvoiceNumber}
-            nextCreditNoteNumber={nextCreditNoteNumber}
-            signedAgreements={signedAgreements}
-          />
-        )}
-      <PageHeader
-        icon={ReceiptTextIcon}
-        title="Rechnungen"
-        description={description}
-      >
-        {staff && (
-          <Button
-            variant="outline"
-            nativeButton={false}
-            render={<a href="/invoices/datev?chart=SKR03" download />}
-          >
-            <FileSpreadsheetIcon />
-            DATEV-Export
-          </Button>
-        )}
-        {staff && (
-          <InvoiceCreateButtonGroup
-            customers={customers ?? []}
-            canCreate={Boolean(canCreate && customers?.length)}
-            articles={articles}
-            quotes={quotes}
-            existingInvoices={page.items}
-            members={members}
-            taxSettings={taxSettings}
-            branding={branding}
-            ourRef={ourRef}
-            nextInvoiceNumber={nextInvoiceNumber}
-            nextCreditNoteNumber={nextCreditNoteNumber}
-            signedAgreements={signedAgreements}
-          />
-        )}
-      </PageHeader>
       {staff && <InvoiceNav active="invoices" />}
       <ListView>
         <ListToolbar list="invoices" />
@@ -326,6 +276,64 @@ export function InvoiceList({
         />
         <Pager total={page.total} />
       </ListView>
+    </>
+  )
+  return (
+    <>
+      {staff &&
+        canCreate &&
+        initialEditInvoice &&
+        isEditableInvoice(initialEditInvoice) &&
+        customers &&
+        customers.length > 0 && (
+          <InvoiceAutoEdit
+            invoice={initialEditInvoice}
+            customers={customers}
+            articles={articles}
+            quotes={quotes}
+            existingInvoices={page.items}
+            members={members}
+            taxSettings={taxSettings}
+            branding={branding}
+            ourRef={ourRef}
+            nextInvoiceNumber={nextInvoiceNumber}
+            nextCreditNoteNumber={nextCreditNoteNumber}
+            signedAgreements={signedAgreements}
+          />
+        )}
+      <PageHeader
+        icon={ReceiptTextIcon}
+        title="Rechnungen"
+        description={description}
+      >
+        {staff && (
+          <Button
+            variant="outline"
+            nativeButton={false}
+            render={<a href="/invoices/datev?chart=SKR03" download />}
+          >
+            <FileSpreadsheetIcon />
+            DATEV-Export
+          </Button>
+        )}
+        {staff && (
+          <InvoiceCreateButtonGroup
+            customers={customers ?? []}
+            canCreate={Boolean(canCreate && customers?.length)}
+            articles={articles}
+            quotes={quotes}
+            existingInvoices={page.items}
+            members={members}
+            taxSettings={taxSettings}
+            branding={branding}
+            ourRef={ourRef}
+            nextInvoiceNumber={nextInvoiceNumber}
+            nextCreditNoteNumber={nextCreditNoteNumber}
+            signedAgreements={signedAgreements}
+          />
+        )}
+      </PageHeader>
+      {database ? database(list) : list}
     </>
   )
 }

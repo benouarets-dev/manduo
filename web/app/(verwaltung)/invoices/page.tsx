@@ -1,7 +1,11 @@
+import { ListIcon } from "lucide-react"
 import type { Metadata } from "next"
 
 import { RecurringInvoicesView } from "@/components/billing/recurring-invoices-view"
 import { InvoiceList } from "@/components/billing/invoice-list"
+import { loadDatabase } from "@/components/database/load"
+import { ObjectDatabase } from "@/components/database/object-database"
+import type { ViewDef } from "@/components/database/types"
 import {
   api,
   type ArticlePage,
@@ -20,6 +24,30 @@ import { pageQuery } from "@/lib/paging"
 import { canBill, optionalFeature } from "@/lib/roles"
 
 export const metadata: Metadata = { title: "Rechnungen" }
+
+const invoiceViews: ViewDef[] = [
+  {
+    id: "default-overdue",
+    name: "Überfällig",
+    layout: "table",
+    config: {
+      filters: [{ field: "due", op: "is", value: "overdue" }],
+      sorts: [{ field: "dueDate", dir: "asc" }],
+    },
+  },
+  {
+    id: "default-status",
+    name: "Nach Status",
+    layout: "board",
+    config: { groupBy: "status" },
+  },
+  {
+    id: "default-due",
+    name: "Fälligkeiten",
+    layout: "calendar",
+    config: { dateField: "dueDate" },
+  },
+]
 
 export default async function Page({ searchParams }: PageProps<"/invoices">) {
   const query = await searchParams
@@ -49,6 +77,7 @@ export default async function Page({ searchParams }: PageProps<"/invoices">) {
     numberRanges,
     signedAgreementsRes,
     fetchedEditInvoice,
+    db,
   ] = await Promise.all([
     api<InvoicePage>(`/v1/invoices?${pageQuery(query, "invoices")}`),
     api<Me>("/v1/me"),
@@ -65,6 +94,7 @@ export default async function Page({ searchParams }: PageProps<"/invoices">) {
           api<Invoice>(`/v1/invoices/${encodeURIComponent(editId)}`)
         )
       : Promise.resolve(null),
+    loadDatabase("invoices"),
   ])
   const ranges = numberRanges?.items ?? []
   const nextInvoiceNumber =
@@ -89,6 +119,22 @@ export default async function Page({ searchParams }: PageProps<"/invoices">) {
       nextCreditNoteNumber={nextCreditNoteNumber}
       signedAgreements={signedAgreementsRes?.items ?? []}
       initialEditInvoice={initialEditInvoice}
+      database={(list) => (
+        <ObjectDatabase
+          object="invoices"
+          records={db.records}
+          total={db.total}
+          properties={db.properties}
+          defaults={invoiceViews}
+          views={db.views}
+          lead={{
+            id: "list",
+            name: "Liste",
+            icon: <ListIcon />,
+            content: list,
+          }}
+        />
+      )}
       customers={customers.items
         .map(
           ({
