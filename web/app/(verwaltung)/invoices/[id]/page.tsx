@@ -121,8 +121,61 @@ export default async function Page({ params }: PageProps<"/invoices/[id]">) {
           delivery={delivery}
         />
       </PageHeader>
-      <ObjectProperties object="invoices" id={id} canManage={canManage(me)} />
       <DocumentDetailLayout
+        panel={
+          <DocumentFactsCard
+            label="Rechnungsdetails"
+            title="Details"
+            footer={
+              <>
+                <h3 className="px-1.5 pb-1 text-xs font-medium text-muted-foreground">
+                  Weitere Felder
+                </h3>
+                <ObjectProperties
+                  object="invoices"
+                  id={id}
+                  canManage={canManage(me)}
+                  compact
+                />
+              </>
+            }
+            facts={[
+              {
+                label: "Kunde",
+                value: (
+                  <Link
+                    href={`/customers/${invoice.customerId}`}
+                    className="underline-offset-4 hover:underline"
+                  >
+                    {invoice.customer}
+                  </Link>
+                ),
+              },
+              {
+                label: "Betrag",
+                value: formatAmount(invoice.grossCents, invoice.currency),
+              },
+              ...(invoice.paidCents > 0 &&
+              invoice.paidCents < invoice.grossCents
+                ? [
+                    {
+                      label: "Offen",
+                      value: formatAmount(
+                        invoice.grossCents - invoice.paidCents,
+                        invoice.currency
+                      ),
+                    },
+                  ]
+                : []),
+              ...(invoice.number
+                ? [{ label: "Rechnungsnummer", value: invoice.number }]
+                : []),
+              { label: "Status", value: <InvoiceStatus invoice={invoice} /> },
+              { label: "Rechnungsart", value: type },
+              ...documentFacts(invoice),
+            ]}
+          />
+        }
         preview={
           pdf ? (
             <PdfDocumentViewer
@@ -144,18 +197,6 @@ export default async function Page({ params }: PageProps<"/invoices/[id]">) {
           )
         }
       >
-        <DocumentFactsCard
-          label="Rechnungsdetails"
-          facts={[
-            { label: "Kunde", value: invoice.customer },
-            ...(invoice.number
-              ? [{ label: "Rechnungsnummer", value: invoice.number }]
-              : []),
-            { label: "Status", value: <InvoiceStatus invoice={invoice} /> },
-            { label: "Rechnungsart", value: type },
-            ...documentFacts(invoice),
-          ]}
-        />
         <BillingDocumentPositions
           label="Rechnungssummen"
           positions={positions}

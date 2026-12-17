@@ -7,10 +7,39 @@ import { cn } from "@/lib/utils"
 export function DocumentFactsCard({
   label,
   facts,
+  title,
+  footer,
 }: {
   label: string
   facts: { label: string; value: ReactNode }[]
+  /** Sichtbare Überschrift, z. B. „Details“ im Detail-Panel. */
+  title?: string
+  /** Zusatz unter den Fakten, z. B. eigene Felder. */
+  footer?: ReactNode
 }) {
+  if (title) {
+    return (
+      <section className="overflow-hidden rounded-xl border bg-card">
+        <h2 className="px-4 pt-3 pb-1.5 text-sm font-semibold">{title}</h2>
+        <dl aria-label={label} className="space-y-2 px-4 pt-1 pb-3.5 text-sm">
+          {facts.map(({ label, value }) => (
+            <div
+              key={label}
+              className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] items-baseline gap-3"
+            >
+              <dt className="text-xs wrap-anywhere text-muted-foreground">
+                {label}
+              </dt>
+              <dd className="text-right font-medium wrap-anywhere tabular-nums">
+                {value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        {footer && <div className="border-t px-2.5 pt-2 pb-2">{footer}</div>}
+      </section>
+    )
+  }
   return (
     <dl
       aria-label={label}

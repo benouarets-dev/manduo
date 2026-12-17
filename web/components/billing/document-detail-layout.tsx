@@ -1,10 +1,32 @@
+/**
+ * Detailseite eines Belegs. Ohne `panel`: Inhalt links, Vorschau rechts (Portal, externe Angebote).
+ * Mit `panel` (Verwaltung, Jira-Stil): Beleg und Inhalt links, festes Detail-Panel rechts.
+ */
 export function DocumentDetailLayout({
   children,
   preview,
+  panel,
 }: {
   children: React.ReactNode
   preview: React.ReactNode
+  panel?: React.ReactNode
 }) {
+  if (panel) {
+    return (
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="flex min-w-0 flex-col gap-5">
+          {preview}
+          {children}
+        </div>
+        <aside
+          aria-label="Belegdetails"
+          className="flex min-w-0 flex-col gap-4 max-lg:order-first lg:sticky lg:top-4"
+        >
+          {panel}
+        </aside>
+      </div>
+    )
+  }
   return (
     <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)]">
       <div className="flex min-w-0 flex-col gap-6">{children}</div>

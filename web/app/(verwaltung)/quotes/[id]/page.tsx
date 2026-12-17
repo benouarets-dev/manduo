@@ -1,3 +1,4 @@
+import Link from "next/link"
 import { FileTextIcon } from "lucide-react"
 import type { Metadata } from "next"
 
@@ -164,8 +165,55 @@ export default async function Page({
           />
         )}
       </PageHeader>
-      <ObjectProperties object="quotes" id={id} canManage={canManage(me)} />
       <DocumentDetailLayout
+        panel={
+          <DocumentFactsCard
+            label="Angebotsdetails"
+            title="Details"
+            footer={
+              <>
+                <h3 className="px-1.5 pb-1 text-xs font-medium text-muted-foreground">
+                  Weitere Felder
+                </h3>
+                <ObjectProperties
+                  object="quotes"
+                  id={id}
+                  canManage={canManage(me)}
+                  compact
+                />
+              </>
+            }
+            facts={[
+              {
+                label: "Kunde",
+                value: (
+                  <Link
+                    href={`/customers/${quote.customerId}`}
+                    className="underline-offset-4 hover:underline"
+                  >
+                    {quote.customer}
+                  </Link>
+                ),
+              },
+              ...(quote.number
+                ? [{ label: "Angebotsnummer", value: quote.number }]
+                : []),
+              { label: "Status", value: <QuoteStatus quote={quote} /> },
+              { label: "Version", value: quote.revision },
+              { label: "Abrechnung", value: billingLabels[quote.billing] },
+              { label: "Angebotsdatum", value: formatDate(quote.date) },
+              { label: "Gültig bis", value: formatDate(quote.validUntil) },
+              ...(quote.acceptedOn
+                ? [
+                    {
+                      label: "Angenommen am",
+                      value: formatDate(quote.acceptedOn),
+                    },
+                  ]
+                : []),
+            ]}
+          />
+        }
         preview={
           <PdfDocumentViewer
             src={pdfUrl}
@@ -175,28 +223,6 @@ export default async function Page({
           />
         }
       >
-        <DocumentFactsCard
-          label="Angebotsdetails"
-          facts={[
-            { label: "Kunde", value: quote.customer },
-            ...(quote.number
-              ? [{ label: "Angebotsnummer", value: quote.number }]
-              : []),
-            { label: "Status", value: <QuoteStatus quote={quote} /> },
-            { label: "Version", value: quote.revision },
-            { label: "Abrechnung", value: billingLabels[quote.billing] },
-            { label: "Angebotsdatum", value: formatDate(quote.date) },
-            { label: "Gültig bis", value: formatDate(quote.validUntil) },
-            ...(quote.acceptedOn
-              ? [
-                  {
-                    label: "Angenommen am",
-                    value: formatDate(quote.acceptedOn),
-                  },
-                ]
-              : []),
-          ]}
-        />
         <QuoteItems offer={quote} embedded />
         <Approvals approvals={quote.approvals} />
       </DocumentDetailLayout>
