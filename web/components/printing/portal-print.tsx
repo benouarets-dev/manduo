@@ -161,7 +161,7 @@ export function PortalPrint({
           </p>
           <Link
             href="/billing/credit"
-            className="mt-2 inline-block text-sm underline underline-offset-4"
+            className="mt-1.5 inline-flex min-h-6 items-center text-sm underline underline-offset-4"
           >
             Kontoauszug unter Abrechnung
           </Link>
