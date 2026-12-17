@@ -33,6 +33,7 @@
 | [M21 – Kanal: WhatsApp Business](#m21--kanal-whatsapp-business) | ⚪ offen | M3, M8, M9, M12 |
 | [M22 – Automatisierungen (Flows)](#m22--automatisierungen-flows) | 🟡 in Arbeit | M8 |
 | [M23 – KI-Assistent (Add-on)](#m23--ki-assistent-add-on) | 🟡 in Arbeit | M11, opngw M30 |
+| [M24 – Mac-App (SwiftUI)](#m24--mac-app-swiftui) | ⚪ offen | Web-Oberfläche im Notion-Stil |
 | [Später](#später) | ⚪ offen | – |
 
 Legende: ⚪ offen · 🟡 in Arbeit · 🟢 fertig · ⏸️ zurückgestellt
@@ -400,6 +401,19 @@ Die Signaturstufe und die benötigten Funktionen werden für die gewählte Betri
 - [ ] Monatliche Verlängerungsrechnung für Tarife und Add-ons (bisher entstehen SaaS-Rechnungen nur beim Wechsel oder bei der Buchung)
 - [ ] Weitere Entwürfe: Briefe, Mahnungen, Ticketantworten als Entwurf; Werkzeuge für Zeiten und Termine
 - [ ] Live-Test mit Mistral (Modell `mistral-medium-latest`) nach dem Deployment (Migration `00152`)
+
+## M24 – Mac-App (SwiftUI)
+
+> Plan: [docs/architecture/macos-app.md](docs/architecture/macos-app.md). SwiftUI-Hülle mit WKWebView, damit Web und App gleich aussehen.
+
+- [ ] D1 Hülle: Fenster, eigene Titelleiste, WebView, Anmeldung, Desktop-Modus im Web
+- [ ] D2 Tabs, Zurück/Vor, mehrere Fenster, Menüleiste mit Tastenkürzeln
+- [ ] D3 Brücke: Titel, Dock-Badge, Mitteilungen, Downloads, Drucken, externe Links
+- [ ] D4 Drag & Drop von Belegen, Deep Links, Spotlight, Offline-Seite
+- [ ] D5 Notion-Bausteine im Web: Seitenkopf, Ansichten (Board, Tabelle, Kalender, Zeitleiste), Werkzeugleiste, Seitenleiste anpassen
+- [ ] D6 Verteilung: Signierung, Notarisierung, Sparkle
+- [ ] D7 iPad und iPhone mit derselben Hülle
+- [ ] **Ergebnis:** Manduo läuft als Mac-App mit Tabs und Mitteilungen und unterscheidet sich optisch nicht von der Web-App
 
 ## Später
 
