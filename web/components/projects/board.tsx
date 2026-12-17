@@ -281,7 +281,7 @@ export function Board({
     <div className="flex flex-col gap-4">
       <div
         role="search"
-        className="flex flex-col gap-1 rounded-xl border bg-muted p-1 md:flex-row"
+        className="flex flex-col gap-2 md:flex-row"
       >
         <SearchField
           value={search}
@@ -475,13 +475,19 @@ function Column({
         <ul
           ref={setNodeRef}
           className={cn(
-            "flex min-h-48 flex-1 flex-col gap-2 rounded-lg border bg-muted p-3 transition-colors",
+            // Wie die Board-Ansichten der Listen: ruhige Spalte, Rahmen nur beim Ziehen.
+            "flex min-h-48 flex-1 flex-col gap-2 rounded-lg border border-transparent bg-muted/60 p-2 transition-colors",
             isOver && "border-primary"
           )}
         >
           {tasks.map((task) => (
             <SortableCard key={task.id} task={task} {...card} />
           ))}
+          {tasks.length === 0 && (
+            <li className="px-1 py-1.5 text-xs text-muted-foreground">
+              {card.locked ? "Keine Aufgaben" : "Aufgaben hierher ziehen"}
+            </li>
+          )}
         </ul>
       </SortableContext>
     </section>

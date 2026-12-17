@@ -163,18 +163,21 @@ export function BoardLayout({
                 >
                   {r.title}
                 </Link>
-                {shown.map((p) =>
-                  r.props[p.key] === undefined ||
-                  r.props[p.key] === null ||
-                  r.props[p.key] === "" ? null : (
-                    <span
-                      key={p.key}
-                      className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground"
-                    >
-                      <Value property={p} value={r.props[p.key]} />
-                    </span>
-                  )
-                )}
+                {/* Eigenschaften nebeneinander, damit Karten kompakt bleiben. */}
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 empty:hidden">
+                  {shown.map((p) =>
+                    r.props[p.key] === undefined ||
+                    r.props[p.key] === null ||
+                    r.props[p.key] === "" ? null : (
+                      <span
+                        key={p.key}
+                        className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground"
+                      >
+                        <Value property={p} value={r.props[p.key]} />
+                      </span>
+                    )
+                  )}
+                </div>
                 {onMove && (
                   // Alternative zum Ziehen (WCAG 2.5.7): Spalte per Auswahl wechseln.
                   <select

@@ -19,6 +19,7 @@ import { CreateDialog } from "@/components/create-dialog"
 import { TextAreaField, TextField } from "@/components/field"
 import { WebsiteTabs } from "@/components/analytics/site-tabs"
 import { GuideSidebar } from "@/components/guide-sidebar"
+import { MetricCard } from "@/components/overview"
 import { PageHeader } from "@/components/page-header"
 import { SettingsSection } from "@/components/settings-list"
 import { Badge } from "@/components/ui/badge"
@@ -205,47 +206,29 @@ analytics.trackEvent("cta_click", { location: "hero" })`}
                 </span>
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-                <div className="rounded-xl border bg-card p-4">
-                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <EyeIcon aria-hidden className="size-3.5" />
-                    Seitenaufrufe
-                  </div>
-                  <div className="mt-1 text-2xl font-semibold tabular-nums">
-                    {summary.pageviews}
-                  </div>
-                </div>
-                <div className="rounded-xl border bg-card p-4">
-                  <div className="text-xs text-muted-foreground">Besucher</div>
-                  <div className="mt-1 text-2xl font-semibold tabular-nums">
-                    {summary.visitors}
-                  </div>
-                </div>
-                <div className="rounded-xl border bg-card p-4">
-                  <div className="text-xs text-muted-foreground">
-                    Absprungrate
-                  </div>
-                  <div className="mt-1 text-2xl font-semibold tabular-nums">
-                    {summary.bounceRatePercent} %
-                  </div>
-                </div>
-                <div className="rounded-xl border bg-card p-4">
-                  <div className="text-xs text-muted-foreground">
-                    Ø Verweildauer
-                  </div>
-                  <div className="mt-1 text-2xl font-semibold tabular-nums">
-                    {summary.avgDurationSec} s
-                  </div>
-                </div>
-                <div className="rounded-xl border bg-card p-4">
-                  <div className="text-xs text-muted-foreground">
-                    Custom Events
-                  </div>
-                  <div className="mt-1 text-2xl font-semibold tabular-nums">
-                    {summary.customEvents}
-                  </div>
-                </div>
-              </div>
+              <section
+                aria-label="Kennzahlen"
+                className="grid auto-rows-fr gap-px overflow-hidden rounded-xl border bg-card *:rounded-none *:border-0 *:shadow-[1px_0_0_0_var(--color-border),0_1px_0_0_var(--color-border)] sm:grid-cols-2 lg:grid-cols-5"
+              >
+                <MetricCard
+                  icon={EyeIcon}
+                  label="Seitenaufrufe"
+                  value={summary.pageviews}
+                />
+                <MetricCard label="Besucher" value={summary.visitors} />
+                <MetricCard
+                  label="Absprungrate"
+                  value={`${summary.bounceRatePercent} %`}
+                />
+                <MetricCard
+                  label="Ø Verweildauer"
+                  value={`${summary.avgDurationSec} s`}
+                />
+                <MetricCard
+                  label="Custom Events"
+                  value={summary.customEvents}
+                />
+              </section>
 
               <div className="rounded-xl border bg-card p-5">
                 <div className="mb-4 flex items-center justify-between">

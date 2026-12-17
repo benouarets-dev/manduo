@@ -92,7 +92,7 @@ export function HeaderBreadcrumb({
   return (
     <Breadcrumb className="min-w-0">
       <BreadcrumbList className="flex-nowrap">
-        {place.section && (
+        {place.section && place.section !== place.label && (
           <>
             <BreadcrumbItem className="hidden shrink-0 md:inline-flex">
               {place.section}
