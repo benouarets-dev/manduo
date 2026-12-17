@@ -43,7 +43,7 @@ export function TableViewport({
         tabIndex={overflow ? 0 : undefined}
         aria-label={overflow ? "Tabelle horizontal scrollen" : undefined}
         className={cn(
-          "overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+          "relative overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
           !embedded && "rounded-lg border bg-card"
         )}
       >

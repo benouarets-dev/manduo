@@ -36,15 +36,18 @@ export function PageHeader({
     >
       <div className="flex min-w-0 basis-full flex-col gap-1 sm:flex-[1_1_16rem]">
         <div className="flex items-center gap-2">
-          <h1 className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[28px] leading-tight font-bold tracking-tight text-foreground">
+          <h1 className="flex min-w-0 items-start gap-x-2 gap-y-1 text-2xl leading-tight font-bold tracking-tight text-foreground sm:text-[28px]">
             {Icon && (
+              // Symbol bleibt neben dem Titel, auch wenn der Titel umbricht.
               <Icon
-                className="size-7 shrink-0 text-muted-foreground"
+                className="mt-[0.15em] size-6 shrink-0 text-muted-foreground sm:size-7"
                 aria-hidden
               />
             )}
-            <span className="min-w-0 wrap-anywhere">{title}</span>
-            {titleBadge}
+            <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="min-w-0 wrap-anywhere">{title}</span>
+              {titleBadge}
+            </span>
           </h1>
           {info && <InfoHint title={title} content={info} />}
         </div>

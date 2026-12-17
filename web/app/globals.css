@@ -161,6 +161,12 @@
   body > * {
     isolation: isolate;
   }
+  /* Die App-Wurzel ist `display: contents` und bildet so keine eigene Ebene; Overlays (Menü am
+     Handy, Dialoge, Popover) deshalb ausdrücklich über die klebrige Kopfzeile legen. */
+  body > [data-base-ui-portal] {
+    position: relative;
+    z-index: 50;
+  }
   html {
     @apply font-sans;
   }

@@ -23,6 +23,7 @@ function Slider({
     <SliderPrimitive.Root
       className={cn("data-horizontal:w-full data-vertical:h-full", className)}
       data-slot="slider"
+      locale="de-DE"
       defaultValue={defaultValue}
       value={value}
       min={min}

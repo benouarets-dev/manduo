@@ -30,7 +30,8 @@ export function ToolbarFrame({
     <form
       role="search"
       className={cn(
-        "flex flex-col gap-2 sm:flex-row sm:items-center",
+        // Auch am Handy eine Zeile: Suche nimmt den Platz, Filter und Ansichten werden zu Symbolen.
+        "flex flex-row items-center gap-2",
         className
       )}
       {...props}
@@ -92,7 +93,7 @@ export function ListToolbar({
             if (event.target.value === "" && value("q")) apply({ q: "" })
           }}
         />
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           {value("q") && (
             <Button
               type="button"
@@ -111,7 +112,7 @@ export function ListToolbar({
                 render={<Button type="button" variant="outline" />}
               >
                 <SlidersHorizontalIcon aria-hidden />
-                Filter
+                <span className="max-sm:sr-only">Filter</span>
               </PopoverTrigger>
               <PopoverContent align="end" className="gap-3 overflow-y-auto p-3">
                 <PopoverTitle>Filter</PopoverTitle>

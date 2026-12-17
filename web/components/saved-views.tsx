@@ -108,7 +108,7 @@ export function SavedViews({
           }
         >
           <BookmarkIcon aria-hidden />
-          <span className="max-w-32 truncate">
+          <span className="max-w-32 truncate max-sm:sr-only">
             {active ? active.name : "Ansichten"}
           </span>
         </DropdownMenuTrigger>

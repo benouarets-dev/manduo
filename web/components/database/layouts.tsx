@@ -59,7 +59,7 @@ export function TableLayout({
     )
   }
   return (
-    <div className="overflow-x-auto">
+    <div className="relative overflow-x-auto">
       <table className="w-full border-collapse text-sm">
         <thead>
           <tr>
@@ -119,7 +119,7 @@ export function BoardLayout({
   const columns = groups(records, groupBy)
   const shown = properties.filter((p) => p.key !== groupBy.key).slice(0, 3)
   return (
-    <div className="flex gap-3 overflow-x-auto pb-2">
+    <div className="relative flex gap-3 overflow-x-auto pb-2">
       {columns.map((column) => {
         const key = column.value ?? "__none__"
         return (
