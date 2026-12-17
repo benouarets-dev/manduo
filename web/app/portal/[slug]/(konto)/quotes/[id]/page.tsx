@@ -3,6 +3,7 @@ import type { Metadata } from "next"
 
 import { ActionForm } from "@/components/action-form"
 import { ExternalOfferView } from "@/components/billing/external-offer"
+import { DocumentFactsCard } from "@/components/billing/document-detail-cards"
 import { DocumentDetailLayout } from "@/components/billing/document-detail-layout"
 import { PdfDocumentViewer } from "@/components/billing/pdf-document-viewer"
 import { CreateDialog } from "@/components/create-dialog"
@@ -75,14 +76,63 @@ export default async function Page({
   const open = offer.status === "sent" && !offer.expired
   const state = `${offer.version}-${selection.join()}-${offer.state}`
   const notice = hint(offer)
+  // Entscheidungen stehen im Detail-Panel, damit sie neben dem Beleg sichtbar bleiben.
+  const hasActions =
+    offer.canDecline || offer.canDecide || offer.canRequest || offer.canAccept
+  // Am Handy liegt das Panel im Sheet; dort stehen die Knöpfe deshalb unter den Positionen.
+  const actions = hasActions ? (
+    <div
+      key={state}
+      className="flex flex-col-reverse gap-2 [&_button]:w-full [&>*]:w-full"
+    >
+      {offer.canDecline && (
+        <ActionForm
+          action={offerAction.bind(null, id, "decline", revision, selection)}
+          submit="Angebot ablehnen"
+          variant="outline"
+          confirm="Das Angebot wird endgültig abgelehnt."
+        />
+      )}
+      {offer.canDecide && (
+        <>
+          <CreateDialog
+            trigger="Freigabe ablehnen"
+            outline
+            title="Freigabe ablehnen"
+            action={decide.bind(null, id, revision, selection, false)}
+            submit="Ablehnen"
+          >
+            <TextAreaField name="comment" label="Begründung" maxLength={1000} />
+          </CreateDialog>
+          <ActionForm
+            action={decide.bind(null, id, revision, selection, true)}
+            submit={`${formatCents(offer.totals.netCents)} netto freigeben`}
+          />
+        </>
+      )}
+      {offer.canRequest && (
+        <ActionForm
+          action={offerAction.bind(null, id, "approval", revision, selection)}
+          submit="Freigabe anfordern"
+        />
+      )}
+      {offer.canAccept && (
+        <ActionForm
+          action={offerAction.bind(null, id, "accept", revision, selection)}
+          submit="Zahlungspflichtig beauftragen"
+          confirm={`Auftrag über ${formatCents(offer.totals.grossCents)} brutto verbindlich erteilen.`}
+          confirmVariant="default"
+        />
+      )}
+    </div>
+  ) : null
   return (
     <>
       <PageHeader
         icon={FileTextIcon}
         title={offer.title || "Angebot"}
-        description={`${offer.number} · Version ${revision} · ${billingLabels[offer.billing]} · Vom ${formatDate(offer.date)} · Gültig bis ${formatDate(offer.validUntil)}`}
+        description={offer.number ?? undefined}
       >
-        <QuoteStatus quote={offer} />
         <QuotePDFButton
           id={id}
           revision={offer.revision}
@@ -96,6 +146,29 @@ export default async function Page({
         </Alert>
       )}
       <DocumentDetailLayout
+        panel={
+          <DocumentFactsCard
+            label="Angebotsdetails"
+            title="Details"
+            facts={[
+              { label: "Angebotsnummer", value: offer.number ?? "–" },
+              { label: "Status", value: <QuoteStatus quote={offer} /> },
+              { label: "Version", value: revision },
+              { label: "Abrechnung", value: billingLabels[offer.billing] },
+              { label: "Angebotsdatum", value: formatDate(offer.date) },
+              { label: "Gültig bis", value: formatDate(offer.validUntil) },
+              {
+                label: "Summe netto",
+                value: formatCents(offer.totals.netCents),
+              },
+            ]}
+            footer={
+              hasActions ? (
+                <div className="border-t p-4 max-lg:hidden">{actions}</div>
+              ) : undefined
+            }
+          />
+        }
         preview={
           <PdfDocumentViewer
             src={`/quotes/${encodeURIComponent(id)}/pdf?${new URLSearchParams({
@@ -114,63 +187,7 @@ export default async function Page({
         >
           <QuoteItems offer={offer} selectable={open} />
         </SettingsSection>
-        <div key={state} className="flex flex-wrap justify-end gap-2">
-          {offer.canDecline && (
-            <ActionForm
-              action={offerAction.bind(
-                null,
-                id,
-                "decline",
-                revision,
-                selection
-              )}
-              submit="Angebot ablehnen"
-              variant="outline"
-              confirm="Das Angebot wird endgültig abgelehnt."
-            />
-          )}
-          {offer.canDecide && (
-            <>
-              <CreateDialog
-                trigger="Freigabe ablehnen"
-                outline
-                title="Freigabe ablehnen"
-                action={decide.bind(null, id, revision, selection, false)}
-                submit="Ablehnen"
-              >
-                <TextAreaField
-                  name="comment"
-                  label="Begründung"
-                  maxLength={1000}
-                />
-              </CreateDialog>
-              <ActionForm
-                action={decide.bind(null, id, revision, selection, true)}
-                submit={`${formatCents(offer.totals.netCents)} netto freigeben`}
-              />
-            </>
-          )}
-          {offer.canRequest && (
-            <ActionForm
-              action={offerAction.bind(
-                null,
-                id,
-                "approval",
-                revision,
-                selection
-              )}
-              submit="Freigabe anfordern"
-            />
-          )}
-          {offer.canAccept && (
-            <ActionForm
-              action={offerAction.bind(null, id, "accept", revision, selection)}
-              submit="Zahlungspflichtig beauftragen"
-              confirm={`Auftrag über ${formatCents(offer.totals.grossCents)} brutto verbindlich erteilen.`}
-              confirmVariant="default"
-            />
-          )}
-        </div>
+        {actions && <div className="lg:hidden">{actions}</div>}
         <Approvals approvals={offer.approvals} />
       </DocumentDetailLayout>
     </>

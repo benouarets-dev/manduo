@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/breadcrumb"
 import {
   isActive,
+  overviewPlace,
   navigationLinks,
   sectionsFor,
   staffWorkspace,
@@ -74,11 +75,19 @@ export function HeaderBreadcrumb({
   const workspace =
     area === "staff" ? staffWorkspace(pathname, params.get("area")) : undefined
   // Der genaueste Eintrag gewinnt (z. B. /documents/brand-kit vor /documents).
-  const place = navigationLinks(
-    sectionsFor(area, managed, workspace, hasBrandKit, canShop, hiddenPages)
+  const sections = sectionsFor(
+    area,
+    managed,
+    workspace,
+    hasBrandKit,
+    canShop,
+    hiddenPages
   )
-    .filter((item) => isActive(pathname, item.href))
-    .sort((a, b) => b.href.length - a.href.length)[0]
+  const place =
+    navigationLinks(sections)
+      .filter((item) => isActive(pathname, item.href))
+      .sort((a, b) => b.href.length - a.href.length)[0] ??
+    overviewPlace(sections, pathname)
   if (!place) return null
   return (
     <Breadcrumb className="min-w-0">

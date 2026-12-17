@@ -40,7 +40,11 @@ type NavigationLink = { href: string; label: string; icon: LucideIcon }
 
 type Section = {
   label?: string
-  items: (NavigationLink & { children?: NavigationLink[] })[]
+  items: (NavigationLink & {
+    children?: NavigationLink[]
+    /** Eigene Übersichtsseite eines Bereichs, dessen Link zur ersten Unterseite führt. */
+    overview?: string
+  })[]
 }
 
 type StaffWorkspace = "verwaltung" | "administration"
@@ -358,7 +362,12 @@ export function sectionsFor(
           )
         }
         // Der Bereich führt zur ersten sichtbaren Unterseite.
-        return { ...item, href: children[0]?.href ?? item.href, children }
+        return {
+          ...item,
+          href: children[0]?.href ?? item.href,
+          overview: item.href,
+          children,
+        }
       })
       .filter((item) => !item.children || item.children.length > 0)
       // Mit nur einer Unterseite wird der Bereich zum einfachen Link dorthin.
@@ -396,10 +405,27 @@ export function navigationLinks(sections: Section[]) {
 /** Ist ein Hauptpunkt oder eine seiner Unterseiten geöffnet? */
 export function isActiveItem(
   pathname: string,
-  item: NavigationLink & { children?: NavigationLink[] }
+  item: NavigationLink & { children?: NavigationLink[]; overview?: string }
 ) {
   return (
     isActive(pathname, item.href) ||
+    (item.overview !== undefined && pathname === item.overview) ||
     (item.children ?? []).some((child) => isActive(pathname, child.href))
   )
+}
+
+/** Übersichtsseite eines Bereichs (z. B. /billing), die selbst kein Menüeintrag ist. */
+export function overviewPlace(sections: Section[], pathname: string) {
+  for (const section of sections) {
+    for (const item of section.items) {
+      if (item.overview && item.overview === pathname) {
+        return {
+          href: item.overview,
+          label: item.label,
+          section: section.label,
+        }
+      }
+    }
+  }
+  return undefined
 }
