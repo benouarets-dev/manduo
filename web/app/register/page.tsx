@@ -1,13 +1,11 @@
-import Link from "next/link"
+import { PublicFooter, PublicHeader } from "@/components/public-header"
 import { CheckIcon, RocketIcon } from "lucide-react"
 import type { Metadata } from "next"
 
 import { signupTenant } from "./actions"
 import { ActionForm } from "@/components/action-form"
 import { SelectField, TextField } from "@/components/field"
-import { ManduoLogo } from "@/components/manduo-brand"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 import { publicApi, type SaaSPlan } from "@/lib/api"
 import { formatCents } from "@/lib/money"
 
@@ -20,31 +18,17 @@ export default async function Page() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b bg-card">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
-          <Link href="/" aria-label="Manduo Startseite">
-            <ManduoLogo className="h-6 w-auto" />
-          </Link>
-          <nav aria-label="Öffentliche Navigation" className="flex items-center gap-4 text-sm">
-            <Link href="/status" className="text-muted-foreground hover:text-foreground">
-              Status
-            </Link>
-            <Link href="/help" className="text-muted-foreground hover:text-foreground">
-              Hilfe
-            </Link>
-            <Link href="/legal" className="text-muted-foreground hover:text-foreground">
-              Rechtliches
-            </Link>
-            <Button variant="outline" size="sm" nativeButton={false} render={<Link href="/overview" />}>
-              Anmelden
-            </Button>
-          </nav>
-        </div>
-      </header>
+      <PublicHeader current="/register" width="max-w-5xl" signIn />
 
-      <main id="main-content" className="mx-auto flex max-w-5xl flex-col gap-10 px-6 py-12">
+      <main
+        id="main-content"
+        className="mx-auto flex max-w-5xl flex-col gap-10 px-6 py-12"
+      >
         <div className="flex flex-col gap-3">
-          <Badge variant="secondary" className="w-fit">
+          <Badge
+            variant="secondary"
+            className="h-auto w-fit max-w-full shrink whitespace-normal"
+          >
             <RocketIcon aria-hidden className="size-3.5" />
             14 Tage kostenlos testen · Ohne manuelle Einrichtung
           </Badge>
@@ -53,7 +37,8 @@ export default async function Page() {
           </h1>
           <p className="max-w-2xl text-muted-foreground">
             Lege dein eigenes Kundenportal mit GoBD-konformer Abrechnung,
-            XRechnung/ZUGFeRD, Dokumenten- und Signaturverwaltung sofort selbst an.
+            XRechnung/ZUGFeRD, Dokumenten- und Signaturverwaltung sofort selbst
+            an.
           </p>
         </div>
 
@@ -67,7 +52,9 @@ export default async function Page() {
                 <div className="flex flex-col gap-2">
                   <div className="flex items-center justify-between">
                     <h2 className="text-lg font-semibold">{plan.name}</h2>
-                    {plan.code === "pro" && <Badge variant="secondary">Empfohlen</Badge>}
+                    {plan.code === "pro" && (
+                      <Badge variant="secondary">Empfohlen</Badge>
+                    )}
                   </div>
                   <p className="text-2xl font-semibold tabular-nums">
                     {formatCents(plan.monthlyPriceCents)}
@@ -76,7 +63,9 @@ export default async function Page() {
                       / Monat netto
                     </span>
                   </p>
-                  <p className="text-sm text-muted-foreground">{plan.description}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {plan.description}
+                  </p>
                 </div>
                 <ul className="flex flex-col gap-1.5 text-sm text-muted-foreground">
                   <li className="flex items-center gap-2">
@@ -112,7 +101,10 @@ export default async function Page() {
           className="rounded-xl border bg-card p-6 md:p-8"
         >
           <h2 className="mb-4 text-xl font-semibold">Mandant anlegen</h2>
-          <ActionForm action={signupTenant} submit="Kostenlose Testphase starten">
+          <ActionForm
+            action={signupTenant}
+            submit="Kostenlose Testphase starten"
+          >
             <div className="grid gap-4 md:grid-cols-2">
               <TextField
                 name="name"
@@ -140,15 +132,22 @@ export default async function Page() {
                 type="email"
                 placeholder="max@muster-gmbh.de"
               />
-              <SelectField name="planCode" label="Gewünschter Tarif nach Testphase" defaultValue="pro">
+              <SelectField
+                name="planCode"
+                label="Gewünschter Tarif nach Testphase"
+                defaultValue="pro"
+              >
                 <option value="starter">Starter (29,00 €/Monat netto)</option>
                 <option value="pro">Pro (79,00 €/Monat netto)</option>
-                <option value="enterprise">Enterprise (199,00 €/Monat netto)</option>
+                <option value="enterprise">
+                  Enterprise (199,00 €/Monat netto)
+                </option>
               </SelectField>
             </div>
           </ActionForm>
         </section>
       </main>
+      <PublicFooter current="/register" />
     </div>
   )
 }

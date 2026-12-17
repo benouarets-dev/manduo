@@ -1,8 +1,7 @@
-import Link from "next/link"
+import { PublicFooter, PublicHeader } from "@/components/public-header"
 import { ActivityIcon, CheckCircle2Icon, AlertTriangleIcon } from "lucide-react"
 import type { Metadata } from "next"
 
-import { ManduoLogo } from "@/components/manduo-brand"
 import { Badge } from "@/components/ui/badge"
 import { publicApi, type PublicStatus } from "@/lib/api"
 import { formatDateTime } from "@/lib/dates"
@@ -25,35 +24,27 @@ export default async function Page() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b bg-card">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-6 py-4">
-          <Link href="/" aria-label="Manduo Startseite">
-            <ManduoLogo className="h-6 w-auto" />
-          </Link>
-          <nav aria-label="Öffentliche Navigation" className="flex items-center gap-4 text-sm">
-            <Link href="/register" className="text-muted-foreground hover:text-foreground">
-              Registrieren
-            </Link>
-            <Link href="/help" className="text-muted-foreground hover:text-foreground">
-              Hilfe
-            </Link>
-            <Link href="/legal" className="text-muted-foreground hover:text-foreground">
-              Rechtliches
-            </Link>
-          </nav>
-        </div>
-      </header>
+      <PublicHeader current="/status" />
 
-      <main id="main-content" className="mx-auto flex max-w-4xl flex-col gap-8 px-6 py-12">
+      <main
+        id="main-content"
+        className="mx-auto flex max-w-4xl flex-col gap-8 px-6 py-12"
+      >
         <div className="flex items-center justify-between gap-4 rounded-xl border bg-card p-6">
           <div className="flex items-center gap-4">
             {ok ? (
-              <CheckCircle2Icon aria-hidden className="size-8 text-foreground" />
+              <CheckCircle2Icon
+                aria-hidden
+                className="size-8 text-foreground"
+              />
             ) : (
-              <AlertTriangleIcon aria-hidden className="size-8 text-foreground" />
+              <AlertTriangleIcon
+                aria-hidden
+                className="size-8 text-foreground"
+              />
             )}
             <div>
-              <h1 className="text-2xl font-semibold">
+              <h1 className="text-xl font-semibold text-balance sm:text-2xl">
                 {ok
                   ? "Alle Systeme arbeiten störungsfrei"
                   : "Eingeschränkter Betrieb erkannt"}
@@ -69,7 +60,10 @@ export default async function Page() {
           </Badge>
         </div>
 
-        <section aria-label="Systemkomponenten" className="rounded-xl border bg-card">
+        <section
+          aria-label="Systemkomponenten"
+          className="rounded-xl border bg-card"
+        >
           <ul className="divide-y">
             {status.components.map((comp) => (
               <li
@@ -84,14 +78,21 @@ export default async function Page() {
                     </p>
                   )}
                 </div>
-                <Badge variant={comp.status === "operational" ? "success" : "warning"}>
-                  {comp.status === "operational" ? "Verfügbar" : "Beeinträchtigt"}
+                <Badge
+                  variant={
+                    comp.status === "operational" ? "success" : "warning"
+                  }
+                >
+                  {comp.status === "operational"
+                    ? "Verfügbar"
+                    : "Beeinträchtigt"}
                 </Badge>
               </li>
             ))}
           </ul>
         </section>
       </main>
+      <PublicFooter current="/status" />
     </div>
   )
 }

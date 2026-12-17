@@ -1,44 +1,14 @@
-import Link from "next/link"
+import { PublicFooter, PublicHeader } from "@/components/public-header"
 import type { Metadata } from "next"
 
 import { ManduoLegalDocuments } from "@/components/legal/manduo-legal-documents"
-import { ManduoLogo } from "@/components/manduo-brand"
 
 export const metadata: Metadata = { title: "Rechtliches" }
 
 export default function Page() {
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b bg-card">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-6 py-4">
-          <Link href="/" aria-label="Manduo Startseite">
-            <ManduoLogo className="h-6 w-auto" />
-          </Link>
-          <nav
-            aria-label="Öffentliche Navigation"
-            className="flex items-center gap-4 text-sm"
-          >
-            <Link
-              href="/register"
-              className="text-muted-foreground hover:text-foreground"
-            >
-              Registrieren
-            </Link>
-            <Link
-              href="/status"
-              className="text-muted-foreground hover:text-foreground"
-            >
-              Status
-            </Link>
-            <Link
-              href="/help"
-              className="text-muted-foreground hover:text-foreground"
-            >
-              Hilfe
-            </Link>
-          </nav>
-        </div>
-      </header>
+      <PublicHeader current="/legal" />
 
       <main
         id="main-content"
@@ -106,6 +76,7 @@ export default function Page() {
           </p>
         </section>
       </main>
+      <PublicFooter current="/legal" />
     </div>
   )
 }

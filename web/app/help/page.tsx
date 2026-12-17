@@ -1,8 +1,6 @@
-import Link from "next/link"
+import { PublicFooter, PublicHeader } from "@/components/public-header"
 import { BookOpenIcon } from "lucide-react"
 import type { Metadata } from "next"
-
-import { ManduoLogo } from "@/components/manduo-brand"
 
 export const metadata: Metadata = { title: "Hilfe & Dokumentation" }
 
@@ -45,26 +43,12 @@ const guides = [
 export default function Page() {
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b bg-card">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-6 py-4">
-          <Link href="/" aria-label="Manduo Startseite">
-            <ManduoLogo className="h-6 w-auto" />
-          </Link>
-          <nav aria-label="Öffentliche Navigation" className="flex items-center gap-4 text-sm">
-            <Link href="/register" className="text-muted-foreground hover:text-foreground">
-              Registrieren
-            </Link>
-            <Link href="/status" className="text-muted-foreground hover:text-foreground">
-              Status
-            </Link>
-            <Link href="/legal" className="text-muted-foreground hover:text-foreground">
-              Rechtliches
-            </Link>
-          </nav>
-        </div>
-      </header>
+      <PublicHeader current="/help" />
 
-      <main id="main-content" className="mx-auto flex max-w-4xl flex-col gap-8 px-6 py-12">
+      <main
+        id="main-content"
+        className="mx-auto flex max-w-4xl flex-col gap-8 px-6 py-12"
+      >
         <div className="flex items-center gap-3">
           <BookOpenIcon aria-hidden className="size-7 text-muted-foreground" />
           <div>
@@ -93,6 +77,7 @@ export default function Page() {
           ))}
         </div>
       </main>
+      <PublicFooter current="/help" />
     </div>
   )
 }
