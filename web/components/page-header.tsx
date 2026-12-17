@@ -4,7 +4,7 @@ import { InfoHint } from "@/components/info-hint"
 import { cn } from "@/lib/utils"
 
 /**
- * Header of a page in the style of Kumo's page header block: icon, title (with optional (i) info
+ * Header of a page: icon, title (with optional (i) info
  * hint) and optional compact metadata subtitle on the left, actions on the right, a divider below.
  */
 export function PageHeader({

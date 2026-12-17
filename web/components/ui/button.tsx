@@ -1,84 +1,59 @@
 "use client"
 
 import { Button as ButtonPrimitive } from "@base-ui/react/button"
-import { buttonVariants as kumoButtonVariants } from "@cloudflare/kumo/components/button"
+import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
 /**
- * Button in Kumo's style (Cloudflare's design system): Kumo's own variant classes on the Base UI
- * button, so `render` (links, dialog triggers) keeps working. The shadcn variant names stay.
+ * Knopf im Manduo-Stil (shadcn/ui auf Base UI), damit `render` (Links, Dialog-Auslöser) weiter
+ * funktioniert. Eine Akzentfarbe für die Hauptaktion, ruhige Umrisse für alles andere.
  */
-type Variant =
-  "default" | "outline" | "secondary" | "ghost" | "destructive" | "link"
-type Size =
-  "default" | "xs" | "sm" | "lg" | "icon" | "icon-xs" | "icon-sm" | "icon-lg"
-
-const VARIANTS = {
-  default: "primary",
-  outline: "outline",
-  secondary: "secondary",
-  ghost: "ghost",
-  destructive: "destructive",
-} as const
-
-const SIZES = {
-  default: "base",
-  xs: "xs",
-  sm: "sm",
-  lg: "lg",
-  icon: "base",
-  "icon-xs": "xs",
-  "icon-sm": "sm",
-  "icon-lg": "lg",
-} as const
-
-// Kumo's Button sets these variables inline; Manduo uses flat fills instead of its gradient.
-const EMPHASIS: Partial<Record<Variant, string>> = {
-  default:
-    "[--kumo-button-emphasis-bg:var(--color-kumo-brand-hover)] [--kumo-button-emphasis-ring:color-mix(in_oklch,var(--color-kumo-brand),black_12%)] bg-(--color-kumo-brand) hover:bg-(--color-kumo-brand-hover)",
-  destructive:
-    "[--kumo-button-emphasis-bg:color-mix(in_oklch,var(--color-kumo-danger),black_8%)] [--kumo-button-emphasis-ring:color-mix(in_oklch,var(--color-kumo-danger),black_12%)] bg-(--color-kumo-danger) hover:bg-[color-mix(in_oklch,var(--color-kumo-danger),black_8%)]",
-}
-
-function buttonVariants({
-  variant = "default",
-  size = "default",
-  className,
-}: { variant?: Variant | null; size?: Size | null; className?: string } = {}) {
-  const v = variant ?? "default"
-  const s = size ?? "default"
-  if (v === "link") {
-    return cn(
-      "inline-flex items-center gap-1.5 text-sm font-medium text-kumo-link underline-offset-4 hover:underline",
-      className
-    )
+const buttonVariants = cva(
+  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-md font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow] outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/35 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/25 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  {
+    variants: {
+      variant: {
+        default:
+          "bg-primary text-primary-foreground shadow-xs hover:bg-primary-hover",
+        outline:
+          "border border-input bg-background text-foreground shadow-xs hover:bg-accent hover:text-accent-foreground data-popup-open:bg-accent",
+        secondary:
+          "bg-secondary text-secondary-foreground hover:bg-accent hover:text-accent-foreground",
+        ghost:
+          "text-foreground hover:bg-accent hover:text-accent-foreground data-popup-open:bg-accent",
+        destructive:
+          "bg-destructive text-white shadow-xs hover:bg-destructive-hover focus-visible:ring-destructive/30",
+        link: "text-link underline-offset-4 hover:underline",
+      },
+      size: {
+        default: "h-9 px-3.5 text-sm",
+        xs: "h-6 gap-1 rounded-sm px-2 text-xs [&_svg:not([class*='size-'])]:size-3.5",
+        sm: "h-7 gap-1 px-2.5 text-xs",
+        lg: "h-10 px-4 text-sm",
+        icon: "size-9",
+        "icon-xs": "size-6 rounded-sm [&_svg:not([class*='size-'])]:size-3.5",
+        "icon-sm": "size-7",
+        "icon-lg": "size-10",
+      },
+    },
+    compoundVariants: [
+      { variant: "link", className: "h-auto px-0 shadow-none" },
+    ],
+    defaultVariants: { variant: "default", size: "default" },
   }
-  return cn(
-    kumoButtonVariants({
-      variant: VARIANTS[v],
-      size: SIZES[s],
-      shape: s.startsWith("icon") ? "square" : "base",
-    }),
-    EMPHASIS[v],
-    "cursor-pointer disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-    className
-  )
-}
+)
 
 function Button({
   className,
   variant = "default",
   size = "default",
   ...props
-}: Omit<ButtonPrimitive.Props, "className"> & {
-  className?: string
-  variant?: Variant | null
-  size?: Size | null
-}) {
+}: Omit<ButtonPrimitive.Props, "className"> &
+  VariantProps<typeof buttonVariants> & { className?: string }) {
   return (
     <ButtonPrimitive
       data-slot="button"
-      className={buttonVariants({ variant, size, className })}
+      className={cn(buttonVariants({ variant, size }), className)}
       {...props}
     />
   )

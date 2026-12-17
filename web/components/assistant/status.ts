@@ -14,12 +14,12 @@ export const sessionStatus: Record<
   queued: {
     label: "Startet",
     variant: "secondary",
-    dot: "bg-kumo-brand motion-safe:animate-pulse",
+    dot: "bg-primary motion-safe:animate-pulse",
   },
   running: {
     label: "Arbeitet",
     variant: "default",
-    dot: "bg-kumo-brand motion-safe:animate-pulse",
+    dot: "bg-primary motion-safe:animate-pulse",
   },
   waiting_input: {
     label: "Frage an dich",

@@ -1,11 +1,10 @@
 "use client"
 
-import { DatePicker } from "@cloudflare/kumo/components/date-picker"
-import { de } from "date-fns/locale/de"
 import { CalendarDaysIcon } from "lucide-react"
 import { useEffect, useRef, useState, type ComponentProps } from "react"
 
 import { Button } from "@/components/ui/button"
+import { Calendar } from "@/components/ui/calendar"
 import { Input } from "@/components/ui/input"
 import {
   Popover,
@@ -58,7 +57,7 @@ type DateInputProps = Pick<
   onValueChange?: (value: string) => void
 }
 
-/** Lokalisiertes Datumsfeld mit Kumo-Kalender. Formulare erhalten das Datum als YYYY-MM-DD. */
+/** Lokalisiertes Datumsfeld mit Kalender. Formulare erhalten das Datum als YYYY-MM-DD. */
 export function DateInput({
   value,
   defaultValue = "",
@@ -159,16 +158,15 @@ export function DateInput({
           aria-label="Datum auswählen"
           className="w-auto max-w-[calc(100vw-1rem)]"
         >
-          <DatePicker
+          <Calendar
             mode="single"
-            locale={de}
-            weekStartsOn={1}
             defaultMonth={date}
             selected={date}
-            onChange={(next, day) => {
+            onSelect={(next) => {
+              if (!next) return
               setDraft(null)
               input.current?.setCustomValidity("")
-              update(isoDate(next ?? day))
+              update(isoDate(next))
               setOpen(false)
             }}
           />

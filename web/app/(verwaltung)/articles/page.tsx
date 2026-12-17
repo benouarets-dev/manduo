@@ -267,7 +267,7 @@ export default async function Page({ searchParams }: PageProps<"/articles">) {
                 <Link
                   key="name"
                   href={`/articles?category=${encodeURIComponent(cat.id)}`}
-                  className="font-medium text-kumo-link hover:underline"
+                  className="font-medium text-link hover:underline"
                 >
                   {cat.name}
                 </Link>,

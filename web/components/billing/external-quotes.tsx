@@ -113,7 +113,7 @@ export function ExternalQuotes({
               <Link
                 key="n"
                 href={`/quotes/${quote.id}`}
-                className="font-medium text-kumo-link hover:underline"
+                className="font-medium text-link hover:underline"
               >
                 {quote.number || "Entwurf"}
               </Link>,
@@ -123,7 +123,7 @@ export function ExternalQuotes({
                     <Link
                       key="c"
                       href={`/customers/${quote.customerId}`}
-                      className="text-kumo-link hover:underline"
+                      className="text-link hover:underline"
                     >
                       {quote.customer}
                     </Link>,

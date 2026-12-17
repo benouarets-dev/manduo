@@ -76,7 +76,7 @@ export function CustomerFiles({
           return [
             <div key="title" className="min-w-32 whitespace-normal">
               <Link
-                className="font-medium text-kumo-link hover:underline"
+                className="font-medium text-link hover:underline"
                 href={isLetter ? `${href}?inline=1` : href}
                 target={isLetter ? "_blank" : undefined}
                 rel={isLetter ? "noreferrer" : undefined}
@@ -148,7 +148,7 @@ export function CustomerDocuments({ page }: { page: CustomerFilePage }) {
               <Link
                 key="title"
                 href={href}
-                className="font-medium whitespace-normal text-kumo-link hover:underline"
+                className="font-medium whitespace-normal text-link hover:underline"
                 target={file.kind === "letter" ? "_blank" : undefined}
                 rel={file.kind === "letter" ? "noreferrer" : undefined}
               >

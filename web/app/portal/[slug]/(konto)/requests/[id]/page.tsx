@@ -24,7 +24,7 @@ import { optionalFeature } from "@/lib/roles"
 
 export const metadata: Metadata = { title: "Anfrage" }
 
-const linkStyle = "font-medium text-kumo-link hover:underline"
+const linkStyle = "font-medium text-link hover:underline"
 
 type RequestEvent = {
   key: string

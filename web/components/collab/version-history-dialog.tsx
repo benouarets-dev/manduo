@@ -142,7 +142,7 @@ function VersionList({
               href={`/documents/${document.id}/file?inline=1&version=${version.version}`}
               target="_blank"
               rel="noreferrer"
-              className="truncate font-medium text-kumo-link hover:underline"
+              className="truncate font-medium text-link hover:underline"
             >
               {version.filename}
             </a>

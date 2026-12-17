@@ -144,7 +144,7 @@ export function DocuSealSubmissionsSection({
                           href={signer.embedUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-0.5 text-kumo-link hover:underline"
+                          className="inline-flex items-center gap-0.5 text-link hover:underline"
                         >
                           Signatur öffnen
                           <ExternalLinkIcon className="size-3" />
@@ -161,7 +161,7 @@ export function DocuSealSubmissionsSection({
                   <a
                     href={`${fileBase}?version=${sub.signedDocumentVersion}`}
                     download
-                    className="inline-flex items-center gap-1 text-xs font-medium text-kumo-link hover:underline"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-link hover:underline"
                   >
                     <FileCheck2Icon className="size-3.5" />
                     Signierte v{sub.signedDocumentVersion}

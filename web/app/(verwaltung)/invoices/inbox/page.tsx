@@ -21,7 +21,7 @@ export const metadata: Metadata = { title: "Abrechnungs-Eingang" }
 type Schema = components["schemas"]
 type BillingWork = Schema["BillingWorkProject"]
 type Transfer = Schema["SevdeskCommand"]
-const linkStyle = "font-medium text-kumo-link hover:underline"
+const linkStyle = "font-medium text-link hover:underline"
 
 export default async function Page() {
   const [me, projects, drafts, installments, transfers] = await Promise.all([

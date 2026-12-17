@@ -31,7 +31,7 @@ import { useRouter } from "next/navigation"
 import * as React from "react"
 import { toast } from "sonner"
 
-import { KumoEmpty } from "@/components/kumo"
+import { Empty } from "@/components/ui/empty"
 import { PageHeader } from "@/components/page-header"
 import {
   createDashboard,
@@ -207,7 +207,7 @@ export function ReportingWorkspace({
           canEdit={canEdit}
         />
       ) : (
-        <KumoEmpty
+        <Empty
           icon={
             <LayoutGridIcon
               aria-hidden
@@ -597,7 +597,7 @@ function DashboardView({
       )}
 
       {panels.length === 0 ? (
-        <KumoEmpty
+        <Empty
           icon={
             <LayoutGridIcon
               aria-hidden

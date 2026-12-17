@@ -46,7 +46,7 @@ export function ProjectTable({
         <Link
           key="n"
           href={`/projects/${project.id}`}
-          className="font-medium text-kumo-link hover:underline"
+          className="font-medium text-link hover:underline"
         >
           {project.number}
         </Link>,

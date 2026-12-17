@@ -81,7 +81,7 @@ export function ProjectSettings({
           <SettingsRow label="Kunde">
             <Link
               href={`/customers/${project.customerId}`}
-              className="text-sm text-kumo-link hover:underline"
+              className="text-sm text-link hover:underline"
             >
               {project.customer}
             </Link>

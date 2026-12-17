@@ -197,7 +197,7 @@ export function InvoiceList({
               <Link
                 key="n"
                 href={`/invoices/${invoice.id}`}
-                className="font-medium whitespace-nowrap text-kumo-link hover:underline"
+                className="font-medium whitespace-nowrap text-link hover:underline"
               >
                 {invoice.number || "Entwurf"}
               </Link>
@@ -228,7 +228,7 @@ export function InvoiceList({
                   <Link
                     key="c"
                     href={`/customers/${invoice.customerId}`}
-                    className="whitespace-nowrap text-kumo-link hover:underline"
+                    className="whitespace-nowrap text-link hover:underline"
                   >
                     {invoice.customer}
                   </Link>,

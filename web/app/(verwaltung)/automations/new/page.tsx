@@ -31,7 +31,7 @@ export default async function Page({
               {i > 0 && " · "}
               <Link
                 href={`/automations/new?template=${t.key}`}
-                className="text-kumo-link underline-offset-4 hover:underline"
+                className="text-link underline-offset-4 hover:underline"
               >
                 {t.name}
               </Link>

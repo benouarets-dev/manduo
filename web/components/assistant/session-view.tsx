@@ -372,7 +372,7 @@ export function SessionView({
                 {working(session.status) && (
                   <span
                     aria-hidden
-                    className="size-1.5 rounded-full bg-kumo-brand motion-safe:animate-pulse"
+                    className="size-1.5 rounded-full bg-primary motion-safe:animate-pulse"
                   />
                 )}
                 {session.status === "waiting_input"
@@ -580,7 +580,7 @@ function Rail({
       )}
       {thinking && (
         <li className="relative text-[13px] leading-5 text-muted-foreground">
-          <Dot className="bg-kumo-brand motion-safe:animate-pulse" />
+          <Dot className="bg-primary motion-safe:animate-pulse" />
           <span className="motion-safe:animate-pulse">Denkt nach …</span>
         </li>
       )}
@@ -671,7 +671,7 @@ function Step({ event }: { event: AssistantEvent }) {
       <Dot
         className={
           event.status === "running"
-            ? "bg-kumo-brand motion-safe:animate-pulse"
+            ? "bg-primary motion-safe:animate-pulse"
             : failed
               ? "bg-destructive"
               : event.status === "cancelled"

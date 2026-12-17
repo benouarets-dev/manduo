@@ -110,7 +110,7 @@ export function RunsPanel({ flow, runs }: { flow: string; runs: Run[] }) {
                   <td className="px-3 py-2 whitespace-nowrap">
                     <button
                       type="button"
-                      className="text-kumo-link underline-offset-4 hover:underline disabled:opacity-50"
+                      className="text-link underline-offset-4 hover:underline disabled:opacity-50"
                       disabled={pending}
                       onClick={() => open(run.id)}
                     >

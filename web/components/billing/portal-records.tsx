@@ -140,7 +140,7 @@ export async function PortalRecords({
                     {target ? (
                       <Link
                         href={`/quotes/${target}`}
-                        className="font-medium text-kumo-link hover:underline"
+                        className="font-medium text-link hover:underline"
                       >
                         {record.title || labels[kind]}
                       </Link>

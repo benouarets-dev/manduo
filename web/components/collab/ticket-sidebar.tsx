@@ -70,7 +70,7 @@ export function TicketSidebar({
           {staff && (
             <Detail icon={Building2Icon} label="Kunde">
               <Link
-                className="text-kumo-link hover:underline"
+                className="text-link hover:underline"
                 href={`/customers/${ticket.customerId}`}
               >
                 {ticket.customer}
@@ -81,7 +81,7 @@ export function TicketSidebar({
             <Detail icon={FolderKanbanIcon} label="Projekt">
               {ticket.projectId ? (
                 <Link
-                  className="text-kumo-link hover:underline"
+                  className="text-link hover:underline"
                   href={`/projects/${ticket.projectId}`}
                 >
                   {ticket.project}

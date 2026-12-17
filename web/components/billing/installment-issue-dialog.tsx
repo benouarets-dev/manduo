@@ -128,7 +128,7 @@ export function InstallmentIssueDialog({
           </div>
           <Link
             href="/settings?tab=invoice-profile"
-            className="shrink-0 font-medium text-kumo-link hover:underline"
+            className="shrink-0 font-medium text-link hover:underline"
           >
             Rechnungsprofil
           </Link>

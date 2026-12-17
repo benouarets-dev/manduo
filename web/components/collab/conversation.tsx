@@ -129,7 +129,7 @@ export function Conversation({
                               }
                               className={
                                 message.internal
-                                  ? "*:data-[slot=bubble-content]:border-kumo-warning! *:data-[slot=bubble-content]:bg-kumo-warning-tint!"
+                                  ? "*:data-[slot=bubble-content]:border-warning! *:data-[slot=bubble-content]:bg-warning-tint!"
                                   : undefined
                               }
                             >

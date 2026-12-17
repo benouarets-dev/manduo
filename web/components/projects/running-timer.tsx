@@ -184,7 +184,7 @@ function TimerOverlay({
     >
       <Link
         href={`/projects/${entry.projectId}`}
-        className="max-w-48 min-w-0 truncate font-medium text-kumo-link hover:underline"
+        className="max-w-48 min-w-0 truncate font-medium text-link hover:underline"
       >
         {entry.project}
       </Link>
@@ -203,7 +203,7 @@ function TimerOverlay({
         serverNow={serverNow}
         sample={sample}
         label="Laufende Zeit"
-        className="shrink-0 rounded-full border border-kumo-warning/30 bg-kumo-warning-tint px-2.5 py-1 text-xs font-medium text-kumo-warning"
+        className="shrink-0 rounded-full border border-warning/30 bg-warning-tint px-2.5 py-1 text-xs font-medium text-warning"
       />
       <Dialog open={open} onOpenChange={setOpen}>
         <IconTip label="Zeit stoppen">

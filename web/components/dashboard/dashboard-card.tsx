@@ -85,7 +85,7 @@ export function DashboardCardLink({
   return (
     <Link
       href={href}
-      className="inline-flex items-center gap-1 text-xs font-medium text-kumo-link underline-offset-4 hover:underline"
+      className="inline-flex items-center gap-1 text-xs font-medium text-link underline-offset-4 hover:underline"
     >
       {children}
       <ArrowRightIcon className="size-3.5" />

@@ -89,7 +89,7 @@ export default async function Page() {
                   <td className="px-3 py-2">
                     <Link
                       href={`/automations/${flow.id}`}
-                      className="font-medium text-kumo-link underline-offset-4 hover:underline"
+                      className="font-medium text-link underline-offset-4 hover:underline"
                     >
                       {flow.name}
                     </Link>

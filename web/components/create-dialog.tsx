@@ -1,7 +1,6 @@
 "use client"
 
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
-import { TableOfContents } from "@cloudflare/kumo/components/table-of-contents"
 import { PlusIcon, XIcon } from "lucide-react"
 import * as React from "react"
 import { flushSync } from "react-dom"
@@ -21,7 +20,7 @@ export type FormSection = {
 
 /**
  * Schaltfläche, die ein Formular im Vollbild öffnet: links der Titel, in der Mitte das Formular,
- * rechts das Inhaltsverzeichnis (Kumo). Jeder Abschnitt ist eine eigene Seite. Schließt nach Erfolg.
+ * rechts das Inhaltsverzeichnis. Jeder Abschnitt ist eine eigene Seite. Schließt nach Erfolg.
  */
 export function CreateDialog({
   trigger,
@@ -351,11 +350,11 @@ export function SetupDialogLayout({
         {/* Hilfslinien des Setup-Layouts. */}
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-y-0 left-1/2 hidden w-[38rem] -translate-x-1/2 border-x border-dashed border-kumo-line lg:block"
+          className="pointer-events-none absolute inset-y-0 left-1/2 hidden w-[38rem] -translate-x-1/2 border-x border-dashed border-input lg:block"
         />
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-16 hidden border-t border-dashed border-kumo-line lg:block"
+          className="pointer-events-none absolute inset-x-0 top-16 hidden border-t border-dashed border-input lg:block"
         />
         <aside className="px-6 pt-8 lg:pt-24 lg:pr-8 lg:text-right">
           <DialogPrimitive.Title className="text-sm font-medium">
@@ -370,24 +369,23 @@ export function SetupDialogLayout({
             aria-label="Inhaltsverzeichnis"
             className="hidden px-8 pt-24 lg:block"
           >
-            <TableOfContents className="sticky top-24">
-              <TableOfContents.List>
-                {steps.map((step, index) => (
-                  <TableOfContents.Item
-                    key={step.id}
+            <ol className="sticky top-24 space-y-0.5 border-l">
+              {steps.map((step, index) => (
+                <li key={step.id}>
+                  <a
                     href={`#${step.id}`}
-                    active={index === page}
                     aria-current={index === page ? "step" : undefined}
                     onClick={(event) => {
                       event.preventDefault()
                       onStepChange(index)
                     }}
+                    className="-ml-px block border-l-2 border-transparent py-1 pl-3 text-sm text-muted-foreground transition-colors hover:text-foreground aria-[current=step]:border-primary aria-[current=step]:font-medium aria-[current=step]:text-foreground"
                   >
                     {step.label}
-                  </TableOfContents.Item>
-                ))}
-              </TableOfContents.List>
-            </TableOfContents>
+                  </a>
+                </li>
+              ))}
+            </ol>
           </nav>
         )}
       </div>

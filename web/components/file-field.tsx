@@ -224,9 +224,9 @@ export function FileField({
         <div
           data-dragging={dragging}
           className={cn(
-            "relative flex min-h-16 min-w-0 flex-1 items-center gap-3 rounded-xl border border-dashed bg-muted/20 px-3.5 py-2.5 text-left transition-colors focus-within:border-kumo-brand focus-within:ring-2 focus-within:ring-kumo-brand/30 hover:border-kumo-brand hover:bg-kumo-info-tint/50 sm:px-4",
-            dragging && "border-kumo-brand bg-kumo-info-tint",
-            error && "border-kumo-danger/70",
+            "relative flex min-h-16 min-w-0 flex-1 items-center gap-3 rounded-xl border border-dashed bg-muted/20 px-3.5 py-2.5 text-left transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30 hover:border-primary hover:bg-info-tint/50 sm:px-4",
+            dragging && "border-primary bg-info-tint",
+            error && "border-destructive/70",
             selected && "border-solid"
           )}
           {...dropProps}
@@ -236,7 +236,7 @@ export function FileField({
             required={required}
             className="absolute inset-0 z-10 size-full cursor-pointer opacity-0"
           />
-          <span className="pointer-events-none flex size-9 shrink-0 items-center justify-center rounded-lg bg-kumo-info-tint text-kumo-info">
+          <span className="pointer-events-none flex size-9 shrink-0 items-center justify-center rounded-lg bg-info-tint text-info">
             {selected && !dragging ? (
               <FileIcon size={17} aria-hidden />
             ) : (
@@ -547,7 +547,7 @@ export function CompactFileField({
         {(items.length > 0 || error || dragging) && (
           <div className="min-w-0 space-y-1.5">
             {dragging && (
-              <p className="rounded-xl border border-dashed border-kumo-info px-3 py-2 text-sm text-kumo-info">
+              <p className="rounded-xl border border-dashed border-info px-3 py-2 text-sm text-info">
                 Dateien hier ablegen
               </p>
             )}

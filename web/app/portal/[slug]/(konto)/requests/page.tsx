@@ -60,7 +60,7 @@ export default async function Page({
             <span key="t" className="flex max-w-xl flex-col gap-0.5">
               <Link
                 href={`/requests/${request.id}`}
-                className="font-medium text-kumo-link hover:underline"
+                className="font-medium text-link hover:underline"
               >
                 {request.title}
               </Link>

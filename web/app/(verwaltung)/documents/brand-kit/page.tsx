@@ -38,7 +38,7 @@ export default async function Page({
           <Link
             key={id}
             href={`/documents/brand-kit/${id}`}
-            className="font-medium text-kumo-link hover:underline"
+            className="font-medium text-link hover:underline"
           >
             {displayName}
           </Link>,

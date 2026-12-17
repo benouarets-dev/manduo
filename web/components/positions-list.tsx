@@ -36,7 +36,7 @@ export function PositionsList({
     <div className="overflow-hidden rounded-lg border bg-card">
       <div
         aria-hidden
-        className={`hidden gap-x-4 border-b bg-kumo-recessed px-4 py-2 text-xs font-medium text-muted-foreground sm:grid ${columns}`}
+        className={`hidden gap-x-4 border-b bg-muted px-4 py-2 text-xs font-medium text-muted-foreground sm:grid ${columns}`}
       >
         <span>#</span>
         <span>Position</span>
@@ -86,7 +86,7 @@ export function PositionsList({
           </li>
         ))}
       </ol>
-      <dl className="flex flex-col gap-1.5 border-t bg-kumo-recessed px-4 py-4 text-sm sm:ml-auto">
+      <dl className="flex flex-col gap-1.5 border-t bg-muted px-4 py-4 text-sm sm:ml-auto">
         {totals.map(({ label, value, strong }, index) => (
           <Fragment key={label}>
             {taxNote && index === noteIndex && (

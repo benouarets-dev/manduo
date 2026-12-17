@@ -188,7 +188,7 @@ export default async function Page({ searchParams }: PageProps<"/bookings">) {
                           href={b.teamsJoinUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="text-xs text-kumo-link hover:underline"
+                          className="text-xs text-link hover:underline"
                         >
                           Teams-Besprechung
                         </a>
@@ -341,7 +341,7 @@ export default async function Page({ searchParams }: PageProps<"/bookings">) {
                     href={`/book/${me.tenantSlug}/${ev.slug}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 font-mono text-xs text-kumo-link hover:underline"
+                    className="inline-flex items-center gap-1 font-mono text-xs text-link hover:underline"
                   >
                     /book/{me.tenantSlug}/{ev.slug}
                     <ExternalLinkIcon aria-hidden className="size-3" />

@@ -86,7 +86,7 @@ export function BillingTab({
               </SelectField>
               <Link
                 href="/invoices"
-                className="text-sm text-kumo-link hover:underline"
+                className="text-sm text-link hover:underline"
               >
                 Rechnungsübersicht öffnen
               </Link>
@@ -104,7 +104,7 @@ export function BillingTab({
                 {invoice.issuer === "manduo" && invoice.status === "draft" ? (
                   <Link
                     href={`/invoices?edit=${encodeURIComponent(invoice.id)}`}
-                    className="font-medium text-kumo-link hover:underline"
+                    className="font-medium text-link hover:underline"
                   >
                     {invoice.number || "Rechnungsentwurf"}
                   </Link>
@@ -115,7 +115,7 @@ export function BillingTab({
                         ? `/invoices/${invoice.id}/zugferd`
                         : `/invoices/${invoice.id}/pdf`
                     }
-                    className="font-medium text-kumo-link hover:underline"
+                    className="font-medium text-link hover:underline"
                   >
                     {invoice.number}
                   </a>
@@ -149,7 +149,7 @@ export function BillingTab({
                 {invoice.issuer === "manduo" && invoice.status === "draft" && (
                   <Link
                     href={`/invoices?edit=${encodeURIComponent(invoice.id)}`}
-                    className="text-sm text-kumo-link hover:underline"
+                    className="text-sm text-link hover:underline"
                   >
                     Entwurf öffnen
                   </Link>
@@ -245,7 +245,7 @@ export function BillingTab({
                       <Link
                         key="state"
                         href={`/invoices?edit=${encodeURIComponent(entry.invoiceId)}`}
-                        className="text-sm text-kumo-link hover:underline"
+                        className="text-sm text-link hover:underline"
                       >
                         Im Rechnungsentwurf
                       </Link>
@@ -289,7 +289,7 @@ export function BillingTab({
                   <Link
                     key="state"
                     href={`/invoices?edit=${encodeURIComponent(item.invoiceId)}`}
-                    className="text-sm text-kumo-link hover:underline"
+                    className="text-sm text-link hover:underline"
                   >
                     Im Rechnungsentwurf
                   </Link>

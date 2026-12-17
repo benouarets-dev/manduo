@@ -327,7 +327,7 @@ function DomainList({
           const count = (
             <Link
               href={`/email/mailboxes?domain=${encodeURIComponent(domain.name)}`}
-              className="text-kumo-link hover:underline"
+              className="text-link hover:underline"
               aria-label={`Postfächer für ${domain.name} anzeigen`}
             >
               {domain.mailboxCount}

@@ -70,7 +70,7 @@ function bookingBrandCssVars(brand: BookingBrandInfo): React.CSSProperties {
   const secondary = normalizeHex(brand.secondary, "#111827")
   const fg = contrastForeground(accent)
   return {
-    "--color-kumo-brand": accent,
+    "--primary-hover": `color-mix(in oklch, ${accent}, black 10%)`,
     "--primary": accent,
     "--primary-foreground": fg,
     "--ring": accent,

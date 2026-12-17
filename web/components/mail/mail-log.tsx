@@ -256,7 +256,7 @@ export function MailTicketLink({ mail }: { mail: MailMessage }) {
   return (
     <Link
       href={`/tickets/${mail.ticketId}`}
-      className="text-sm font-medium text-kumo-link hover:underline"
+      className="text-sm font-medium text-link hover:underline"
       title={mail.ticketSubject}
     >
       {mail.ticketNumber}

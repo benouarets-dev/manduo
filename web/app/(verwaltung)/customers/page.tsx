@@ -142,7 +142,7 @@ export default async function Page({ searchParams }: PageProps<"/customers">) {
               <Link
                 key="n"
                 href={`/customers/${customer.id}`}
-                className="font-medium text-kumo-link hover:underline"
+                className="font-medium text-link hover:underline"
               >
                 {customer.displayName}
               </Link>,

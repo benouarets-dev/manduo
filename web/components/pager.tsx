@@ -1,19 +1,16 @@
 "use client"
 
-import { Pagination } from "@cloudflare/kumo/components/pagination"
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ChevronsLeftIcon,
+  ChevronsRightIcon,
+} from "lucide-react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import * as React from "react"
 
+import { Button } from "@/components/ui/button"
 import { pageNumber, perPage } from "@/lib/paging"
-
-const labels = {
-  navigation: "Seiten",
-  firstPage: "Erste Seite",
-  previousPage: "Vorherige Seite",
-  nextPage: "Nächste Seite",
-  lastPage: "Letzte Seite",
-  pageNumber: "Seitenzahl",
-}
 
 /** Seitennavigation unter einer Liste; andere Parameter der Adresse bleiben erhalten. */
 export function Pager({
@@ -30,28 +27,68 @@ export function Pager({
   const page = pageNumber(Object.fromEntries(searchParams), param)
   // Auf einer leeren Seite, etwa nach dem Entfernen, führt die Navigation zurück.
   if (total <= perPage && page === 1) return null
+  const pages = Math.max(1, Math.ceil(total / perPage))
+  const from = total === 0 ? 0 : (page - 1) * perPage + 1
+  const to = Math.min(total, page * perPage)
+
+  function go(next: number) {
+    const params = new URLSearchParams(searchParams)
+    if (next > 1) params.set(param, String(next))
+    else params.delete(param)
+    const query = params.toString()
+    start(() => router.push(query ? `${pathname}?${query}` : pathname))
+  }
+
   return (
-    <div aria-busy={pending}>
-      <Pagination
-        page={page}
-        perPage={perPage}
-        totalCount={total}
-        labels={labels}
-        setPage={(next) => {
-          const params = new URLSearchParams(searchParams)
-          if (next > 1) params.set(param, String(next))
-          else params.delete(param)
-          const query = params.toString()
-          start(() => router.push(query ? `${pathname}?${query}` : pathname))
-        }}
-      >
-        <Pagination.Info>
-          {({ pageShowingRange, totalCount }) =>
-            `${pageShowingRange.replace("-", "–")} von ${totalCount}`
-          }
-        </Pagination.Info>
-        <Pagination.Controls />
-      </Pagination>
-    </div>
+    <nav
+      aria-label="Seiten"
+      aria-busy={pending}
+      className="flex flex-wrap items-center justify-between gap-3 text-sm"
+    >
+      <p className="text-muted-foreground tabular-nums">
+        {from}–{to} von {total}
+      </p>
+      <div className="flex items-center gap-1">
+        <Button
+          variant="outline"
+          size="icon-sm"
+          aria-label="Erste Seite"
+          disabled={page <= 1 || pending}
+          onClick={() => go(1)}
+        >
+          <ChevronsLeftIcon aria-hidden />
+        </Button>
+        <Button
+          variant="outline"
+          size="icon-sm"
+          aria-label="Vorherige Seite"
+          disabled={page <= 1 || pending}
+          onClick={() => go(page - 1)}
+        >
+          <ChevronLeftIcon aria-hidden />
+        </Button>
+        <span className="px-2 text-muted-foreground tabular-nums">
+          Seite <span className="text-foreground">{page}</span> von {pages}
+        </span>
+        <Button
+          variant="outline"
+          size="icon-sm"
+          aria-label="Nächste Seite"
+          disabled={page >= pages || pending}
+          onClick={() => go(page + 1)}
+        >
+          <ChevronRightIcon aria-hidden />
+        </Button>
+        <Button
+          variant="outline"
+          size="icon-sm"
+          aria-label="Letzte Seite"
+          disabled={page >= pages || pending}
+          onClick={() => go(pages)}
+        >
+          <ChevronsRightIcon aria-hidden />
+        </Button>
+      </div>
+    </nav>
   )
 }

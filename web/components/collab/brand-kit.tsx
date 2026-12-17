@@ -497,7 +497,7 @@ function BrandCard({
             href={item.data.source}
             target="_blank"
             rel="noreferrer noopener"
-            className="truncate text-sm text-kumo-link hover:underline"
+            className="truncate text-sm text-link hover:underline"
           >
             {item.data.source}
           </a>

@@ -18,7 +18,7 @@ export function DashboardSection({
         {more && (
           <Link
             href={more.href}
-            className="text-sm text-kumo-link hover:underline"
+            className="text-sm text-link hover:underline"
           >
             {more.label}
           </Link>

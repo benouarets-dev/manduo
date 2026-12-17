@@ -53,7 +53,7 @@ export function ProjectSidebar({
           {staff && (
             <Detail icon={Building2Icon} label="Kunde">
               <Link
-                className="text-kumo-link hover:underline"
+                className="text-link hover:underline"
                 href={`/customers/${project.customerId}`}
               >
                 {project.customer}
@@ -64,7 +64,7 @@ export function ProjectSidebar({
             <Detail icon={FileTextIcon} label="Angebot">
               {project.externalQuoteId ? (
                 <Link
-                  className="text-kumo-link hover:underline"
+                  className="text-link hover:underline"
                   href={`/quotes/${project.externalQuoteId}`}
                 >
                   {project.externalQuote}
@@ -78,7 +78,7 @@ export function ProjectSidebar({
             <Detail icon={FileCheckIcon} label="Auftrag">
               {project.quoteId ? (
                 <Link
-                  className="text-kumo-link hover:underline"
+                  className="text-link hover:underline"
                   href={`/quotes/${project.quoteId}`}
                 >
                   {project.order}

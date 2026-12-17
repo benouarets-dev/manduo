@@ -81,7 +81,7 @@ export async function ContactRequests({
             <Link
               key="c"
               href={`/customers/${request.customerId}`}
-              className="text-kumo-link hover:underline"
+              className="text-link hover:underline"
             >
               {request.customer}
             </Link>,

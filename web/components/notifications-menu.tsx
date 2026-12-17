@@ -154,7 +154,7 @@ export function NotificationsMenu({
         >
           <BellIcon aria-hidden className="size-4" />
           {unreadCount > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 flex size-4 items-center justify-center rounded-full bg-kumo-brand text-[10px] font-semibold text-white tabular-nums">
+            <span className="absolute -top-0.5 -right-0.5 flex size-4 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-white tabular-nums">
               {unreadCount > 9 ? "9+" : unreadCount}
             </span>
           )}
@@ -224,7 +224,7 @@ export function NotificationsMenu({
                         {!isRead(item) && (
                           <span
                             aria-hidden
-                            className="size-2 shrink-0 rounded-full bg-kumo-brand group-focus-within/notification:opacity-0 group-hover/notification:opacity-0"
+                            className="size-2 shrink-0 rounded-full bg-primary group-focus-within/notification:opacity-0 group-hover/notification:opacity-0"
                           />
                         )}
                       </span>

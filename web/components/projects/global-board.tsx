@@ -162,7 +162,7 @@ export function GlobalBoard({
                           <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                             <Link
                               href={`/projects/${task.projectId}`}
-                              className="truncate font-mono text-kumo-link hover:underline"
+                              className="truncate font-mono text-link hover:underline"
                             >
                               {task.projectNumber}-{task.number} ·{" "}
                               {task.projectTitle}

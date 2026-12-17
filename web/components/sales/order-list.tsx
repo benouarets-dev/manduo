@@ -16,7 +16,7 @@ import type { Order, OrderPage } from "@/lib/api"
 import { formatBerlinDate, formatDateTime } from "@/lib/dates"
 import { formatCents } from "@/lib/money"
 
-const linkClass = "text-kumo-link hover:underline"
+const linkClass = "text-link hover:underline"
 
 export function OrderList({
   page,

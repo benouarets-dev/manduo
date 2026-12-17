@@ -356,11 +356,11 @@ export function StalwartDirectorySection({
           label="Stalwart-Server"
           value={
             overview.lastError ? (
-              <span className="text-base text-kumo-warning">
+              <span className="text-base text-warning">
                 Abgleich fehlgeschlagen
               </span>
             ) : overview.configured ? (
-              <span className="text-xl text-kumo-success uppercase xl:text-2xl">
+              <span className="text-xl text-success uppercase xl:text-2xl">
                 Verfügbar
               </span>
             ) : (
@@ -516,7 +516,7 @@ export function StalwartDirectorySection({
                   <Link
                     href={domainMailboxesHref(dom.name)}
                     scroll={false}
-                    className="text-kumo-link tabular-nums hover:underline"
+                    className="text-link tabular-nums hover:underline"
                     aria-label={`Postfächer von ${dom.name} anzeigen`}
                   >
                     {dom.mailboxCount}
@@ -715,7 +715,7 @@ function CustomerAssignment({
   return id ? (
     <Link
       href={`/customers/${id}?tab=subscriptions`}
-      className="inline-flex items-center gap-1.5 text-kumo-link hover:underline"
+      className="inline-flex items-center gap-1.5 text-link hover:underline"
     >
       <Building2Icon className="size-3.5 shrink-0" />
       {name || "Kunde öffnen"}

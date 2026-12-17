@@ -1,13 +1,13 @@
 import { InboxIcon } from "lucide-react"
 
 import {
-  KumoTable,
-  KumoTableBody,
-  KumoTableCell,
-  KumoTableHead,
-  KumoTableHeader,
-  KumoTableRow,
-} from "@/components/kumo"
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 import { RowCheckbox, SelectAllCheckbox } from "@/components/bulk-selection"
 import { TableViewport } from "@/components/table-viewport"
 import { cn } from "@/lib/utils"
@@ -76,7 +76,7 @@ export function DataTable({
   }
   return (
     <TableViewport embedded={embedded}>
-      <KumoTable
+      <Table
         className={
           embedded
             ? "[&_td:first-child]:pl-4 sm:[&_td:first-child]:pl-5 [&_td:last-child]:pr-4 sm:[&_td:last-child]:pr-5 [&_th:first-child]:pl-4 sm:[&_th:first-child]:pl-5 [&_th:last-child]:pr-4 sm:[&_th:last-child]:pr-5"
@@ -85,15 +85,15 @@ export function DataTable({
               : undefined
         }
       >
-        <KumoTableHeader>
-          <KumoTableRow>
+        <TableHeader>
+          <TableRow>
             {select && (
-              <KumoTableHead className="w-px">
+              <TableHead className="w-px">
                 <SelectAllCheckbox ids={rowKeys} />
-              </KumoTableHead>
+              </TableHead>
             )}
             {columns.map((c, i) => (
-              <KumoTableHead
+              <TableHead
                 key={i}
                 className={
                   isActionColumn(columns, i)
@@ -110,30 +110,30 @@ export function DataTable({
                 ) : (
                   c
                 )}
-              </KumoTableHead>
+              </TableHead>
             ))}
-          </KumoTableRow>
-        </KumoTableHeader>
-        <KumoTableBody>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {rows.map((cells, r) => (
-            <KumoTableRow key={rowKeys?.[r] ?? r}>
+            <TableRow key={rowKeys?.[r] ?? r}>
               {select && (
-                <KumoTableCell className="w-px">
+                <TableCell className="w-px">
                   <RowCheckbox id={rowKeys[r]} />
-                </KumoTableCell>
+                </TableCell>
               )}
               {cells.map((cell, c) =>
                 isActionColumn(columns, c) ? (
-                  <KumoTableCell
+                  <TableCell
                     key={c}
                     className="w-px text-right whitespace-nowrap"
                   >
                     <div className="flex items-center justify-end gap-1">
                       {cell}
                     </div>
-                  </KumoTableCell>
+                  </TableCell>
                 ) : (
-                  <KumoTableCell
+                  <TableCell
                     key={c}
                     className={
                       numericColumns.includes(c)
@@ -142,13 +142,13 @@ export function DataTable({
                     }
                   >
                     {cell}
-                  </KumoTableCell>
+                  </TableCell>
                 )
               )}
-            </KumoTableRow>
+            </TableRow>
           ))}
-        </KumoTableBody>
-      </KumoTable>
+        </TableBody>
+      </Table>
     </TableViewport>
   )
 }

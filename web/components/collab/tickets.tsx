@@ -152,7 +152,7 @@ export function TicketTable({
           href={`/tickets/${ticket.id}`}
           className="grid min-w-36 gap-0.5 whitespace-normal hover:underline"
         >
-          <span className="font-medium text-kumo-link">{ticket.subject}</span>
+          <span className="font-medium text-link">{ticket.subject}</span>
           <span className="text-xs text-muted-foreground">{ticket.number}</span>
         </Link>,
         ...(staff

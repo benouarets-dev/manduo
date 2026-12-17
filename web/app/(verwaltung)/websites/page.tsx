@@ -133,7 +133,7 @@ export default async function Page() {
           <div key="n" className="flex flex-col">
             <Link
               href={`/websites/${encodeURIComponent(s.id)}/analytics`}
-              className="font-medium text-kumo-link hover:underline"
+              className="font-medium text-link hover:underline"
             >
               {s.name}
             </Link>

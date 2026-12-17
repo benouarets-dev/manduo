@@ -357,7 +357,7 @@ export default async function Page({
                       <Link
                         key="i"
                         href={`/invoices?edit=${encodeURIComponent(entry.invoiceId)}`}
-                        className="inline-flex items-center text-xs font-medium text-kumo-link hover:underline"
+                        className="inline-flex items-center text-xs font-medium text-link hover:underline"
                       >
                         Im Rechnungsentwurf
                       </Link>

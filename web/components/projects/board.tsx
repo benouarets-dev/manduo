@@ -281,7 +281,7 @@ export function Board({
     <div className="flex flex-col gap-4">
       <div
         role="search"
-        className="flex flex-col gap-1 rounded-xl border bg-kumo-recessed p-1 md:flex-row"
+        className="flex flex-col gap-1 rounded-xl border bg-muted p-1 md:flex-row"
       >
         <SearchField
           value={search}
@@ -420,7 +420,7 @@ function Column({
           <span className="truncate" title={column.name}>
             {column.name}
           </span>
-          <span className="shrink-0 rounded-full bg-kumo-fill px-2 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">
+          <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">
             {tasks.length}
           </span>
         </h3>
@@ -475,8 +475,8 @@ function Column({
         <ul
           ref={setNodeRef}
           className={cn(
-            "flex min-h-48 flex-1 flex-col gap-2 rounded-lg border bg-kumo-recessed p-3 transition-colors",
-            isOver && "border-kumo-brand"
+            "flex min-h-48 flex-1 flex-col gap-2 rounded-lg border bg-muted p-3 transition-colors",
+            isOver && "border-primary"
           )}
         >
           {tasks.map((task) => (
@@ -544,7 +544,7 @@ function Card({
         aria-label={handle ? task.title : undefined}
         aria-roledescription={handle ? "Verschiebbare Aufgabe" : undefined}
         className={cn(
-          "flex flex-col gap-2.5 rounded-lg p-3 outline-none focus-visible:ring-2 focus-visible:ring-kumo-brand",
+          "flex flex-col gap-2.5 rounded-lg p-3 outline-none focus-visible:ring-2 focus-visible:ring-primary",
           handle && "cursor-grab active:cursor-grabbing"
         )}
       >

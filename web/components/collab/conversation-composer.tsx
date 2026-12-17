@@ -47,8 +47,8 @@ export function ConversationComposer({
       className={cn(
         "min-h-7 cursor-pointer border px-2.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
         internal
-          ? "border-kumo-warning/40 hover:border-kumo-warning/60"
-          : "border-kumo-info/30 hover:border-kumo-info/50"
+          ? "border-warning/40 hover:border-warning/60"
+          : "border-info/30 hover:border-info/50"
       )}
       onClick={() => setInternal((value) => !value)}
     >
@@ -125,8 +125,8 @@ function ComposerInput({
       className={cn(
         "flex min-w-0 flex-col gap-2 rounded-[1.25rem] border border-transparent bg-zinc-100 p-2.5 transition-colors focus-within:border-ring/45 dark:bg-[#2c2c2c]",
         internal &&
-          "border-kumo-warning/30 bg-kumo-warning-tint dark:bg-kumo-warning-tint",
-        dragging && "border-kumo-info! bg-kumo-info-tint!"
+          "border-warning/30 bg-warning-tint dark:bg-warning-tint",
+        dragging && "border-info! bg-info-tint!"
       )}
     >
       {attachmentPreview}

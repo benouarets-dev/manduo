@@ -129,7 +129,7 @@ export function ConversationLive({
         )}
       </div>
       {readByOther && (
-        <span className="inline-flex shrink-0 items-center gap-1 text-kumo-link">
+        <span className="inline-flex shrink-0 items-center gap-1 text-link">
           <CheckCheckIcon aria-hidden className="size-3.5" />
           Gelesen
         </span>

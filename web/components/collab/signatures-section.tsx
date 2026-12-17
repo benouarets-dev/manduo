@@ -101,12 +101,12 @@ export function SignaturesSection({
                       {item.status === "signed" ? (
                         <CheckCircle2Icon
                           aria-hidden
-                          className="size-3.5 text-kumo-success"
+                          className="size-3.5 text-success"
                         />
                       ) : (
                         <XCircleIcon
                           aria-hidden
-                          className="size-3.5 text-kumo-danger"
+                          className="size-3.5 text-destructive"
                         />
                       )}
                       {item.signerName}

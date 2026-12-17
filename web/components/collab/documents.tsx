@@ -207,7 +207,7 @@ export function DocumentTable({
         <span key="n" className="flex flex-col">
           <Link
             href={`/documents/${document.id}`}
-            className="font-medium text-kumo-link hover:underline"
+            className="font-medium text-link hover:underline"
           >
             {document.name}
           </Link>
@@ -372,7 +372,7 @@ export function VersionTable({
             href={`/documents/${document.id}/file?inline=1&version=${version.version}`}
             target="_blank"
             rel="noreferrer"
-            className="font-medium text-kumo-link hover:underline"
+            className="font-medium text-link hover:underline"
           >
             {version.filename}
           </a>,

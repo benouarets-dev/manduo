@@ -104,7 +104,7 @@ export function MailboxPackageDialog({
             {eligiblePackages.length === 0 ? (
               <Link
                 href="/packages"
-                className="text-xs text-kumo-link hover:underline"
+                className="text-xs text-link hover:underline"
               >
                 Postfachpakete anlegen
               </Link>

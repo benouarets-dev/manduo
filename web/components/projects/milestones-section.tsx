@@ -93,7 +93,7 @@ export function MilestonesSection({
                       submit={done ? "Wieder öffnen" : "Abschließen"}
                       icon={
                         done ? (
-                          <CheckCircle2Icon className="text-kumo-success" />
+                          <CheckCircle2Icon className="text-success" />
                         ) : (
                           <CircleIcon className="text-muted-foreground" />
                         )
@@ -103,7 +103,7 @@ export function MilestonesSection({
                   ) : done ? (
                     <CheckCircle2Icon
                       aria-hidden
-                      className="size-4 text-kumo-success"
+                      className="size-4 text-success"
                     />
                   ) : (
                     <CircleIcon

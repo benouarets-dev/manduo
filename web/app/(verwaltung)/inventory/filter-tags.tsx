@@ -18,7 +18,7 @@ export function FilterTags({
           prefetch={false}
           scroll={false}
           aria-current={item.value === active ? "true" : undefined}
-          className="inline-flex min-h-6 items-center rounded-full border border-kumo-hairline bg-kumo-base px-2.5 py-0.5 text-xs font-medium text-muted-foreground hover:bg-kumo-tint hover:text-foreground aria-current:border-kumo-line aria-current:bg-kumo-tint aria-current:text-foreground"
+          className="inline-flex min-h-6 items-center rounded-full border border-border bg-background px-2.5 py-0.5 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground aria-current:border-input aria-current:bg-accent aria-current:text-foreground"
         >
           {item.label}
         </Link>
