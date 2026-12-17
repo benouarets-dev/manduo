@@ -6,7 +6,7 @@ import { KpiStrip } from "@/components/dashboard/kpi-strip"
 import { QuickActions } from "@/components/dashboard/quick-actions"
 import { TodoList, type Todo } from "@/components/dashboard/todo-list"
 import type { OnboardingState } from "@/components/onboarding-actions"
-import { OnboardingButton } from "@/components/onboarding-card"
+import { OnboardingStepper } from "@/components/onboarding-stepper"
 import {
   api,
   type CostCenter,
@@ -171,10 +171,6 @@ export default async function Page({ searchParams }: PageProps<"/overview">) {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <OnboardingButton
-            state={onboarding}
-            canDismiss={me.role === "owner" || me.role === "admin"}
-          />
           {finance && (
             <QuickActions
               canBill={canBill(me)}
@@ -190,6 +186,10 @@ export default async function Page({ searchParams }: PageProps<"/overview">) {
           )}
         </div>
       </div>
+      <OnboardingStepper
+        state={onboarding}
+        canDismiss={me.role === "owner" || me.role === "admin"}
+      />
       {finance ? (
         <>
           <KpiStrip dashboard={finance} now={now} />

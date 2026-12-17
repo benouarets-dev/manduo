@@ -1,7 +1,7 @@
 "use client"
 
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
-import { PlusIcon, XIcon } from "lucide-react"
+import { CheckIcon, PlusIcon, XIcon } from "lucide-react"
 import * as React from "react"
 import { flushSync } from "react-dom"
 
@@ -10,6 +10,7 @@ import { IconTip } from "@/components/icon-tip"
 import { InfoHint } from "@/components/info-hint"
 import { Button } from "@/components/ui/button"
 import type { FormState } from "@/lib/form"
+import { cn } from "@/lib/utils"
 
 /** Ein Abschnitt eines Formulars; mehrere Abschnitte werden zu einzelnen Seiten. */
 export type FormSection = {
@@ -347,21 +348,19 @@ export function SetupDialogLayout({
   return (
     <div ref={root} className="h-full overflow-y-auto">
       <div className="relative mx-auto grid min-h-full max-w-6xl grid-cols-1 max-lg:content-start lg:grid-cols-[1fr_minmax(0,38rem)_1fr]">
-        {/* Hilfslinien des Setup-Layouts. */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-y-0 left-1/2 hidden w-[38rem] -translate-x-1/2 border-x border-dashed border-input lg:block"
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-16 hidden border-t border-dashed border-input lg:block"
-        />
         <aside className="px-6 pt-8 lg:pt-24 lg:pr-8 lg:text-right">
           <DialogPrimitive.Title className="text-sm font-medium">
             {title}
           </DialogPrimitive.Title>
         </aside>
         <main className="relative px-4 py-6 lg:px-6 lg:pt-20 lg:pb-24">
+          {steps.length > 1 && (
+            <StepProgress
+              steps={steps}
+              page={page}
+              className="mb-6 lg:hidden"
+            />
+          )}
           {children}
         </main>
         {steps.length > 1 && (
@@ -369,7 +368,7 @@ export function SetupDialogLayout({
             aria-label="Inhaltsverzeichnis"
             className="hidden px-8 pt-24 lg:block"
           >
-            <ol className="sticky top-24 space-y-0.5 border-l">
+            <ol className="sticky top-24 space-y-1">
               {steps.map((step, index) => (
                 <li key={step.id}>
                   <a
@@ -379,15 +378,65 @@ export function SetupDialogLayout({
                       event.preventDefault()
                       onStepChange(index)
                     }}
-                    className="-ml-px block border-l-2 border-transparent py-1 pl-3 text-sm text-muted-foreground transition-colors hover:text-foreground aria-[current=step]:border-primary aria-[current=step]:font-medium aria-[current=step]:text-foreground"
+                    className="group flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground aria-[current=step]:font-medium aria-[current=step]:text-foreground"
                   >
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "flex size-5 shrink-0 items-center justify-center rounded-full border text-[11px] tabular-nums",
+                        index < page &&
+                          "border-foreground bg-foreground text-background",
+                        index === page && "border-foreground text-foreground"
+                      )}
+                    >
+                      {index < page ? (
+                        <CheckIcon className="size-3" />
+                      ) : (
+                        index + 1
+                      )}
+                    </span>
                     {step.label}
+                    {index < page && (
+                      <span className="sr-only">(erledigt)</span>
+                    )}
                   </a>
                 </li>
               ))}
             </ol>
           </nav>
         )}
+      </div>
+    </div>
+  )
+}
+
+/** Fortschritt eines mehrseitigen Formulars: „Schritt 2 von 4“ und ein Balken je Schritt. */
+export function StepProgress({
+  steps,
+  page,
+  className,
+}: {
+  steps: { id: string; label: string }[]
+  page: number
+  className?: string
+}) {
+  return (
+    <div className={cn("flex flex-col gap-2", className)}>
+      <p className="text-xs text-muted-foreground">
+        Schritt <span className="tabular-nums">{page + 1}</span> von{" "}
+        <span className="tabular-nums">{steps.length}</span>
+        <span className="text-foreground"> · {steps[page]?.label}</span>
+      </p>
+      <div className="flex gap-1" aria-hidden>
+        {steps.map((step, index) => (
+          <span
+            key={step.id}
+            className={cn(
+              "h-1 flex-1 rounded-full",
+              index <= page ? "bg-foreground" : "bg-muted"
+            )}
+          />
+        ))}
       </div>
     </div>
   )

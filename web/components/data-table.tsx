@@ -30,13 +30,15 @@ export function ListEmpty({
   return (
     <div
       className={cn(
-        "flex min-h-14 flex-wrap items-center justify-between gap-3 px-4 py-3",
-        !embedded && "rounded-lg border bg-card"
+        "flex flex-col items-center justify-center gap-3 px-6 py-12 text-center",
+        !embedded && "rounded-xl border border-dashed"
       )}
     >
-      <p className="flex min-w-0 items-center gap-2.5 text-sm text-muted-foreground">
-        <InboxIcon aria-hidden className="size-4 shrink-0" />
-        <span>{message}</span>
+      <span className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+        <InboxIcon aria-hidden className="size-5" />
+      </span>
+      <p className="max-w-sm text-sm text-pretty text-muted-foreground">
+        {message}
       </p>
       {action}
     </div>
