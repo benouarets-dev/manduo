@@ -258,7 +258,7 @@ func scanQuote(row pgx.CollectableRow) (q Quote, err error) {
 
 func ListQuotes(ctx context.Context, tx pgx.Tx, a database.Actor, p database.Paging) (database.List[Quote], error) {
 	return database.SelectPage(ctx, tx, p, database.PageQuery{Select: selectQuote, After: "q.id < $%d", Order: "q.id DESC",
-		Search: []string{"coalesce(q.number, '')", "v.title", "c.display_name"}, Filters: map[string]string{"status": "q.status", "billing": "v.billing", "customer": "q.customer_id::text", "id": "q.id::text", "request": "q.request_id::text"}},
+		Search: []string{"coalesce(q.number, '')", "v.title", "c.display_name", "v.intro", "v.items::text"}, Filters: map[string]string{"status": "q.status", "billing": "v.billing", "customer": "q.customer_id::text", "id": "q.id::text", "request": "q.request_id::text"}},
 		[]any{a.TenantID}, scanQuote, func(x Quote) uuid.UUID { return x.ID })
 }
 

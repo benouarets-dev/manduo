@@ -30,10 +30,12 @@ import {
   SidebarMenuSubButton,
   SidebarMenuSubItem,
   SidebarRail,
+  useSidebar,
 } from "@/components/ui/sidebar"
 import { cn } from "@/lib/utils"
 import {
   isActive,
+  isActiveItem,
   navigationLinks,
   sectionsFor,
   staffWorkspace,
@@ -86,6 +88,7 @@ export function AppSidebar({
 }) {
   const pathname = usePathname()
   const params = useSearchParams()
+  const collapsed = useSidebar().state === "collapsed"
   const workspace =
     area === "staff" ? staffWorkspace(pathname, params.get("area")) : undefined
   const sections = sectionsFor(area, managed, workspace, hasBrandKit, canShop)
@@ -104,19 +107,21 @@ export function AppSidebar({
       <SidebarGroupContent>
         <SidebarMenu>
           {section.items.map((item) => {
-            const active = isActive(pathname, item.href)
+            const active = isActiveItem(pathname, item)
             const link = (
               <SidebarMenuButton
-                isActive={active}
+                // Mit Unterseiten markiert die Unterseite die Stelle; der Hauptpunkt wird nur kräftiger.
+                isActive={active && (!item.children || collapsed)}
+                className={
+                  item.children && active
+                    ? "font-medium text-sidebar-accent-foreground"
+                    : undefined
+                }
                 tooltip={item.label}
                 render={
                   <Link
                     href={workspaceHref(item.href, workspace)}
-                    aria-current={
-                      active && (!item.children || pathname === item.href)
-                        ? "page"
-                        : undefined
-                    }
+                    aria-current={!item.children && active ? "page" : undefined}
                   />
                 }
               >
@@ -132,7 +137,7 @@ export function AppSidebar({
                     isActive={current}
                     render={
                       <Link
-                        href={child.href}
+                        href={workspaceHref(child.href, workspace)}
                         aria-current={current ? "page" : undefined}
                       />
                     }
@@ -143,12 +148,8 @@ export function AppSidebar({
                 </SidebarMenuSubItem>
               )
             })
-            if (
-              (item.href === "/mail" ||
-                item.href === "/email" ||
-                item.href === "/billing") &&
-              subLinks
-            ) {
+            // Hauptpunkte mit Unterseiten klappen auf; offen, solange man darin arbeitet.
+            if (subLinks) {
               return (
                 <Collapsible
                   key={`${item.href}:${active}`}
@@ -234,6 +235,7 @@ export function AppSidebar({
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
+        <CommandSearch items={searchItems} />
         {workspace && (
           <nav
             aria-label="Arbeitsbereich"
@@ -274,7 +276,6 @@ export function AppSidebar({
             })}
           </nav>
         )}
-        <CommandSearch items={searchItems} />
       </SidebarHeader>
       <SidebarContent>
         {sections.slice(0, -1).map((section) => renderSection(section))}

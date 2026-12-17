@@ -45,13 +45,24 @@ type Section = {
 
 type StaffWorkspace = "verwaltung" | "administration"
 
+/** Einstellungen und Werkzeuge; in beiden Arbeitsbereichen unten in der Seitenleiste. */
 const shared: Section = {
-  label: "System",
   items: [
-    { href: "/integrations", label: "Integrationen", icon: PlugIcon },
-    { href: "/automations", label: "Automatisierungen", icon: WorkflowIcon },
-    { href: "/assistant", label: "KI-Assistent", icon: SparklesIcon },
-    { href: "/settings", label: "Einstellungen", icon: SettingsIcon },
+    {
+      href: "/settings",
+      label: "Einstellungen",
+      icon: SettingsIcon,
+      children: [
+        { href: "/settings", label: "Allgemein", icon: SettingsIcon },
+        { href: "/integrations", label: "Integrationen", icon: PlugIcon },
+        {
+          href: "/automations",
+          label: "Automatisierungen",
+          icon: WorkflowIcon,
+        },
+        { href: "/assistant", label: "KI-Assistent", icon: SparklesIcon },
+      ],
+    },
   ],
 }
 
@@ -73,49 +84,66 @@ const portalSales = [
   { href: "/projects", label: "Projekte", icon: FolderKanbanIcon },
 ]
 
-/** Bereiche der Seitenleiste; Breadcrumb und Schnellsuche leiten sich daraus ab. */
+/**
+ * Bereiche der Seitenleiste; Breadcrumb und Schnellsuche leiten sich daraus ab. Wenige
+ * Hauptpunkte, die sich wie in Notion aufklappen; der Hauptpunkt führt zur ersten Unterseite.
+ */
 const staff: Section[] = [
   {
     items: [
       { href: "/overview", label: "Übersicht", icon: LayoutDashboardIcon },
-      { href: "/reporting", label: "Reporting", icon: ChartColumnIcon },
-    ],
-  },
-  {
-    label: "Vertrieb",
-    items: [
-      { href: "/crm", label: "CRM", icon: UsersIcon },
-      { href: "/customers", label: "Kontakte", icon: UsersIcon },
-      { href: "/orders", label: "Aufträge", icon: ClipboardCheckIcon },
-      { href: "/projects", label: "Projekte", icon: FolderKanbanIcon },
-      { href: "/bookings", label: "Termine", icon: CalendarIcon },
-    ],
-  },
-  {
-    label: "Rechnungswesen",
-    items: [
-      { href: "/quotes", label: "Angebote", icon: FileTextIcon },
-      invoices,
       {
-        href: "/expenses",
-        label: "Ausgaben",
-        icon: ReceiptIcon,
+        href: "/customers",
+        label: "Kunden",
+        icon: UsersIcon,
+        children: [
+          { href: "/customers", label: "Kontakte", icon: UsersIcon },
+          { href: "/crm", label: "CRM", icon: LayersIcon },
+          { href: "/bookings", label: "Termine", icon: CalendarIcon },
+        ],
       },
       {
-        href: "/payments",
-        label: "Zahlungen",
-        icon: LandmarkIcon,
+        href: "/quotes",
+        label: "Verkauf",
+        icon: FileTextIcon,
+        children: [
+          { href: "/quotes", label: "Angebote", icon: FileTextIcon },
+          { href: "/orders", label: "Aufträge", icon: ClipboardCheckIcon },
+          { href: "/projects", label: "Projekte", icon: FolderKanbanIcon },
+        ],
+      },
+      {
+        href: "/invoices",
+        label: "Finanzen",
+        icon: ReceiptTextIcon,
+        children: [
+          invoices,
+          { href: "/expenses", label: "Ausgaben", icon: ReceiptIcon },
+          { href: "/payments", label: "Zahlungen", icon: LandmarkIcon },
+          { href: "/reporting", label: "Auswertungen", icon: ChartColumnIcon },
+        ],
+      },
+      {
+        href: "/articles",
+        label: "Artikel",
+        icon: PackageIcon,
+        children: [
+          {
+            href: "/articles",
+            label: "Artikel & Leistungen",
+            icon: PackageIcon,
+          },
+          { href: "/inventory", label: "Lager", icon: WarehouseIcon },
+        ],
+      },
+      {
+        href: "/tickets",
+        label: "Kommunikation",
+        icon: MessagesSquareIcon,
+        children: collab,
       },
     ],
   },
-  {
-    label: "Inventar",
-    items: [
-      { href: "/articles", label: "Artikel", icon: PackageIcon },
-      { href: "/inventory", label: "Lager", icon: WarehouseIcon },
-    ],
-  },
-  { label: "Kommunikation", items: collab },
 ]
 
 const administration: Section[] = [
@@ -139,9 +167,16 @@ const administration: Section[] = [
   {
     label: "Website",
     items: [
-      { href: "/websites", label: "Websites", icon: AppWindowIcon },
-      { href: "/cms", label: "Inhalte", icon: LayersIcon },
-      { href: "/forms", label: "Formulare", icon: FileSpreadsheetIcon },
+      {
+        href: "/websites",
+        label: "Websites",
+        icon: AppWindowIcon,
+        children: [
+          { href: "/websites", label: "Websites", icon: AppWindowIcon },
+          { href: "/cms", label: "Inhalte", icon: LayersIcon },
+          { href: "/forms", label: "Formulare", icon: FileSpreadsheetIcon },
+        ],
+      },
     ],
   },
 ]
@@ -236,26 +271,33 @@ export type Area = keyof typeof navigation
 /** Was nur ohne führendes sevDesk eine Wirkung hat. */
 const unmanaged = ["/orders"]
 
+/** Alle Ziele eines Bereichs, Unterseiten eingeschlossen. */
+function hrefsOf(section: Section) {
+  return section.items.flatMap((item) => [
+    item.href,
+    ...(item.children ?? []).map((child) => child.href),
+  ])
+}
+
 export function staffWorkspace(
   pathname: string,
   preferred: string | null
 ): StaffWorkspace {
   if (
     administration.some((section) =>
-      section.items.some(({ href }) => isActive(pathname, href))
+      hrefsOf(section).some((href) => isActive(pathname, href))
     )
   ) {
     return "administration"
   }
   return preferred === "administration" &&
-    shared.items.some(({ href }) => isActive(pathname, href))
+    hrefsOf(shared).some((href) => isActive(pathname, href))
     ? "administration"
     : "verwaltung"
 }
 
 export function workspaceHref(href: string, workspace?: StaffWorkspace) {
-  return workspace === "administration" &&
-    shared.items.some((item) => item.href === href)
+  return workspace === "administration" && hrefsOf(shared).includes(href)
     ? `${href}?area=administration`
     : href
 }
@@ -275,15 +317,18 @@ export function sectionsFor(
         : workspace === "verwaltung"
           ? [...staff, shared]
           : [...staff, ...administration, shared]
+  const visible = (item: NavigationLink) =>
+    (!managed || !unmanaged.includes(item.href)) &&
+    (item.href !== "/employees" || area === "portalAdmin") &&
+    ((item.href !== "/marketplace" && item.href !== "/licenses") || canShop)
   return sections.map((section) => ({
     ...section,
     items: section.items
-      .filter(
-        (item) =>
-          (!managed || !unmanaged.includes(item.href)) &&
-          (item.href !== "/employees" || area === "portalAdmin") &&
-          ((item.href !== "/marketplace" && item.href !== "/licenses") ||
-            canShop)
+      .filter(visible)
+      .map((item) =>
+        item.children
+          ? { ...item, children: item.children.filter(visible) }
+          : item
       )
       .map((item) => {
         if (area !== "staff" && !hasBrandKit && item.href === "/documents")
@@ -325,7 +370,21 @@ export function navigationLinks(sections: Section[]) {
   return sections.flatMap((section) =>
     section.items.flatMap(({ children, ...item }) => [
       ...(children ?? []).map((child) => ({ ...child, section: item.label })),
-      { ...item, section: section.label },
+      // Ein Hauptpunkt, der nur zu seiner ersten Unterseite führt, erscheint nicht doppelt.
+      ...(children?.some((child) => child.href === item.href)
+        ? []
+        : [{ ...item, section: section.label }]),
     ])
+  )
+}
+
+/** Ist ein Hauptpunkt oder eine seiner Unterseiten geöffnet? */
+export function isActiveItem(
+  pathname: string,
+  item: NavigationLink & { children?: NavigationLink[] }
+) {
+  return (
+    isActive(pathname, item.href) ||
+    (item.children ?? []).some((child) => isActive(pathname, child.href))
   )
 }

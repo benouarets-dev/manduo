@@ -5,11 +5,18 @@ import { CornerDownLeftIcon, SearchIcon } from "lucide-react"
 import { useRouter } from "next/navigation"
 import * as React from "react"
 
+import { searchEverything, type SearchHit } from "@/components/search-actions"
 import { Kbd } from "@/components/ui/kbd"
+import { Spinner } from "@/components/ui/spinner"
 import { cn } from "@/lib/utils"
 
-/** A destination in the quick search. */
-type SearchItem = { title: string; href: string; section: string }
+/** A destination in the quick search: a page, or a record found by full-text search. */
+type SearchItem = {
+  title: string
+  href: string
+  section: string
+  detail?: string
+}
 
 const noSubscribe = () => () => {}
 const isMac = () =>
@@ -25,6 +32,28 @@ export function CommandSearch({ items }: { items: SearchItem[] }) {
   const [open, setOpen] = React.useState(false)
   const [query, setQuery] = React.useState("")
   const [active, setActive] = React.useState(0)
+  const [hits, setHits] = React.useState<{ query: string; items: SearchHit[] }>(
+    { query: "", items: [] }
+  )
+  const [searching, setSearching] = React.useState(false)
+  const latest = React.useRef("")
+
+  // Volltext über Datensätze, kurz verzögert, damit nicht jeder Tastendruck abfragt.
+  React.useEffect(() => {
+    const q = query.trim()
+    latest.current = q
+    if (q.length < 2) return
+    const timer = window.setTimeout(async () => {
+      setSearching(true)
+      try {
+        const items = await searchEverything(q)
+        if (latest.current === q) setHits({ query: q, items })
+      } finally {
+        if (latest.current === q) setSearching(false)
+      }
+    }, 220)
+    return () => window.clearTimeout(timer)
+  }, [query])
   // The platform is only known in the browser; the server renders the Ctrl hint.
   const mac = React.useSyncExternalStore(noSubscribe, isMac, () => false)
 
@@ -43,13 +72,19 @@ export function CommandSearch({ items }: { items: SearchItem[] }) {
 
   const matches = React.useMemo(() => {
     const q = query.trim().toLowerCase()
-    return items.filter(
-      (i) =>
-        !q ||
-        i.title.toLowerCase().includes(q) ||
-        i.section.toLowerCase().includes(q)
-    )
-  }, [items, query])
+    const pages = items
+      .filter(
+        (i) =>
+          !q ||
+          i.title.toLowerCase().includes(q) ||
+          i.section.toLowerCase().includes(q)
+      )
+      .map((i) => ({ ...i, section: q ? `Seiten · ${i.section}` : i.section }))
+    const records: SearchItem[] =
+      q.length >= 2 && hits.query === query.trim() ? hits.items : []
+    // Datensätze zuerst: wer etwas Konkretes sucht, will meist dorthin.
+    return [...records, ...(q ? pages.slice(0, 8) : pages)]
+  }, [items, query, hits])
 
   const groups = React.useMemo(() => {
     const bySection = new Map<string, { item: SearchItem; index: number }[]>()
@@ -137,10 +172,14 @@ export function CommandSearch({ items }: { items: SearchItem[] }) {
                   setActive(0)
                 }}
                 onKeyDown={onKeyDown}
-                placeholder="Wohin möchtest du?"
+                placeholder="Seiten, Kunden, Rechnungen, Tickets … durchsuchen"
                 className="h-12 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
               />
-              <Kbd>Esc</Kbd>
+              {searching ? (
+                <Spinner className="size-4 text-muted-foreground" />
+              ) : (
+                <Kbd>Esc</Kbd>
+              )}
             </div>
             <div
               id={listId}
@@ -150,7 +189,9 @@ export function CommandSearch({ items }: { items: SearchItem[] }) {
             >
               {matches.length === 0 ? (
                 <p className="px-3 py-8 text-center text-sm text-muted-foreground">
-                  Nichts gefunden.
+                  {searching
+                    ? "Suche läuft …"
+                    : `Nichts gefunden für „${query.trim()}“.`}
                 </p>
               ) : (
                 groups.map(([section, list]) => (
@@ -160,7 +201,7 @@ export function CommandSearch({ items }: { items: SearchItem[] }) {
                     </p>
                     {list.map(({ item, index }) => (
                       <div
-                        key={item.href}
+                        key={`${item.section}:${item.href}`}
                         id={`${listId}-${index}`}
                         role="option"
                         aria-selected={index === current}
@@ -172,7 +213,14 @@ export function CommandSearch({ items }: { items: SearchItem[] }) {
                             "bg-accent text-accent-foreground"
                         )}
                       >
-                        <span className="flex-1 truncate">{item.title}</span>
+                        <span className="min-w-0 flex-1 truncate">
+                          {item.title}
+                          {item.detail && (
+                            <span className="ml-2 text-muted-foreground">
+                              {item.detail}
+                            </span>
+                          )}
+                        </span>
                         {index === current && (
                           <CornerDownLeftIcon
                             aria-hidden

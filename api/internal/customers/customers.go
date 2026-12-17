@@ -211,7 +211,10 @@ func scan(row pgx.CollectableRow) (Customer, error) {
 func List(ctx context.Context, tx pgx.Tx, a database.Actor, p database.Paging) (database.List[Customer], error) {
 	return database.SelectPage(ctx, tx, p, database.PageQuery{
 		Select: selectCustomer, After: "c.id < $%d", Order: "c.id DESC",
-		Search:   []string{"c.display_name", "c.email", "c.number", "c.city"},
+		Search: []string{"c.display_name", "c.email", "c.number", "c.city"},
+		// Volltext auch über die Kontakthistorie (Notizen, Anrufe, E-Mails).
+		SearchPredicate: `EXISTS (SELECT 1 FROM customer_notes n WHERE n.tenant_id = c.tenant_id AND n.customer_id = c.id
+			AND (strpos(lower(n.body), lower($%[1]d)) > 0 OR strpos(lower(n.subject), lower($%[1]d)) > 0))`,
 		Filters:  map[string]string{"kind": "c.kind", "archived": "(c.archived_at IS NOT NULL)::text", "customerType": customerTypeSQL, "brandKit": "c.brand_kit_enabled::text"},
 		Defaults: map[string]string{"archived": "false"},
 	}, []any{a.TenantID}, scan, func(c Customer) uuid.UUID { return c.ID })

@@ -154,9 +154,11 @@ func listDocuments(ctx context.Context, tx pgx.Tx, a database.Actor, kind string
 		args = append(args, request)
 	}
 	return database.SelectPage(ctx, tx, p, database.PageQuery{
-		Select:  query,
-		After:   "(i.invoice_date, i.id) < (SELECT invoice_date, id FROM invoices WHERE tenant_id = $1 AND id = $%d)",
-		Order:   "i.invoice_date DESC, i.id DESC",
+		Select: query,
+		After:  "(i.invoice_date, i.id) < (SELECT invoice_date, id FROM invoices WHERE tenant_id = $1 AND id = $%d)",
+		Order:  "i.invoice_date DESC, i.id DESC",
+		// Volltext: Nummer, Titel, Kunde, Referenz und die Texte der Positionen.
+		Search:  []string{"i.number", "i.title", "c.display_name", "coalesce(i.external_reference, '')", "i.items::text"},
 		Filters: map[string]string{"id": "i.id::text", "status": "i.status"},
 	}, args, scanDocument, func(i Invoice) uuid.UUID { return i.ID })
 }
