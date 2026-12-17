@@ -144,6 +144,7 @@ export default async function Page({ searchParams }: PageProps<"/customers">) {
             <div className="flex flex-col gap-4">
               <TabLinks
                 label="Kontaktansichten"
+                variant="chips"
                 items={views.map(({ id, label }) => ({
                   href: viewHref(id),
                   label,

@@ -217,7 +217,9 @@ export default async function Page({
           {/* Wie die Zusammenfassung eines Jira-Projekts: links Fortschritt, rechts feste Details. */}
           <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,20rem)]">
             <div className="flex min-w-0 flex-col gap-5">
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div
+                className={`grid gap-px overflow-hidden rounded-xl border bg-card *:rounded-none *:border-0 *:shadow-[1px_0_0_0_var(--color-border),0_1px_0_0_var(--color-border)] ${project.quoteId ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}
+              >
                 <MetricCard
                   label="Genaue Zeit (nur intern)"
                   value={formatSeconds(project.seconds ?? 0)}

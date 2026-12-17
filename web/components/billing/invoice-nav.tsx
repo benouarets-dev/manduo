@@ -4,6 +4,7 @@ export function InvoiceNav({ active }: { active: "invoices" | "inbox" }) {
   return (
     <TabLinks
       label="Rechnungsansichten"
+      variant="chips"
       items={[
         {
           href: "/invoices",

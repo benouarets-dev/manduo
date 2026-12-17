@@ -75,10 +75,32 @@ function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
 function TabLinks({
   label,
   items,
+  variant = "line",
 }: {
   label: string
   items: { href: string; label: string; active: boolean }[]
+  /**
+   * `chips`: ruhige Schnellfilter (wie Notion) – für Filter unterhalb von Ansichts-Reitern, damit
+   * nicht zwei gleich aussehende Reiterleisten übereinander stehen.
+   */
+  variant?: "line" | "chips"
 }) {
+  if (variant === "chips") {
+    return (
+      <nav aria-label={label} className="flex flex-wrap items-center gap-1">
+        {items.map(({ href, label, active }) => (
+          <Link
+            key={href}
+            href={href}
+            aria-current={active ? "page" : undefined}
+            className="inline-flex h-7 items-center rounded-md px-2.5 text-sm text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/35 aria-[current=page]:bg-accent aria-[current=page]:font-medium aria-[current=page]:text-foreground"
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
+    )
+  }
   return (
     <nav
       aria-label={label}

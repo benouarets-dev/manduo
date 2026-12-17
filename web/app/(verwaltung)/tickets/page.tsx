@@ -84,6 +84,7 @@ export default async function Page({ searchParams }: PageProps<"/tickets">) {
             <div className="flex flex-col gap-4">
               <TabLinks
                 label="Ticket-Warteschlangen"
+                variant="chips"
                 items={queues.map(({ value, label }) => {
                   const next = new URLSearchParams(query)
                   for (const key of [

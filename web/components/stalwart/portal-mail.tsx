@@ -133,7 +133,7 @@ function MailOverview({
 }) {
   return (
     <>
-      <div className="grid auto-rows-fr gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid auto-rows-fr gap-px overflow-hidden rounded-xl border bg-card *:rounded-none *:border-0 *:shadow-[1px_0_0_0_var(--color-border),0_1px_0_0_var(--color-border)] sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard
           href="/email/mailboxes"
           icon={MailIcon}

@@ -121,6 +121,7 @@ export function SettingsWorkspace({
     }
   }, [isModal, router])
 
+  const popupRef = React.useRef<HTMLDivElement>(null)
   return (
     <DialogPrimitive.Root
       open
@@ -131,6 +132,8 @@ export function SettingsWorkspace({
       <DialogPrimitive.Portal>
         <DialogPrimitive.Backdrop className="fixed inset-0 z-40 bg-black/45 backdrop-blur-[2px] data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0" />
         <DialogPrimitive.Popup
+          ref={popupRef}
+          initialFocus={popupRef}
           data-slot="settings-dialog"
           className="fixed inset-2 z-40 flex overflow-hidden rounded-2xl border bg-background text-foreground shadow-2xl outline-none sm:inset-3 md:inset-5 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-98"
         >
@@ -156,7 +159,7 @@ export function SettingsWorkspace({
                             scroll={false}
                             href={`/settings?tab=${encodeURIComponent(item.key)}`}
                             aria-current={active ? "page" : undefined}
-                            className={`flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13.5px] transition-colors ${
+                            className={`flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13.5px] transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/35 ${
                               active
                                 ? "bg-muted font-medium text-foreground"
                                 : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"

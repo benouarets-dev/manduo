@@ -127,7 +127,7 @@ export function ExpensesClient({
         )}
       </PageHeader>
       <section
-        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+        className="grid gap-px overflow-hidden rounded-xl border bg-card *:rounded-none *:border-0 *:shadow-[1px_0_0_0_var(--color-border),0_1px_0_0_var(--color-border)] sm:grid-cols-2 lg:grid-cols-4"
         aria-label="Kennzahlen der Belegliste"
       >
         <MetricCard
