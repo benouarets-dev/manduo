@@ -89,11 +89,16 @@ export async function answerAssistant(id: string, answer: string) {
   )
 }
 
-export async function decideAssistant(id: string, approve: boolean, note = "") {
+export async function decideAssistant(
+  id: string,
+  approve: boolean,
+  note = "",
+  changes: Record<string, string> = {}
+) {
   return call(() =>
     api<Session>(path(id, "/approval"), {
       method: "POST",
-      body: { approve, note },
+      body: { approve, note, changes },
     })
   )
 }

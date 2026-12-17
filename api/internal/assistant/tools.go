@@ -35,6 +35,8 @@ type Request struct {
 	Body   any
 	// Key macht schreibende Aufrufe idempotent (Idempotency-Key).
 	Key string
+	// IfMatch ist die erwartete Version bei Änderungen mit Versionsprüfung.
+	IfMatch string
 }
 
 // Tool ist ein Werkzeug des Assistenten.
@@ -50,6 +52,20 @@ type Tool struct {
 	Summary func(args) string
 	// Link verweist auf das Ergebnis, etwa den angelegten Entwurf.
 	Link func(args, map[string]any) (href, label string)
+	// Record ist die Art des Entwurfs (invoice, quote), den das Werkzeug liefert; das Panel
+	// zeigt ihn als Karte.
+	Record string
+	// Before liest den Stand vor einer Änderung, für Vorher/Nachher und die Versionsprüfung.
+	Before func(args) (Request, error)
+	// Editable sind die Felder, die die Person vor der Freigabe ändern darf.
+	Editable []string
+}
+
+func readBefore(path string) func(args) (Request, error) {
+	return func(a args) (Request, error) {
+		id, err := a.id("id")
+		return Request{Method: http.MethodGet, Path: path + id, Query: url.Values{}}, err
+	}
 }
 
 type args map[string]any
@@ -377,7 +393,7 @@ var Tools = []Tool{
 			return Request{Method: http.MethodPost, Path: "/v1/invoices", Body: body}, err
 		},
 		Summary: func(a args) string { return "Rechnungsentwurf „" + a.str("title") + "“ anlegen" },
-		Link:    linkTo("/invoices/", "Rechnungsentwurf")},
+		Link:    linkTo("/invoices/", "Rechnungsentwurf"), Record: "invoice"},
 	{Name: "update_invoice_draft", Label: "Rechnungsentwurf ändern", Kind: KindDraft,
 		Description: "Replace title, dates and all positions of an existing invoice DRAFT. Send the complete list of positions.",
 		Params:      obj([]string{"id", "customerId", "items"}, withID(invoiceProps)),
@@ -390,7 +406,7 @@ var Tools = []Tool{
 			return Request{Method: http.MethodPut, Path: "/v1/invoices/" + id, Body: body}, err
 		},
 		Summary: func(a args) string { return "Rechnungsentwurf ändern" },
-		Link:    linkTo("/invoices/", "Rechnungsentwurf")},
+		Link:    linkTo("/invoices/", "Rechnungsentwurf"), Record: "invoice", Before: readBefore("/v1/invoices/")},
 	{Name: "create_project_invoice_draft", Label: "Rechnungsentwurf aus Projekt", Kind: KindDraft,
 		Description: "Create an invoice DRAFT from the unbilled time of a project.",
 		Params:      obj([]string{"projectId"}, map[string]any{"projectId": idProp}),
@@ -399,7 +415,7 @@ var Tools = []Tool{
 			return Request{Method: http.MethodPost, Path: "/v1/projects/" + id + "/invoice-draft", Body: map[string]any{}}, err
 		},
 		Summary: func(args) string { return "Rechnungsentwurf aus offenen Zeiten anlegen" },
-		Link:    linkTo("/invoices/", "Rechnungsentwurf")},
+		Link:    linkTo("/invoices/", "Rechnungsentwurf"), Record: "invoice"},
 	{Name: "create_quote_draft", Label: "Angebotsentwurf anlegen", Kind: KindDraft,
 		Description: "Create an offer DRAFT. It is never sent; the user reviews and sends it.",
 		Params:      obj([]string{"customerId", "title", "items"}, quoteProps),
@@ -408,7 +424,7 @@ var Tools = []Tool{
 			return Request{Method: http.MethodPost, Path: "/v1/quotes", Body: body}, err
 		},
 		Summary: func(a args) string { return "Angebotsentwurf „" + a.str("title") + "“ anlegen" },
-		Link:    linkTo("/quotes/", "Angebotsentwurf")},
+		Link:    linkTo("/quotes/", "Angebotsentwurf"), Record: "quote"},
 	{Name: "update_quote_draft", Label: "Angebotsentwurf ändern", Kind: KindDraft,
 		Description: "Replace content and all positions of an existing offer DRAFT. Send the complete list of positions.",
 		Params:      obj([]string{"id", "customerId", "title", "items"}, withID(quoteProps)),
@@ -421,7 +437,7 @@ var Tools = []Tool{
 			return Request{Method: http.MethodPut, Path: "/v1/quotes/" + id, Body: body}, err
 		},
 		Summary: func(args) string { return "Angebotsentwurf ändern" },
-		Link:    linkTo("/quotes/", "Angebotsentwurf")},
+		Link:    linkTo("/quotes/", "Angebotsentwurf"), Record: "quote", Before: readBefore("/v1/quotes/")},
 
 	{Name: "add_ticket_note", Label: "Interne Ticketnotiz", Kind: KindConsent,
 		Description: "Add an INTERNAL note to a ticket (not visible to the customer). Needs the user's approval.",
@@ -431,7 +447,8 @@ var Tools = []Tool{
 			return Request{Method: http.MethodPost, Path: "/v1/tickets/" + id + "/messages",
 				Body: map[string]any{"body": a.str("body"), "internal": true}}, err
 		},
-		Summary: func(a args) string { return "Interne Notiz am Ticket: " + truncate(a.str("body"), 300) },
+		Summary:  func(a args) string { return "Interne Notiz am Ticket: " + truncate(a.str("body"), 300) },
+		Editable: []string{"body"},
 		Link: func(a args, _ map[string]any) (string, string) {
 			return "/tickets/" + a.str("ticketId"), "Ticket"
 		}},
@@ -453,7 +470,8 @@ var Tools = []Tool{
 			}
 			return Request{Method: http.MethodPost, Path: "/v1/projects/" + id + "/tasks", Body: body}, err
 		},
-		Summary: func(a args) string { return "Aufgabe „" + a.str("title") + "“ im Projekt anlegen" },
+		Summary:  func(a args) string { return "Aufgabe „" + a.str("title") + "“ im Projekt anlegen" },
+		Editable: []string{"title", "description", "dueDate", "priority"},
 		Link: func(a args, _ map[string]any) (string, string) {
 			return "/projects/" + a.str("projectId"), "Projekt"
 		}},
@@ -474,7 +492,8 @@ var Tools = []Tool{
 			}
 			return Request{Method: http.MethodPost, Path: "/v1/customers/" + id + "/notes", Body: body}, err
 		},
-		Summary: func(a args) string { return "Kontakthistorie ergänzen: " + truncate(a.str("body"), 300) },
+		Summary:  func(a args) string { return "Kontakthistorie ergänzen: " + truncate(a.str("body"), 300) },
+		Editable: []string{"kind", "subject", "body"},
 		Link: func(a args, _ map[string]any) (string, string) {
 			return "/customers/" + a.str("customerId"), "Kunde"
 		}},
@@ -505,7 +524,8 @@ var Tools = []Tool{
 			}
 			return "Neuen Kunden „" + name + "“ anlegen"
 		},
-		Link: linkTo("/customers/", "Kunde")},
+		Editable: []string{"name", "firstName", "lastName", "email", "phone", "street", "postalCode", "city", "country"},
+		Link:     linkTo("/customers/", "Kunde")},
 
 	{Name: "ask_user", Label: "Frage", Kind: KindAsk,
 		Description: "Ask the user a question when information is missing or ambiguous. Offer short options when possible.",

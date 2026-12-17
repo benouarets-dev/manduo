@@ -7,13 +7,22 @@ import {
   ChevronRightIcon,
   CopyIcon,
   MapPinIcon,
+  PencilIcon,
   RotateCcwIcon,
   SquareIcon,
   XIcon,
 } from "lucide-react"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
-import { useEffect, useMemo, useRef, useState, useTransition } from "react"
+import { usePathname, useRouter } from "next/navigation"
+import {
+  createContext,
+  use,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from "react"
 import { toast } from "sonner"
 
 import { Spinner } from "@/components/ui/spinner"
@@ -31,8 +40,39 @@ import {
 } from "./actions"
 import { pageContext } from "./context"
 import { AssistantMarkdown } from "./markdown"
+import { asChanges, asRecord, ChangeList, RecordCard } from "./record-card"
 
 const working = (s?: Session["status"]) => s === "queued" || s === "running"
+
+/** Je Entwurf zeigt nur der jüngste Schritt die Karte; ältere Stände wären veraltet. */
+const LatestRecords = createContext<Set<string>>(new Set())
+
+function latestRecords(events: AssistantEvent[]) {
+  const last = new Map<string, string>()
+  for (const e of events) {
+    const record = asRecord(e.data.record)
+    if (record) last.set(record.id, e.id)
+  }
+  return new Set(last.values())
+}
+
+/** Ergebnis eines Schritts, das die offene Seite betrifft (für die Live-Aktualisierung). */
+function resultPath(e: AssistantEvent) {
+  if (e.status !== "done") return ""
+  const href = text(e.data, "href")
+  return href.split(/[?#]/)[0]
+}
+
+/** Lässt den Inhaltsbereich kurz aufleuchten, wenn der Assistent ihn geändert hat. */
+function flashMain() {
+  const main = document.getElementById("main-content")
+  if (!main) return
+  main.removeAttribute("data-assistant-flash")
+  // Neustart der Animation erzwingen.
+  void main.offsetWidth
+  main.setAttribute("data-assistant-flash", "")
+  window.setTimeout(() => main.removeAttribute("data-assistant-flash"), 1800)
+}
 
 function merge(list: AssistantEvent[], incoming: AssistantEvent[]) {
   if (incoming.length === 0) return list
@@ -128,6 +168,7 @@ export function SessionView({
   className?: string
 }) {
   const pathname = usePathname()
+  const router = useRouter()
   const context = pageContext(pathname)
   const [session, setSession] = useState<Session | null>(
     initial?.session ?? null
@@ -155,6 +196,26 @@ export function SessionView({
   useEffect(() => {
     if (session) onSession?.(session)
   }, [session, onSession])
+
+  // Live mitansehen: Ändert der Assistent, was gerade offen ist, lädt die Seite ihre Daten neu
+  // und zeigt kurz, dass sich etwas getan hat. Bereits bekannte Ergebnisse lösen nichts aus.
+  const seen = useRef<Set<string> | null>(null)
+  useEffect(() => {
+    if (seen.current === null) {
+      seen.current = new Set(events.filter(resultPath).map((e) => e.id))
+      return
+    }
+    const fresh = events.filter(
+      (e) => resultPath(e) && !seen.current?.has(e.id)
+    )
+    if (fresh.length === 0) return
+    for (const e of fresh) seen.current.add(e.id)
+    const here = fresh.find((e) => resultPath(e) === pathname)
+    const below = fresh.some((e) => resultPath(e).startsWith(pathname + "/"))
+    if (!here && !below) return
+    router.refresh()
+    if (here) flashMain()
+  }, [events, pathname, router])
 
   // Live-Strom: neue und geänderte Einträge kommen, sobald der Worker sie schreibt.
   useEffect(() => {
@@ -214,6 +275,7 @@ export function SessionView({
   }
 
   const grouped = useMemo(() => blocks(events), [events])
+  const latest = useMemo(() => latestRecords(events), [events])
   const stepRunning = events.some(
     (e) => e.kind === "tool" && e.status === "running"
   )
@@ -238,63 +300,67 @@ export function SessionView({
             }}
           />
         ) : (
-          <div className="space-y-5">
-            {grouped.map((block, index) =>
-              block.kind === "user" ? (
-                <Bubble key={block.event.id} at={block.event.createdAt}>
-                  {text(block.event.data, "text")}
-                </Bubble>
-              ) : (
+          <LatestRecords value={latest}>
+            <div className="space-y-5">
+              {grouped.map((block, index) =>
+                block.kind === "user" ? (
+                  <Bubble key={block.event.id} at={block.event.createdAt}>
+                    {text(block.event.data, "text")}
+                  </Bubble>
+                ) : (
+                  <Rail
+                    key={block.events[0].id}
+                    events={block.events}
+                    session={session}
+                    busy={pending}
+                    finalMessage={finalMessage}
+                    thinking={
+                      index === grouped.length - 1 &&
+                      working(session?.status) &&
+                      !stepRunning
+                    }
+                    onAnswer={(answer) =>
+                      session && update(answerAssistant(session.id, answer))
+                    }
+                    onDecide={(approve, note, changes) =>
+                      session &&
+                      update(
+                        decideAssistant(session.id, approve, note, changes)
+                      )
+                    }
+                  />
+                )
+              )}
+              {grouped.at(-1)?.kind === "user" && working(session?.status) && (
                 <Rail
-                  key={block.events[0].id}
-                  events={block.events}
+                  events={[]}
                   session={session}
                   busy={pending}
-                  finalMessage={finalMessage}
-                  thinking={
-                    index === grouped.length - 1 &&
-                    working(session?.status) &&
-                    !stepRunning
-                  }
-                  onAnswer={(answer) =>
-                    session && update(answerAssistant(session.id, answer))
-                  }
-                  onDecide={(approve, note) =>
-                    session &&
-                    update(decideAssistant(session.id, approve, note))
-                  }
+                  thinking
+                  onAnswer={() => {}}
+                  onDecide={() => {}}
                 />
-              )
-            )}
-            {grouped.at(-1)?.kind === "user" && working(session?.status) && (
-              <Rail
-                events={[]}
-                session={session}
-                busy={pending}
-                thinking
-                onAnswer={() => {}}
-                onDecide={() => {}}
-              />
-            )}
-            {session?.status === "failed" && (
-              <div className="flex flex-wrap items-center gap-3 pl-5 text-[13px]">
-                {session.error && (
-                  <span role="alert" className="text-destructive">
-                    {session.error}
-                  </span>
-                )}
-                <button
-                  type="button"
-                  disabled={pending}
-                  onClick={() => send("Bitte versuche es erneut.")}
-                  className="inline-flex items-center gap-1.5 font-medium text-foreground hover:underline focus-visible:underline focus-visible:outline-none disabled:opacity-50"
-                >
-                  <RotateCcwIcon aria-hidden className="size-3.5" />
-                  Erneut versuchen
-                </button>
-              </div>
-            )}
-          </div>
+              )}
+              {session?.status === "failed" && (
+                <div className="flex flex-wrap items-center gap-3 pl-5 text-[13px]">
+                  {session.error && (
+                    <span role="alert" className="text-destructive">
+                      {session.error}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() => send("Bitte versuche es erneut.")}
+                    className="inline-flex items-center gap-1.5 font-medium text-foreground hover:underline focus-visible:underline focus-visible:outline-none disabled:opacity-50"
+                  >
+                    <RotateCcwIcon aria-hidden className="size-3.5" />
+                    Erneut versuchen
+                  </button>
+                </div>
+              )}
+            </div>
+          </LatestRecords>
         )}
       </div>
 
@@ -488,7 +554,11 @@ function Rail({
   thinking: boolean
   finalMessage?: string
   onAnswer: (answer: string) => void
-  onDecide: (approve: boolean, note: string) => void
+  onDecide: (
+    approve: boolean,
+    note: string,
+    changes: Record<string, string>
+  ) => void
 }) {
   const list = useMemo(() => items(events), [events])
   return (
@@ -568,6 +638,8 @@ const approvalNote: Record<string, string> = {
 
 function Step({ event }: { event: AssistantEvent }) {
   const data = event.data
+  const latest = use(LatestRecords)
+  const record = asRecord(data.record)
   const href = text(data, "href")
   const summary = text(data, "summary")
   const label = text(data, "label")
@@ -576,12 +648,21 @@ function Step({ event }: { event: AssistantEvent }) {
   const query = summary.startsWith(label + ": ")
     ? summary.slice(label.length + 2)
     : ""
+  const card = !!record && latest.has(event.id)
   const detail =
     event.kind === "approval"
-      ? [approvalNote[event.status], result].filter(Boolean).join(" · ")
+      ? [
+          approvalNote[event.status],
+          Array.isArray(data.edited) ? "von dir angepasst" : "",
+          result,
+        ]
+          .filter(Boolean)
+          .join(" · ")
       : event.status === "running"
         ? query
-        : result || query
+        : card
+          ? ""
+          : result || query
   return (
     <li
       className="relative text-[13px] leading-5 motion-safe:animate-in motion-safe:fade-in"
@@ -610,7 +691,7 @@ function Step({ event }: { event: AssistantEvent }) {
         {label}
       </span>
       {detail && <span className="text-muted-foreground"> · {detail}</span>}
-      {href && (
+      {href && !card && (
         <Link
           href={href}
           className="ml-2 inline-flex items-center gap-0.5 font-medium text-foreground underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none"
@@ -622,6 +703,8 @@ function Step({ event }: { event: AssistantEvent }) {
       {text(data, "error") && (
         <p className="text-destructive">{text(data, "error")}</p>
       )}
+      {"changes" in data && <ChangeList changes={asChanges(data.changes)} />}
+      {card && <RecordCard record={record} />}
     </li>
   )
 }
@@ -639,7 +722,11 @@ function RailItem({
   busy: boolean
   final: boolean
   onAnswer: (answer: string) => void
-  onDecide: (approve: boolean, note: string) => void
+  onDecide: (
+    approve: boolean,
+    note: string,
+    changes: Record<string, string>
+  ) => void
 }) {
   const data = event.data
   const open = event.status === "pending"
@@ -812,10 +899,10 @@ function QuestionCard({
 /** Lesbare Felder der geplanten Aktion; IDs stehen nur in den Rohdaten. */
 const fieldLabels: Record<string, string> = {
   title: "Titel",
+  kind: "Art",
   subject: "Betreff",
   body: "Text",
   description: "Beschreibung",
-  kind: "Art",
   name: "Name",
   firstName: "Vorname",
   lastName: "Nachname",
@@ -829,33 +916,41 @@ const fieldLabels: Record<string, string> = {
   priority: "Priorität",
 }
 
-const valueLabels: Record<string, string> = {
-  note: "Notiz",
-  call: "Anruf",
-  email: "E-Mail",
-  meeting: "Termin",
-  organization: "Firma",
-  person: "Person",
-  low: "Niedrig",
-  medium: "Mittel",
-  high: "Hoch",
+/** Auswahlfelder; die Werte entsprechen den enum-Werten der Werkzeuge. */
+const choices: Record<string, Record<string, string>> = {
+  kind: { note: "Notiz", call: "Anruf", email: "E-Mail", meeting: "Termin" },
+  priority: { low: "Niedrig", medium: "Mittel", high: "Hoch" },
 }
 
-function fields(args: unknown) {
-  if (!args || typeof args !== "object") return []
-  return Object.entries(args as Record<string, unknown>)
-    .filter(
-      ([key, value]) =>
-        key in fieldLabels &&
-        (typeof value === "string" || typeof value === "number") &&
-        String(value).trim() !== ""
-    )
-    .map(([key, value]) => ({
-      label: fieldLabels[key],
-      value: valueLabels[String(value)] ?? String(value),
-      long: key === "body" || key === "description",
-    }))
+const customerKinds: Record<string, string> = {
+  organization: "Firma",
+  person: "Person",
 }
+
+const longFields = new Set(["body", "description"])
+
+const dateFormat = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium" })
+
+function display(key: string, value: string) {
+  if (choices[key]?.[value]) return choices[key][value]
+  if (key === "kind" && customerKinds[value]) return customerKinds[value]
+  if (key === "dueDate" && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return dateFormat.format(new Date(value + "T00:00:00"))
+  }
+  return value
+}
+
+function argumentValues(args: unknown): Record<string, string> {
+  if (!args || typeof args !== "object") return {}
+  return Object.fromEntries(
+    Object.entries(args as Record<string, unknown>).flatMap(([k, v]) =>
+      typeof v === "string" || typeof v === "number" ? [[k, String(v)]] : []
+    )
+  )
+}
+
+const fieldClass =
+  "w-full rounded-lg border bg-background px-2.5 py-1.5 text-[13px] outline-none focus:border-ring/50 focus:ring-3 focus:ring-ring/15"
 
 function ApprovalCard({
   event,
@@ -866,50 +961,165 @@ function ApprovalCard({
   event: AssistantEvent
   open: boolean
   busy: boolean
-  onDecide: (approve: boolean, note: string) => void
+  onDecide: (
+    approve: boolean,
+    note: string,
+    changes: Record<string, string>
+  ) => void
 }) {
-  const [rejecting, setRejecting] = useState(false)
+  const [mode, setMode] = useState<"view" | "edit" | "reject">("view")
   const [note, setNote] = useState("")
-  const list = fields(event.data.arguments)
+  const original = useMemo(
+    () => argumentValues(event.data.arguments),
+    [event.data.arguments]
+  )
+  const editable = useMemo(
+    () =>
+      Array.isArray(event.data.editable)
+        ? (event.data.editable as unknown[]).filter(
+            (k): k is string => typeof k === "string" && k in fieldLabels
+          )
+        : [],
+    [event.data.editable]
+  )
+  const [values, setValues] = useState<Record<string, string>>(original)
+  const changes = Object.fromEntries(
+    editable.flatMap((k) =>
+      (values[k] ?? "") !== (original[k] ?? "") ? [[k, values[k] ?? ""]] : []
+    )
+  )
+  const changed = Object.keys(changes).length
+  // Felder in fester Reihenfolge; beim Bearbeiten auch leere, die sich ändern lassen.
+  const shown = Object.keys(fieldLabels).filter(
+    (k) =>
+      (original[k] ?? "").trim() !== "" ||
+      (mode === "edit" && editable.includes(k))
+  )
+  const firstField = useRef<HTMLElement | null>(null)
+
+  useEffect(() => {
+    if (mode === "edit") firstField.current?.focus()
+  }, [mode])
+
   return (
     <Card eyebrow={`Freigabe · ${text(event.data, "label")}`}>
-      {list.length > 0 ? (
-        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-[13px]">
-          {list.map((f) => (
-            <div key={f.label} className="contents">
-              <dt className="text-muted-foreground">{f.label}</dt>
-              <dd
-                className={cn(
-                  "min-w-0",
-                  f.long ? "whitespace-pre-wrap" : "truncate"
-                )}
-              >
-                {f.value}
-              </dd>
-            </div>
-          ))}
-        </dl>
+      {shown.length > 0 ? (
+        mode === "edit" ? (
+          <div className="space-y-2.5">
+            {shown.map((key, index) => {
+              const id = `${event.id}-${key}`
+              const value = values[key] ?? ""
+              const ref = (el: HTMLElement | null) => {
+                if (index === 0) firstField.current = el
+              }
+              const set = (v: string) =>
+                setValues((prev) => ({ ...prev, [key]: v }))
+              const locked = !editable.includes(key)
+              return (
+                <div key={key} className="space-y-1">
+                  <label
+                    htmlFor={id}
+                    className="flex items-center gap-1.5 text-[12px] text-muted-foreground"
+                  >
+                    {fieldLabels[key]}
+                    {(values[key] ?? "") !== (original[key] ?? "") && (
+                      <span className="size-1.5 rounded-full bg-amber-500" />
+                    )}
+                  </label>
+                  {locked ? (
+                    <p id={id} className="text-[13px]">
+                      {display(key, value)}
+                    </p>
+                  ) : choices[key] ? (
+                    <select
+                      id={id}
+                      ref={ref}
+                      value={value}
+                      onChange={(e) => set(e.target.value)}
+                      className={cn(fieldClass, "h-8 py-0")}
+                    >
+                      {Object.entries(choices[key]).map(([v, label]) => (
+                        <option key={v} value={v}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  ) : longFields.has(key) ? (
+                    <textarea
+                      id={id}
+                      ref={ref}
+                      value={value}
+                      maxLength={8000}
+                      onChange={(e) => set(e.target.value)}
+                      className={cn(
+                        fieldClass,
+                        "[field-sizing:content] max-h-60 min-h-20 resize-none"
+                      )}
+                    />
+                  ) : (
+                    <input
+                      id={id}
+                      ref={ref}
+                      type={
+                        key === "dueDate"
+                          ? "date"
+                          : key === "email"
+                            ? "email"
+                            : "text"
+                      }
+                      value={value}
+                      maxLength={key === "dueDate" ? 10 : 500}
+                      onChange={(e) => set(e.target.value)}
+                      className={cn(fieldClass, "h-8 py-0")}
+                    />
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        ) : (
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-[13px]">
+            {shown.map((key) => (
+              <div key={key} className="contents">
+                <dt className="text-muted-foreground">{fieldLabels[key]}</dt>
+                <dd
+                  className={cn(
+                    "min-w-0",
+                    longFields.has(key) ? "whitespace-pre-wrap" : "truncate",
+                    changes[key] !== undefined && "font-medium"
+                  )}
+                >
+                  {display(key, values[key] ?? "")}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        )
       ) : (
         <p className="text-sm leading-relaxed whitespace-pre-wrap">
           {text(event.data, "summary")}
         </p>
       )}
-      <details className="group text-[12px] text-muted-foreground">
-        <summary className="cursor-pointer list-none hover:text-foreground">
-          <span className="group-open:hidden">Rohdaten anzeigen</span>
-          <span className="hidden group-open:inline">Rohdaten ausblenden</span>
-        </summary>
-        <pre className="mt-2 max-h-48 overflow-auto rounded-lg bg-muted/60 p-3 font-mono text-[11px] break-all whitespace-pre-wrap">
-          {JSON.stringify(event.data.arguments ?? {}, null, 2)}
-        </pre>
-      </details>
+      {mode !== "edit" && (
+        <details className="group text-[12px] text-muted-foreground">
+          <summary className="cursor-pointer list-none hover:text-foreground">
+            <span className="group-open:hidden">Rohdaten anzeigen</span>
+            <span className="hidden group-open:inline">
+              Rohdaten ausblenden
+            </span>
+          </summary>
+          <pre className="mt-2 max-h-48 overflow-auto rounded-lg bg-muted/60 p-3 font-mono text-[11px] break-all whitespace-pre-wrap">
+            {JSON.stringify(event.data.arguments ?? {}, null, 2)}
+          </pre>
+        </details>
+      )}
       {open &&
-        (rejecting ? (
+        (mode === "reject" ? (
           <form
             className="space-y-2"
             onSubmit={(e) => {
               e.preventDefault()
-              onDecide(false, note)
+              onDecide(false, note, {})
             }}
           >
             <input
@@ -932,7 +1142,7 @@ function ApprovalCard({
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => setRejecting(false)}
+                onClick={() => setMode("view")}
                 className={cn(pill, "hover:bg-muted")}
               >
                 Zurück
@@ -940,24 +1150,58 @@ function ApprovalCard({
             </div>
           </form>
         ) : (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               disabled={busy}
-              onClick={() => onDecide(true, "")}
+              onClick={() => onDecide(true, "", changes)}
               className={cn(pill, "bg-foreground text-background")}
             >
               <CheckIcon aria-hidden className="size-3.5" />
-              Freigeben
+              {changed > 0 ? "Geändert freigeben" : "Freigeben"}
             </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => setRejecting(true)}
-              className={cn(pill, "hover:bg-muted")}
-            >
-              Ablehnen
-            </button>
+            {mode === "edit" ? (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setValues(original)
+                  setMode("view")
+                }}
+                className={cn(pill, "hover:bg-muted")}
+              >
+                Änderungen verwerfen
+              </button>
+            ) : (
+              <>
+                {editable.length > 0 && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => setMode("edit")}
+                    className={cn(pill, "hover:bg-muted")}
+                  >
+                    <PencilIcon aria-hidden className="size-3.5" />
+                    Bearbeiten
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setMode("reject")}
+                  className={cn(pill, "hover:bg-muted")}
+                >
+                  Ablehnen
+                </button>
+              </>
+            )}
+            {changed > 0 && mode === "view" && (
+              <span className="text-[12px] text-muted-foreground">
+                {changed === 1
+                  ? "1 Feld geändert"
+                  : `${changed} Felder geändert`}
+              </span>
+            )}
           </div>
         ))}
     </Card>

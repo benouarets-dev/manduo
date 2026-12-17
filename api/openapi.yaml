@@ -4949,7 +4949,7 @@ paths:
     post:
       operationId: decideAssistantApproval
       summary: Vorgeschlagene Aktion freigeben (der Worker führt sie aus) oder ablehnen
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [approve], properties: { approve: { type: boolean }, note: { type: string, maxLength: 1000 } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [approve], properties: { approve: { type: boolean }, note: { type: string, maxLength: 1000 }, changes: { type: object, description: "Vor der Freigabe geänderte Felder (nur die im Ereignis unter editable genannten)", additionalProperties: { type: string, maxLength: 8000 } } } } } } }
       responses:
         "200": { description: Eingeplant, content: { application/json: { schema: { $ref: "#/components/schemas/AssistantSession" } } } }
         default: { $ref: "#/components/responses/Problem" }

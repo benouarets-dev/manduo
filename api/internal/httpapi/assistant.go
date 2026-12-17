@@ -92,13 +92,14 @@ func (s *server) assistantRoutes(mux *http.ServeMux) {
 	})))
 	mux.HandleFunc("POST /v1/assistant/sessions/{id}/approval", s.staff(everyone, session(func(c call, id uuid.UUID) (result, error) {
 		var in struct {
-			Approve bool   `json:"approve"`
-			Note    string `json:"note"`
+			Approve bool              `json:"approve"`
+			Note    string            `json:"note"`
+			Changes map[string]string `json:"changes"`
 		}
 		if err := decode(c, &in); err != nil {
 			return result{}, err
 		}
-		return ok(svc.Decide(c.ctx, c.tx, c.actor, id, in.Approve, in.Note))
+		return ok(svc.Decide(c.ctx, c.tx, c.actor, id, in.Approve, in.Note, in.Changes))
 	})))
 	mux.HandleFunc("POST /v1/assistant/sessions/{id}/cancel", s.staff(everyone, session(func(c call, id uuid.UUID) (result, error) {
 		return ok(svc.Cancel(c.ctx, c.tx, c.actor, id))
@@ -221,6 +222,9 @@ func NewAssistantCaller(pool *pgxpool.Pool, box *secrets.Box, log *slog.Logger, 
 		}
 		if req.Key != "" && req.Method == http.MethodPost {
 			r.Header.Set("Idempotency-Key", req.Key)
+		}
+		if req.IfMatch != "" {
+			r.Header.Set("If-Match", req.IfMatch)
 		}
 		out := &mcpAPIResponse{header: make(http.Header)}
 		handler.ServeHTTP(out, r)

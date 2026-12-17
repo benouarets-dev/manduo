@@ -354,3 +354,93 @@ func TestAssistantAddonBooking(t *testing.T) {
 		t.Fatal("tenant could extend its addon")
 	}
 }
+
+func TestAssistantEditedApprovalAndDraftChanges(t *testing.T) {
+	ai := &fakeAI{}
+	server := httptest.NewServer(ai)
+	defer server.Close()
+	t.Setenv("MANDUO_AI_URL", server.URL)
+	t.Setenv("MANDUO_AI_TOKEN", "test-token")
+	e := setup(t)
+	runner := assistantRunner(t, e, server.URL)
+	activateAssistant(t, e, tenantA)
+
+	status, body := e.do("POST", "/v1/customers", userA, tenantA, `{"kind":"organization","name":"Karten Bau GmbH"}`)
+	e.expect(201, status, body)
+	customer := body["id"].(string)
+
+	// Angebotsentwurf anlegen und danach ändern: Karte und Vorher/Nachher im Protokoll.
+	var quote string
+	ai.push(
+		toolCall("create_quote_draft", map[string]any{"customerId": customer, "title": "Website",
+			"items": []any{map[string]any{"name": "Konzept", "quantity": 2, "unit": "Std", "unitPrice": 100}}}),
+		func(msgs []map[string]any) map[string]any {
+			var out map[string]any
+			_ = json.Unmarshal([]byte(msgs[len(msgs)-1]["content"].(string)), &out)
+			quote, _ = out["id"].(string)
+			return toolCall("update_quote_draft", map[string]any{"id": quote, "customerId": customer, "title": "Website",
+				"items": []any{
+					map[string]any{"name": "Konzept", "quantity": 3, "unit": "Std", "unitPrice": 100},
+					map[string]any{"name": "Design", "quantity": 1, "unit": "pauschal", "unitPrice": 500},
+				}})(msgs)
+		},
+		say("Entwurf steht."),
+	)
+	status, body = e.do("POST", "/v1/assistant/sessions", userA, tenantA, `{"message":"Angebot Website"}`)
+	e.expect(201, status, body)
+	session := body["id"].(string)
+	runAssistant(t, runner)
+
+	status, body = e.do("GET", "/v1/assistant/sessions/"+session, userA, tenantA, "")
+	e.expect(200, status, body)
+	var created, updated map[string]any
+	for _, raw := range body["events"].([]any) {
+		ev := raw.(map[string]any)
+		data := ev["data"].(map[string]any)
+		switch data["tool"] {
+		case "create_quote_draft":
+			created = data
+		case "update_quote_draft":
+			if ev["status"] != "done" {
+				t.Fatalf("update failed: %v", ev)
+			}
+			updated = data
+		}
+	}
+	rec, _ := created["record"].(map[string]any)
+	if rec == nil || rec["type"] != "quote" || rec["customer"] != "Karten Bau GmbH" || rec["netCents"] != float64(20000) {
+		t.Fatalf("record: %v", created["record"])
+	}
+	diff, _ := json.Marshal(updated["changes"])
+	for _, want := range []string{"Menge 2 Std", "Menge 3 Std", "Neue Position", "Design", "200,00 €", "800,00 €"} {
+		if !strings.Contains(string(diff), want) {
+			t.Fatalf("changes missing %q: %s", want, diff)
+		}
+	}
+	if n := e.count(`SELECT count(*) FROM quotes WHERE id = '` + quote + `' AND status = 'draft'`); n != 1 {
+		t.Fatalf("quote not draft")
+	}
+
+	// Freigabe mit Änderung: nur erlaubte Felder, gültige Werte, ausgeführt wird die geänderte Fassung.
+	ai.push(toolCall("add_customer_note", map[string]any{"customerId": customer, "body": "Angebot vorbereitet."}),
+		say("Notiert."))
+	status, body = e.do("POST", "/v1/assistant/sessions/"+session+"/messages", userA, tenantA, `{"message":"Notiere das"}`)
+	e.expect(200, status, body)
+	runAssistant(t, runner)
+	status, body = e.do("POST", "/v1/assistant/sessions/"+session+"/approval", userA, tenantA, `{"approve":true,"changes":{"customerId":"`+uuid.NewString()+`"}}`)
+	e.expect(422, status, body)
+	status, body = e.do("POST", "/v1/assistant/sessions/"+session+"/approval", userA, tenantA, `{"approve":true,"changes":{"kind":"fax"}}`)
+	e.expect(422, status, body)
+	status, body = e.do("POST", "/v1/assistant/sessions/"+session+"/approval", userA, tenantA, `{"approve":true,"changes":{"body":"Angebot Website vorbereitet, Rückruf Freitag.","kind":"call","subject":"Rückruf"}}`)
+	e.expect(200, status, body)
+	runAssistant(t, runner)
+	if n := e.count(`SELECT count(*) FROM customer_notes WHERE customer_id = '` + customer + `' AND body = 'Angebot Website vorbereitet, Rückruf Freitag.' AND kind = 'call'`); n != 1 {
+		t.Fatalf("edited note not written")
+	}
+	ai.mu.Lock()
+	last := ai.seen[len(ai.seen)-1]
+	ai.mu.Unlock()
+	if tool := last[len(last)-1]; !strings.Contains(tool["content"].(string), "Angaben geändert (kind, subject, body)") {
+		t.Fatalf("edit hint missing: %v", tool["content"])
+	}
+}

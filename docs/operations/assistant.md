@@ -43,7 +43,17 @@ als Markdown dargestellt; Freigaben zeigen die Felder lesbar, die Rohdaten auf W
 5. Bei einer Frage (`waiting_input`) oder einer nötigen Freigabe (`waiting_approval`) hält der
    Auftrag an und die Person bekommt eine Benachrichtigung. Antwort oder Freigabe stellen ihn
    wieder in die Warteschlange. Abgelehnte Aktionen gehen mit dem Hinweis an das Modell zurück.
-6. Ohne Werkzeugaufruf endet der Durchgang (`idle`) mit einer Zusammenfassung und einer
+   Vor der Freigabe kann die Person die Felder ändern, die das Werkzeug unter `Editable` nennt
+   (`changes` in `POST …/approval`). Auswahlfelder müssen einen erlaubten Wert haben, und der
+   Aufruf muss sich weiter bauen lassen. Ausgeführt wird die geänderte Fassung. Das Modell
+   erfährt, welche Felder die Person angepasst hat.
+6. Entwurfswerkzeuge schreiben eine Kurzfassung des Entwurfs (`record`: Kunde, Positionen,
+   Summen) ins Protokoll; das Panel zeigt sie als Karte mit „Prüfen“ und, bei Angeboten,
+   „Verwerfen“ (durch die Person, nicht den Assistenten). Änderungswerkzeuge lesen vorher den
+   alten Stand (`Before`), schicken dessen Version als `If-Match` und legen ein Vorher/Nachher
+   (`changes`) ab. Betrifft ein Ergebnis die offene Seite, lädt sie ihre Daten neu und leuchtet
+   kurz auf.
+7. Ohne Werkzeugaufruf endet der Durchgang (`idle`) mit einer Zusammenfassung und einer
    Benachrichtigung. Nach 16 Modellaufrufen pausiert der Auftrag; „weiter“ setzt ihn fort.
 
 ## Was der Assistent darf

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -326,7 +327,7 @@ func (s *Service) Answer(ctx context.Context, tx pgx.Tx, a database.Actor, id uu
 }
 
 // Decide gibt eine geplante Aktion frei oder lehnt sie ab. Ausgeführt wird sie vom Worker.
-func (s *Service) Decide(ctx context.Context, tx pgx.Tx, a database.Actor, id uuid.UUID, approve bool, note string) (Session, error) {
+func (s *Service) Decide(ctx context.Context, tx pgx.Tx, a database.Actor, id uuid.UUID, approve bool, note string, edits map[string]string) (Session, error) {
 	note = truncate(strings.TrimSpace(note), 1000)
 	if approve {
 		if err := s.ready(ctx, tx, a); err != nil {
@@ -342,7 +343,17 @@ func (s *Service) Decide(ctx context.Context, tx pgx.Tx, a database.Actor, id uu
 	}
 	if approve {
 		p["decision"] = "approved"
-		if err := updateEvent(ctx, tx, a.TenantID, pendingEvent(p), "approved", map[string]any{}); err != nil {
+		data := map[string]any{}
+		if len(edits) > 0 {
+			changed, err := applyEdits(p, edits)
+			if err != nil {
+				return Session{}, err
+			}
+			if changed != nil {
+				data["arguments"], data["summary"], data["edited"] = changed.args, changed.summary, changed.keys
+			}
+		}
+		if err := updateEvent(ctx, tx, a.TenantID, pendingEvent(p), "approved", data); err != nil {
 			return Session{}, err
 		}
 		return queue(ctx, tx, a, id, msgs, p)
@@ -430,4 +441,72 @@ func (s *Service) Get(ctx context.Context, tx pgx.Tx, a database.Actor, id uuid.
 		events = []Event{}
 	}
 	return Detail{Session: sess, Events: events}, err
+}
+
+// editable nennt die Felder, die die Person vor der Freigabe ändern darf.
+func editable(t *Tool) []string {
+	if t.Editable == nil {
+		return []string{}
+	}
+	return t.Editable
+}
+
+type edited struct {
+	args    args
+	summary string
+	keys    []string
+}
+
+// applyEdits übernimmt Änderungen der Person in die wartende Aktion. Nur freigegebene Felder
+// zählen; Auswahlfelder müssen einen erlaubten Wert haben, und der Aufruf muss sich weiter bauen
+// lassen. Ohne echte Änderung bleibt alles wie vorgeschlagen (nil).
+func applyEdits(p map[string]any, edits map[string]string) (*edited, error) {
+	tool := toolIndex[str(p["name"])]
+	if tool == nil || tool.Kind != KindConsent {
+		return nil, ErrState
+	}
+	var a args
+	if err := json.Unmarshal([]byte(str(p["arguments"])), &a); err != nil || a == nil {
+		a = args{}
+	}
+	props, _ := tool.Params["properties"].(map[string]any)
+	var keys []string
+	for _, key := range tool.Editable {
+		value, ok := edits[key]
+		if !ok {
+			continue
+		}
+		value = strings.TrimSpace(value)
+		if utf8.RuneCountInString(value) > 8000 {
+			return nil, customers.ValidationError{key: "Höchstens 8000 Zeichen."}
+		}
+		if spec, ok := props[key].(map[string]any); ok && value != "" {
+			if allowed, ok := spec["enum"].([]string); ok && !slices.Contains(allowed, value) {
+				return nil, customers.ValidationError{key: "Dieser Wert ist nicht erlaubt."}
+			}
+		}
+		if a.str(key) == value {
+			continue
+		}
+		a[key] = value
+		keys = append(keys, key)
+	}
+	for key := range edits {
+		if !slices.Contains(tool.Editable, key) {
+			return nil, customers.ValidationError{key: "Dieses Feld lässt sich nicht ändern."}
+		}
+	}
+	if len(keys) == 0 {
+		return nil, nil
+	}
+	if _, err := tool.Build(a); err != nil {
+		return nil, customers.ValidationError{"changes": err.Error()}
+	}
+	raw, err := json.Marshal(a)
+	if err != nil {
+		return nil, err
+	}
+	out := &edited{args: a, summary: tool.Summary(a), keys: keys}
+	p["arguments"], p["summary"], p["edited"] = string(raw), out.summary, strings.Join(keys, ", ")
+	return out, nil
 }

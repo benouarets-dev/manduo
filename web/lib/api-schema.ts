@@ -32981,6 +32981,10 @@ export interface operations {
                 "application/json": {
                     approve: boolean;
                     note?: string;
+                    /** @description Vor der Freigabe geänderte Felder (nur die im Ereignis unter editable genannten) */
+                    changes?: {
+                        [key: string]: string;
+                    };
                 };
             };
         };

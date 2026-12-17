@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -267,6 +268,9 @@ func (r *Runner) process(ctx context.Context, j *job) error {
 		if err != nil {
 			return err
 		}
+		if edited := str(p["edited"]); edited != "" {
+			content = "Hinweis: Die Person hat vor der Freigabe Angaben geändert (" + edited + "). Ausgeführt wurde die geänderte Fassung.\n" + content
+		}
 		j.messages = append(j.messages, Message{Role: "tool", Name: tool.Name, ToolCallID: str(p["toolCallId"]), Content: content})
 		j.pending = nil
 		if err := r.save(ctx, j, func(tx pgx.Tx) error {
@@ -396,7 +400,7 @@ ON CONFLICT (tenant_id, month) DO UPDATE SET input_tokens = assistant_usage.inpu
 			}
 			return r.save(ctx, j, func(tx pgx.Tx) error {
 				summary := tool.Summary(a)
-				id, err := insertEvent(ctx, tx, j.tenant, j.id, "approval", "pending", map[string]any{"tool": tool.Name, "label": tool.Label, "summary": summary, "arguments": a})
+				id, err := insertEvent(ctx, tx, j.tenant, j.id, "approval", "pending", map[string]any{"tool": tool.Name, "label": tool.Label, "summary": summary, "arguments": a, "editable": editable(tool)})
 				if err != nil {
 					return err
 				}
@@ -443,6 +447,21 @@ ON CONFLICT (tenant_id, month) DO UPDATE SET input_tokens = assistant_usage.inpu
 func (r *Runner) runTool(ctx context.Context, j *job, tool *Tool, a args, eventID uuid.UUID, callID string) (string, error) {
 	req, err := tool.Build(a)
 	req.Key = "assistant:" + j.id.String() + ":" + callID
+	// Stand vor der Änderung: für Vorher/Nachher und die Versionsprüfung (If-Match).
+	var before *Record
+	if err == nil && tool.Before != nil {
+		if pre, perr := tool.Before(a); perr == nil {
+			if raw, _, rerr := r.execute(ctx, j, pre); rerr == nil {
+				var prev map[string]any
+				if json.Unmarshal(raw, &prev) == nil {
+					before = record(tool.Record, prev)
+					if v, ok := number(prev["version"]); ok {
+						req.IfMatch = strconv.Quote(strconv.FormatInt(v, 10))
+					}
+				}
+			}
+		}
+	}
 	var out map[string]any
 	var raw []byte
 	status := 0
@@ -466,6 +485,12 @@ func (r *Runner) runTool(ctx context.Context, j *job, tool *Tool, a args, eventI
 		content = compact(raw)
 		if line := describe(out); line != "" {
 			result["result"] = line
+		}
+		if rec := record(tool.Record, out); rec != nil {
+			result["record"] = rec
+			if before != nil {
+				result["changes"] = changes(before, rec)
+			}
 		}
 		result["httpStatus"] = status
 	}
