@@ -69,7 +69,7 @@ export function KpiStrip({
           key={cell.label}
           href={cell.href}
           className={cn(
-            "group flex min-w-0 flex-col gap-1 px-5 py-4 transition-colors hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:outline-none",
+            "group flex min-w-0 flex-col gap-1 px-5 py-4 transition-colors hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset",
             // Trenner: rechts zwischen Spalten, unten zwischen Zeilen (nur zweispaltig)
             i % 2 === 0 && "border-r",
             i < 2 && "border-b lg:border-b-0",

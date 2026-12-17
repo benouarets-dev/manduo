@@ -61,7 +61,7 @@ export function TodoList({
             <li key={item.id} className="border-b last:border-b-0">
               <Link
                 href={item.href}
-                className="group flex items-center gap-3 px-5 py-3 transition-colors hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:outline-none"
+                className="group flex items-center gap-3 px-5 py-3 transition-colors hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
               >
                 <span
                   aria-hidden

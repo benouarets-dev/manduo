@@ -123,9 +123,8 @@ function ComposerInput({
     <div
       {...dropProps}
       className={cn(
-        "flex min-w-0 flex-col gap-2 rounded-[1.25rem] border border-transparent bg-zinc-100 p-2.5 transition-colors focus-within:border-ring/45 dark:bg-[#2c2c2c]",
-        internal &&
-          "border-warning/30 bg-warning-tint dark:bg-warning-tint",
+        "flex min-w-0 flex-col gap-2 rounded-[1.25rem] border border-transparent bg-zinc-100 p-2.5 transition-colors focus-within:border-ring dark:bg-[#2c2c2c]",
+        internal && "border-warning/30 bg-warning-tint dark:bg-warning-tint",
         dragging && "border-info! bg-info-tint!"
       )}
     >

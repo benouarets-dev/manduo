@@ -372,3 +372,10 @@
   border-radius: 0.75rem;
   animation: assistant-flash 1.6s ease-out;
 }
+
+/* Diagramme sind per Tastatur bedienbar (Recharts); der Fokus muss sichtbar sein (WCAG 2.4.7). */
+.recharts-surface:focus-visible,
+.recharts-wrapper :is(svg, g):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
