@@ -5,6 +5,7 @@ import { BookingLegalFooter } from "@/components/booking/booking-legal-footer"
 import { IconTip } from "@/components/icon-tip"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { Button } from "@/components/ui/button"
+import { contrastForeground, normalizeHex } from "@/lib/brand"
 
 export type BookingBrandInfo = {
   tenantSlug: string
@@ -15,23 +16,6 @@ export type BookingBrandInfo = {
   hasUploadedLogo?: boolean
   logoMime?: string | null
   website?: string | null
-}
-
-function normalizeHex(
-  hex: string | null | undefined,
-  fallback: string
-): string {
-  const v = (hex ?? "").trim()
-  return /^#[0-9a-f]{6}$/i.test(v) ? v : fallback
-}
-
-function contrastForeground(hex: string): string {
-  const clean = hex.replace("#", "")
-  const r = Number.parseInt(clean.slice(0, 2), 16)
-  const g = Number.parseInt(clean.slice(2, 4), 16)
-  const b = Number.parseInt(clean.slice(4, 6), 16)
-  const yiq = (r * 299 + g * 587 + b * 114) / 1000
-  return yiq >= 165 ? "#111827" : "#ffffff"
 }
 
 export function resolveBookingLogoSrc(brand: BookingBrandInfo): string | null {

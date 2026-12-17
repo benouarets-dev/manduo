@@ -11266,6 +11266,8 @@ export interface components {
             name: string;
             /** Format: uuid */
             organizationId?: string;
+            /** @description Akzentfarbe des Mandanten (#RRGGBB) oder leer */
+            accent?: string;
         };
         PortalMe: {
             managed: boolean;

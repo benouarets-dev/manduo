@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { currentAccount } from "@/lib/account"
 import { ApiError, getPortal, load, portalAccess, webSession } from "@/lib/api"
 import { oidcEnabled } from "@/lib/auth/env"
+import { tenantAccentVars } from "@/lib/brand"
 import { canSeeInvoices, getPortalMe } from "@/lib/portal"
 
 export default async function Layout({
@@ -82,18 +83,25 @@ export default async function Layout({
     email: me.contact.email ?? "",
   })
   return (
-    <Shell
-      area={
-        admin ? "portalAdmin" : canSeeInvoices(me) ? "portalFinance" : "portal"
-      }
-      managed={me.managed}
-      canShop={me.contact.role === "admin"}
-      hasBrandKit={me.customer.brandKitEnabled}
-      title={portal.name}
-      subtitle={me.customer.displayName}
-      account={{ ...account, role: roles[me.contact.role] }}
-    >
-      {children}
-    </Shell>
+    // Die Marke des Mandanten führt: Hauptaktionen und Fokus in seiner Farbe.
+    <div className="contents" style={tenantAccentVars(portal.accent)}>
+      <Shell
+        area={
+          admin
+            ? "portalAdmin"
+            : canSeeInvoices(me)
+              ? "portalFinance"
+              : "portal"
+        }
+        managed={me.managed}
+        canShop={me.contact.role === "admin"}
+        hasBrandKit={me.customer.brandKitEnabled}
+        title={portal.name}
+        subtitle={me.customer.displayName}
+        account={{ ...account, role: roles[me.contact.role] }}
+      >
+        {children}
+      </Shell>
+    </div>
   )
 }

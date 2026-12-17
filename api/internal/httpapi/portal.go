@@ -17,11 +17,17 @@ func (s *server) portalInfo(_ http.ResponseWriter, r *http.Request) (result, err
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = customers.ErrNotFound
 	}
+	accent := ""
+	if err == nil {
+		// Ohne gesetzte Farbe bleibt das Portal in den neutralen Manduo-Farben.
+		accent, _ = database.PortalAccent(r.Context(), s.pool, r.PathValue("slug"))
+	}
 	body := struct {
 		ID             uuid.UUID  `json:"id"`
 		Name           string     `json:"name"`
 		OrganizationID *uuid.UUID `json:"organizationId,omitempty"`
-	}{id, name, organization}
+		Accent         string     `json:"accent"`
+	}{id, name, organization, accent}
 	return result{status: http.StatusOK, body: body}, err
 }
 

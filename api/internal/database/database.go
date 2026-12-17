@@ -292,6 +292,17 @@ func Tenant(ctx context.Context, pool *pgxpool.Pool, slug string) (id uuid.UUID,
 	return id, name, org, err
 }
 
+// PortalAccent liefert die Akzentfarbe eines Mandanten für sein Kundenportal ("" ohne Branding).
+func PortalAccent(ctx context.Context, pool *pgxpool.Pool, slug string) (accent string, err error) {
+	err = pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `SELECT set_config('app.slug', $1, true)`, slug); err != nil {
+			return err
+		}
+		return tx.QueryRow(ctx, `SELECT coalesce(brand_accent, '') FROM tenants WHERE slug = $1`, slug).Scan(&accent)
+	})
+	return accent, err
+}
+
 // Audit schreibt in derselben Transaktion wie die Änderung. Ohne Nutzer handelt das System.
 func Audit(ctx context.Context, tx pgx.Tx, a Actor, action, objectType string, objectID uuid.UUID) error {
 	_, err := tx.Exec(ctx, `INSERT INTO audit_events (tenant_id, actor_user_id, action, object_type, object_id) VALUES ($1, $2, $3, $4, $5)`,
