@@ -231,6 +231,34 @@ export function ActionForm({
       })
     }
   }
+  // Fehler, die nicht schon am Feld stehen, nennt die Meldung oben – mit der sichtbaren
+  // Beschriftung statt des technischen Feldnamens.
+  const [unshown, setUnshown] = React.useState<
+    { field: string; label: string; message: string }[]
+  >([])
+  React.useEffect(() => {
+    const root = form.current
+    const errors = state.errors ?? {}
+    setUnshown(
+      Object.entries(errors).flatMap(([field, message]) => {
+        const control = root?.querySelector<HTMLElement>(
+          `[name="${CSS.escape(field)}"]`
+        )
+        const shown = root?.querySelector(
+          `[id="${CSS.escape(field)}"][aria-invalid="true"], [name="${CSS.escape(field)}"][aria-invalid="true"]`
+        )
+        if (shown) return []
+        const id = control?.id || field
+        const label =
+          root
+            ?.querySelector(`label[for="${CSS.escape(id)}"]`)
+            ?.textContent?.trim() ||
+          control?.getAttribute("aria-label") ||
+          field
+        return [{ field, label, message }]
+      })
+    )
+  }, [state.errors])
   return (
     <FormStateContext value={value}>
       <form
@@ -299,11 +327,11 @@ export function ActionForm({
           <Alert variant="destructive" role="alert">
             <AlertDescription>
               <div>{state.error}</div>
-              {state.errors && Object.keys(state.errors).length > 0 && (
+              {unshown.length > 0 && (
                 <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-xs">
-                  {Object.entries(state.errors).map(([field, message]) => (
+                  {unshown.map(({ field, label, message }) => (
                     <li key={field}>
-                      <span className="font-mono">{field}:</span> {message}
+                      <span className="font-medium">{label}:</span> {message}
                     </li>
                   ))}
                 </ul>
