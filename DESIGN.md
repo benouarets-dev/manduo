@@ -135,22 +135,22 @@ components:
 
 **Creative North Star: "Das leere Blatt"**
 
-Manduo ist schwarz, weiß und grau. Farbe tragen nur Diagramme und Rot für Fehler, Überfälliges und Endgültiges. Für die Komponenten ist Notion das Vorbild: flache Flächen, graue Hover-Hinterlegungen statt Rahmen und Schatten, ruhige Typografie. Bei Verarbeitung und Dichte messen wir uns an Vercel, Linear, Stripe und Attio. Die Seitenleiste liegt auf einem fast weißen Grau, daneben sitzt die Arbeit auf einer weißen, abgesetzten Arbeitsfläche (Inset-Panel).
+Manduo ist schwarz, weiß und warm-grau wie Notion. Farbe tragen nur Diagramme und Rot für Fehler, Überfälliges und Endgültiges. Für die Komponenten ist Notion das Vorbild: flache Flächen, graue Hover-Hinterlegungen statt Rahmen und Schatten, ruhige Typografie. Bei Verarbeitung und Dichte messen wir uns an Vercel, Linear, Stripe und Attio. Die Seitenleiste liegt bündig am linken Rand auf einem warmen, fast weißen Grau; daneben liegt die Arbeit direkt auf Weiß, ohne Rahmen um die Fläche und ohne Linie unter der Kopfzeile. Seitentitel sind groß und fett (28 px, 700), wie Notion-Seiten.
 
 Die Oberfläche ist kompakt gesetzt, weil hier täglich in Listen und Detailseiten gearbeitet wird: 13 px als Arbeitsgröße, Hairline-Ränder, keine Schatten in der Fläche. Zahlen stehen tabellarisch, damit Beträge in Sekunden lesbar sind.
 
 Beide Modi kommen aus einer Quelle: Jede Farbe der `--m-*`-Palette ist mit `light-dark()` definiert und folgt `color-scheme`, das `next-themes` über die Klasse `.dark` setzt. Im Dunkelmodus kehrt sich Tinte um: Hauptaktionen sind dort weiß mit dunkler Schrift. Im Kundenportal und auf Buchungsseiten tritt Manduo zurück: Dort übernimmt die Akzentfarbe des Mandanten `--primary`.
 
 **Key Characteristics:**
-- Reine Graureihe ohne Farbstich (Chroma 0), Tinte Schwarz als Hauptaktion
+- Warme Graureihe (Farbton 85, Chroma ≤ 0,008), Tinte fast Schwarz als Hauptaktion
 - Farbe nur in Diagrammen; Rot nur für Fehler, Überfälliges und Endgültiges
-- Geist Sans in kompakter Stufung (12/13/14/16 px), tabellarische Ziffern bei allen Beträgen
+- Systemschrift wie Notion (ui-sans-serif, -apple-system, Segoe UI), kompakte Stufung 12/13/14/16 px, tabellarische Ziffern bei allen Beträgen
 - Flach: Hover und Auswahl als graue Fläche, keine Schatten außer bei schwebenden Ebenen
 - Je Bereich eine sichtbare Hauptaktion; weitere Aktionen im Menü daneben (SplitButton) oder als ButtonGroup
 
 ## Colors
 
-Eine neutrale Graureihe (OKLCH, Chroma 0) mit Schwarz als einziger Stimme; alle Werte mit eigenem Dunkelwert über `light-dark()` in `web/app/globals.css`.
+Eine warme Graureihe (OKLCH, Farbton 85, kaum Sättigung) mit fast schwarzer Tinte als einziger Stimme; alle Werte mit eigenem Dunkelwert über `light-dark()` in `web/app/globals.css`.
 
 ### Tinte
 - **Tinte** (`--m-accent`, hell oklch(0.205 0 0), dunkel oklch(0.95 0 0)): `--primary` für Hauptaktionen, Auswahl, Schalter, aktive Symbole. Schrift darauf `--m-accent-fg` (weiß bzw. fast schwarz).
@@ -188,7 +188,7 @@ Kundenportal- und Buchungsseiten überschreiben `--primary`, `--primary-hover` (
 
 ## Typography
 
-**Arbeitsschrift:** Geist Sans (`--font-geist-sans`, Rückfall ui-sans-serif, system-ui, -apple-system, Segoe UI), über `next/font/google` selbst ausgeliefert. Neutral, eng gezeichnet, mit guten tabellarischen Ziffern.
+**Arbeitsschrift:** die Systemschrift wie bei Notion (`ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Helvetica, Arial`). Keine Webschrift zu laden, auf jedem Gerät vertraut.
 **Mono:** Geist Mono (`--font-geist-mono`) für Code, Schlüssel und Kennungen. `--font-heading` ist identisch mit der Arbeitsschrift: Es gibt keine eigene Display-Schrift.
 
 Die Tailwind-Stufen sind in `@theme` bewusst verkleinert: `text-xs` 12 px, `text-sm` 13 px, `text-base` 14 px, `text-lg` 16 px.
@@ -205,8 +205,8 @@ Die Tailwind-Stufen sind in `@theme` bewusst verkleinert: `text-xs` 12 px, `text
 
 ## Layout
 
-- **Shell:** shadcn-Sidebar in der Variante `inset`, einklappbar auf Symbolbreite. Seitenleiste 16rem (mobil 18rem als Overlay, eingeklappt 3rem) auf dem Grund. Ab `md` sitzt die Arbeitsfläche mit 8 px Abstand (`m-2 ml-0`), 12-px-Radius und Hairline-Ring daneben.
-- **Kopfzeile:** 48 px hoch, sticky, Hairline unten, mit Seitenleisten-Umschalter, Breadcrumb und rechts Aktionen plus Themenumschalter. Ein Testmodus-Hinweis klebt darunter.
+- **Shell:** shadcn-Sidebar in der Standardvariante, bündig links mit Hairline rechts, einklappbar auf Symbolbreite (16rem, mobil 18rem als Overlay, eingeklappt 3rem). Einträge 14 px, 30 px hoch, Text in `--m-sidebar-text`; die Suche ist ein Eintrag wie jeder andere (Symbol, „Suchen“, ⌘K).
+- **Kopfzeile:** 48 px hoch, sticky, ohne Trennlinie (wie Notion), mit Seitenleisten-Umschalter, Breadcrumb und rechts Benachrichtigungen und Thema.
 - **Inhalt:** `main#main-content` mit maximal 1400 px Breite, zentriert, Abstand 16 px (mobil), 24 px (`sm`), 40 px (`lg`) seitlich und 24 bis 32 px vertikal; Blöcke stehen in 24 px Abstand.
 - **Seitenpanele:** Assistent und Leitfaden schieben den Inhalt ab `lg` bzw. `xl` um 24rem (`pr-96`) ein, statt ihn zu überdecken.
 - **Raster:** Kennzahlen zweispaltig, ab `lg` vierspaltig. Karten mit 20 px Innenabstand seitlich und 16 px oben.
@@ -226,7 +226,7 @@ Flach wie Notion, mit tonaler Schichtung: Grund (Grau) unter Arbeitsfläche (Wei
 
 ## Shapes
 
-Basisradius `--radius` 0.5rem; abgeleitet `rounded-sm` 4.8 px, `rounded-md` 6.4 px, `rounded-lg` 8 px, `rounded-xl` 11.2 px. Knöpfe, Felder, Badges und Menüeinträge nutzen `rounded-md`, die kleinsten Größen `rounded-sm`. Karten, Kennzahlenleiste, Inset-Arbeitsfläche und die Befehlssuche nutzen `rounded-xl`. Zustandspunkte sind runde 8-px-Kreise. Ränder sind immer 1-px-Hairlines in `--border` (Flächen) oder `--input` (Bedienelemente).
+Basisradius `--radius` 0.5rem; abgeleitet `rounded-sm` 4.8 px, `rounded-md` 6.4 px, `rounded-lg` 8 px, `rounded-xl` 11.2 px. Knöpfe, Felder, Badges und Menüeinträge nutzen `rounded-md`, die kleinsten Größen `rounded-sm`. Karten, Kennzahlenleiste und die Befehlssuche nutzen `rounded-xl`. Zustandspunkte sind runde 8-px-Kreise. Ränder sind immer 1-px-Hairlines in `--border` (Flächen) oder `--input` (Bedienelemente).
 
 ## Components
 

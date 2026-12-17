@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-17T05:29:48.206639+00:00",
+  "generatedAt": "2026-12-17T05:36:30.199359+00:00",
   "title": "Design System: Manduo",
   "extensions": {
     "colorMeta": {
@@ -8,240 +8,224 @@
         "role": "neutral",
         "displayName": "Grund",
         "cssVar": "--m-ground",
-        "canonical": "light-dark(oklch(0.972 0.004 264), oklch(0.145 0.006 264))",
+        "canonical": "light-dark(oklch(0.977 0 0), oklch(0.155 0 0))",
         "tonalRamp": [
-          "oklch(0.15 0.006 264)",
-          "oklch(0.25 0.009 264)",
-          "oklch(0.35 0.012 264)",
-          "oklch(0.45 0.012 264)",
-          "oklch(0.6 0.012 264)",
-          "oklch(0.75 0.008 264)",
-          "oklch(0.88 0.004 264)",
-          "oklch(0.95 0.002 264)"
+          "oklch(0.15 0 0)",
+          "oklch(0.25 0 0)",
+          "oklch(0.35 0 0)",
+          "oklch(0.45 0 0)",
+          "oklch(0.6 0 0)",
+          "oklch(0.75 0 0)",
+          "oklch(0.88 0 0)",
+          "oklch(0.95 0 0)"
         ]
       },
       "surface": {
         "role": "neutral",
         "displayName": "Arbeitsfläche",
         "cssVar": "--m-surface",
-        "canonical": "light-dark(oklch(1 0 0), oklch(0.185 0.007 264))",
+        "canonical": "light-dark(oklch(1 0 0), oklch(0.19 0 0))",
         "tonalRamp": [
-          "oklch(0.15 0.006 264)",
-          "oklch(0.25 0.009 264)",
-          "oklch(0.35 0.012 264)",
-          "oklch(0.45 0.012 264)",
-          "oklch(0.6 0.012 264)",
-          "oklch(0.75 0.008 264)",
-          "oklch(0.88 0.004 264)",
-          "oklch(0.95 0.002 264)"
+          "oklch(0.15 0 0)",
+          "oklch(0.25 0 0)",
+          "oklch(0.35 0 0)",
+          "oklch(0.45 0 0)",
+          "oklch(0.6 0 0)",
+          "oklch(0.75 0 0)",
+          "oklch(0.88 0 0)",
+          "oklch(0.95 0 0)"
         ]
       },
       "raised": {
         "role": "neutral",
         "displayName": "Erhöht",
         "cssVar": "--m-raised",
-        "canonical": "light-dark(oklch(1 0 0), oklch(0.215 0.008 264))",
+        "canonical": "light-dark(oklch(1 0 0), oklch(0.225 0 0))",
         "tonalRamp": [
-          "oklch(0.15 0.006 264)",
-          "oklch(0.25 0.009 264)",
-          "oklch(0.35 0.012 264)",
-          "oklch(0.45 0.012 264)",
-          "oklch(0.6 0.012 264)",
-          "oklch(0.75 0.008 264)",
-          "oklch(0.88 0.004 264)",
-          "oklch(0.95 0.002 264)"
+          "oklch(0.15 0 0)",
+          "oklch(0.25 0 0)",
+          "oklch(0.35 0 0)",
+          "oklch(0.45 0 0)",
+          "oklch(0.6 0 0)",
+          "oklch(0.75 0 0)",
+          "oklch(0.88 0 0)",
+          "oklch(0.95 0 0)"
         ]
       },
       "subtle": {
         "role": "neutral",
         "displayName": "Dezent",
         "cssVar": "--m-subtle",
-        "canonical": "light-dark(oklch(0.966 0.004 264), oklch(0.235 0.008 264))",
+        "canonical": "light-dark(oklch(0.968 0 0), oklch(0.235 0 0))",
         "tonalRamp": [
-          "oklch(0.15 0.006 264)",
-          "oklch(0.25 0.009 264)",
-          "oklch(0.35 0.012 264)",
-          "oklch(0.45 0.012 264)",
-          "oklch(0.6 0.012 264)",
-          "oklch(0.75 0.008 264)",
-          "oklch(0.88 0.004 264)",
-          "oklch(0.95 0.002 264)"
+          "oklch(0.15 0 0)",
+          "oklch(0.25 0 0)",
+          "oklch(0.35 0 0)",
+          "oklch(0.45 0 0)",
+          "oklch(0.6 0 0)",
+          "oklch(0.75 0 0)",
+          "oklch(0.88 0 0)",
+          "oklch(0.95 0 0)"
         ]
       },
       "hover": {
         "role": "neutral",
         "displayName": "Hover",
         "cssVar": "--m-hover",
-        "canonical": "light-dark(oklch(0.948 0.005 264), oklch(0.265 0.009 264))",
+        "canonical": "light-dark(oklch(0.946 0 0), oklch(0.265 0 0))",
         "tonalRamp": [
-          "oklch(0.15 0.006 264)",
-          "oklch(0.25 0.009 264)",
-          "oklch(0.35 0.012 264)",
-          "oklch(0.45 0.012 264)",
-          "oklch(0.6 0.012 264)",
-          "oklch(0.75 0.008 264)",
-          "oklch(0.88 0.004 264)",
-          "oklch(0.95 0.002 264)"
+          "oklch(0.15 0 0)",
+          "oklch(0.25 0 0)",
+          "oklch(0.35 0 0)",
+          "oklch(0.45 0 0)",
+          "oklch(0.6 0 0)",
+          "oklch(0.75 0 0)",
+          "oklch(0.88 0 0)",
+          "oklch(0.95 0 0)"
         ]
       },
       "line": {
         "role": "neutral",
         "displayName": "Hairline",
         "cssVar": "--m-line",
-        "canonical": "light-dark(oklch(0.918 0.005 264), oklch(0.29 0.008 264))",
+        "canonical": "light-dark(oklch(0.922 0 0), oklch(0.285 0 0))",
         "tonalRamp": [
-          "oklch(0.15 0.006 264)",
-          "oklch(0.25 0.009 264)",
-          "oklch(0.35 0.012 264)",
-          "oklch(0.45 0.012 264)",
-          "oklch(0.6 0.012 264)",
-          "oklch(0.75 0.008 264)",
-          "oklch(0.88 0.004 264)",
-          "oklch(0.95 0.002 264)"
+          "oklch(0.15 0 0)",
+          "oklch(0.25 0 0)",
+          "oklch(0.35 0 0)",
+          "oklch(0.45 0 0)",
+          "oklch(0.6 0 0)",
+          "oklch(0.75 0 0)",
+          "oklch(0.88 0 0)",
+          "oklch(0.95 0 0)"
         ]
       },
       "line-strong": {
         "role": "neutral",
         "displayName": "Hairline kräftig",
         "cssVar": "--m-line-strong",
-        "canonical": "light-dark(oklch(0.86 0.007 264), oklch(0.36 0.01 264))",
+        "canonical": "light-dark(oklch(0.87 0 0), oklch(0.35 0 0))",
         "tonalRamp": [
-          "oklch(0.15 0.006 264)",
-          "oklch(0.25 0.009 264)",
-          "oklch(0.35 0.012 264)",
-          "oklch(0.45 0.012 264)",
-          "oklch(0.6 0.012 264)",
-          "oklch(0.75 0.008 264)",
-          "oklch(0.88 0.004 264)",
-          "oklch(0.95 0.002 264)"
+          "oklch(0.15 0 0)",
+          "oklch(0.25 0 0)",
+          "oklch(0.35 0 0)",
+          "oklch(0.45 0 0)",
+          "oklch(0.6 0 0)",
+          "oklch(0.75 0 0)",
+          "oklch(0.88 0 0)",
+          "oklch(0.95 0 0)"
         ]
       },
       "text": {
         "role": "neutral",
         "displayName": "Text",
         "cssVar": "--m-text",
-        "canonical": "light-dark(oklch(0.21 0.012 264), oklch(0.955 0.003 264))",
+        "canonical": "light-dark(oklch(0.21 0 0), oklch(0.94 0 0))",
         "tonalRamp": [
-          "oklch(0.15 0.006 264)",
-          "oklch(0.25 0.009 264)",
-          "oklch(0.35 0.012 264)",
-          "oklch(0.45 0.012 264)",
-          "oklch(0.6 0.012 264)",
-          "oklch(0.75 0.008 264)",
-          "oklch(0.88 0.004 264)",
-          "oklch(0.95 0.002 264)"
+          "oklch(0.15 0 0)",
+          "oklch(0.25 0 0)",
+          "oklch(0.35 0 0)",
+          "oklch(0.45 0 0)",
+          "oklch(0.6 0 0)",
+          "oklch(0.75 0 0)",
+          "oklch(0.88 0 0)",
+          "oklch(0.95 0 0)"
         ]
       },
       "text-strong": {
         "role": "neutral",
         "displayName": "Text stark",
         "cssVar": "--m-text-strong",
-        "canonical": "light-dark(oklch(0.15 0.012 264), oklch(0.99 0 0))",
+        "canonical": "light-dark(oklch(0.13 0 0), oklch(0.99 0 0))",
         "tonalRamp": [
-          "oklch(0.15 0.006 264)",
-          "oklch(0.25 0.009 264)",
-          "oklch(0.35 0.012 264)",
-          "oklch(0.45 0.012 264)",
-          "oklch(0.6 0.012 264)",
-          "oklch(0.75 0.008 264)",
-          "oklch(0.88 0.004 264)",
-          "oklch(0.95 0.002 264)"
+          "oklch(0.15 0 0)",
+          "oklch(0.25 0 0)",
+          "oklch(0.35 0 0)",
+          "oklch(0.45 0 0)",
+          "oklch(0.6 0 0)",
+          "oklch(0.75 0 0)",
+          "oklch(0.88 0 0)",
+          "oklch(0.95 0 0)"
         ]
       },
       "text-muted": {
         "role": "neutral",
         "displayName": "Text gedämpft",
         "cssVar": "--m-text-muted",
-        "canonical": "light-dark(oklch(0.5 0.014 264), oklch(0.72 0.01 264))",
+        "canonical": "light-dark(oklch(0.5 0 0), oklch(0.7 0 0))",
         "tonalRamp": [
-          "oklch(0.15 0.006 264)",
-          "oklch(0.25 0.009 264)",
-          "oklch(0.35 0.012 264)",
-          "oklch(0.45 0.012 264)",
-          "oklch(0.6 0.012 264)",
-          "oklch(0.75 0.008 264)",
-          "oklch(0.88 0.004 264)",
-          "oklch(0.95 0.002 264)"
+          "oklch(0.15 0 0)",
+          "oklch(0.25 0 0)",
+          "oklch(0.35 0 0)",
+          "oklch(0.45 0 0)",
+          "oklch(0.6 0 0)",
+          "oklch(0.75 0 0)",
+          "oklch(0.88 0 0)",
+          "oklch(0.95 0 0)"
         ]
       },
       "text-faint": {
         "role": "neutral",
         "displayName": "Text blass",
         "cssVar": "--m-text-faint",
-        "canonical": "light-dark(oklch(0.56 0.012 264), oklch(0.62 0.01 264))",
+        "canonical": "light-dark(oklch(0.55 0 0), oklch(0.6 0 0))",
         "tonalRamp": [
-          "oklch(0.15 0.006 264)",
-          "oklch(0.25 0.009 264)",
-          "oklch(0.35 0.012 264)",
-          "oklch(0.45 0.012 264)",
-          "oklch(0.6 0.012 264)",
-          "oklch(0.75 0.008 264)",
-          "oklch(0.88 0.004 264)",
-          "oklch(0.95 0.002 264)"
+          "oklch(0.15 0 0)",
+          "oklch(0.25 0 0)",
+          "oklch(0.35 0 0)",
+          "oklch(0.45 0 0)",
+          "oklch(0.6 0 0)",
+          "oklch(0.75 0 0)",
+          "oklch(0.88 0 0)",
+          "oklch(0.95 0 0)"
         ]
       },
-      "manduo-blue": {
+      "ink": {
         "role": "primary",
-        "displayName": "Manduo-Blau",
+        "displayName": "Tinte",
         "cssVar": "--m-accent",
-        "canonical": "oklch(0.53 0.205 262)",
+        "canonical": "light-dark(oklch(0.205 0 0), oklch(0.95 0 0))",
         "tonalRamp": [
-          "oklch(0.15 0.1 262)",
-          "oklch(0.25 0.15 262)",
-          "oklch(0.35 0.2 262)",
-          "oklch(0.45 0.2 262)",
-          "oklch(0.6 0.2 262)",
-          "oklch(0.75 0.14 262)",
-          "oklch(0.88 0.07 262)",
-          "oklch(0.95 0.03 262)"
+          "oklch(0.15 0 0)",
+          "oklch(0.25 0 0)",
+          "oklch(0.35 0 0)",
+          "oklch(0.45 0 0)",
+          "oklch(0.6 0 0)",
+          "oklch(0.75 0 0)",
+          "oklch(0.88 0 0)",
+          "oklch(0.95 0 0)"
         ]
       },
-      "manduo-blue-deep": {
+      "ink-hover": {
         "role": "primary",
-        "displayName": "Manduo-Blau tief",
+        "displayName": "Tinte Hover",
         "cssVar": "--m-accent-hover",
-        "canonical": "oklch(0.48 0.2 262)",
+        "canonical": "light-dark(oklch(0.32 0 0), oklch(0.85 0 0))",
         "tonalRamp": [
-          "oklch(0.15 0.1 262)",
-          "oklch(0.25 0.15 262)",
-          "oklch(0.35 0.2 262)",
-          "oklch(0.45 0.2 262)",
-          "oklch(0.6 0.2 262)",
-          "oklch(0.75 0.14 262)",
-          "oklch(0.88 0.07 262)",
-          "oklch(0.95 0.03 262)"
+          "oklch(0.15 0 0)",
+          "oklch(0.25 0 0)",
+          "oklch(0.35 0 0)",
+          "oklch(0.45 0 0)",
+          "oklch(0.6 0 0)",
+          "oklch(0.75 0 0)",
+          "oklch(0.88 0 0)",
+          "oklch(0.95 0 0)"
         ]
       },
-      "accent-text": {
+      "focus": {
         "role": "primary",
-        "displayName": "Akzenttext",
-        "cssVar": "--m-accent-text",
-        "canonical": "light-dark(oklch(0.5 0.2 262), oklch(0.74 0.13 262))",
+        "displayName": "Fokus",
+        "cssVar": "--m-focus",
+        "canonical": "light-dark(oklch(0.45 0 0), oklch(0.75 0 0))",
         "tonalRamp": [
-          "oklch(0.15 0.1 262)",
-          "oklch(0.25 0.15 262)",
-          "oklch(0.35 0.2 262)",
-          "oklch(0.45 0.2 262)",
-          "oklch(0.6 0.2 262)",
-          "oklch(0.75 0.14 262)",
-          "oklch(0.88 0.07 262)",
-          "oklch(0.95 0.03 262)"
-        ]
-      },
-      "accent-tint": {
-        "role": "primary",
-        "displayName": "Akzenttönung",
-        "cssVar": "--m-accent-tint",
-        "canonical": "light-dark(oklch(0.962 0.022 262), oklch(0.27 0.06 262))",
-        "tonalRamp": [
-          "oklch(0.15 0.1 262)",
-          "oklch(0.25 0.15 262)",
-          "oklch(0.35 0.2 262)",
-          "oklch(0.45 0.2 262)",
-          "oklch(0.6 0.2 262)",
-          "oklch(0.75 0.14 262)",
-          "oklch(0.88 0.07 262)",
-          "oklch(0.95 0.03 262)"
+          "oklch(0.15 0 0)",
+          "oklch(0.25 0 0)",
+          "oklch(0.35 0 0)",
+          "oklch(0.45 0 0)",
+          "oklch(0.6 0 0)",
+          "oklch(0.75 0 0)",
+          "oklch(0.88 0 0)",
+          "oklch(0.95 0 0)"
         ]
       },
       "danger": {
@@ -276,84 +260,36 @@
           "oklch(0.95 0.03 27)"
         ]
       },
-      "warning": {
-        "role": "state",
-        "displayName": "Warnung",
-        "cssVar": "--m-warning",
-        "canonical": "light-dark(oklch(0.56 0.13 65), oklch(0.8 0.14 75))",
+      "chart-blue": {
+        "role": "chart",
+        "displayName": "Diagramm-Blau",
+        "cssVar": "--chart-1",
+        "canonical": "light-dark(oklch(0.55 0.2 262), oklch(0.68 0.16 262))",
         "tonalRamp": [
-          "oklch(0.15 0.065 65)",
-          "oklch(0.25 0.098 65)",
-          "oklch(0.35 0.13 65)",
-          "oklch(0.45 0.13 65)",
-          "oklch(0.6 0.13 65)",
-          "oklch(0.75 0.091 65)",
-          "oklch(0.88 0.045 65)",
-          "oklch(0.95 0.019 65)"
+          "oklch(0.15 0.1 262)",
+          "oklch(0.25 0.15 262)",
+          "oklch(0.35 0.2 262)",
+          "oklch(0.45 0.2 262)",
+          "oklch(0.6 0.2 262)",
+          "oklch(0.75 0.14 262)",
+          "oklch(0.88 0.07 262)",
+          "oklch(0.95 0.03 262)"
         ]
       },
-      "warning-tint": {
-        "role": "state",
-        "displayName": "Warnung-Tönung",
-        "cssVar": "--m-warning-tint",
-        "canonical": "light-dark(oklch(0.972 0.03 85), oklch(0.28 0.05 75))",
-        "tonalRamp": [
-          "oklch(0.15 0.065 85)",
-          "oklch(0.25 0.098 85)",
-          "oklch(0.35 0.13 85)",
-          "oklch(0.45 0.13 85)",
-          "oklch(0.6 0.13 85)",
-          "oklch(0.75 0.091 85)",
-          "oklch(0.88 0.045 85)",
-          "oklch(0.95 0.019 85)"
-        ]
-      },
-      "success": {
-        "role": "state",
-        "displayName": "Erfolg",
-        "cssVar": "--m-success",
-        "canonical": "light-dark(oklch(0.5 0.12 155), oklch(0.75 0.14 155))",
-        "tonalRamp": [
-          "oklch(0.15 0.06 155)",
-          "oklch(0.25 0.09 155)",
-          "oklch(0.35 0.12 155)",
-          "oklch(0.45 0.12 155)",
-          "oklch(0.6 0.12 155)",
-          "oklch(0.75 0.084 155)",
-          "oklch(0.88 0.042 155)",
-          "oklch(0.95 0.018 155)"
-        ]
-      },
-      "success-tint": {
-        "role": "state",
-        "displayName": "Erfolg-Tönung",
-        "cssVar": "--m-success-tint",
-        "canonical": "light-dark(oklch(0.966 0.03 155), oklch(0.26 0.05 155))",
-        "tonalRamp": [
-          "oklch(0.15 0.06 155)",
-          "oklch(0.25 0.09 155)",
-          "oklch(0.35 0.12 155)",
-          "oklch(0.45 0.12 155)",
-          "oklch(0.6 0.12 155)",
-          "oklch(0.75 0.084 155)",
-          "oklch(0.88 0.042 155)",
-          "oklch(0.95 0.018 155)"
-        ]
-      },
-      "on-accent": {
+      "on-ink": {
         "role": "neutral",
-        "displayName": "Auf Akzent",
-        "cssVar": "--primary-foreground",
-        "canonical": "oklch(1 0 0)",
+        "displayName": "Auf Tinte",
+        "cssVar": "--m-accent-fg",
+        "canonical": "light-dark(oklch(1 0 0), oklch(0.17 0 0))",
         "tonalRamp": [
-          "oklch(0.15 0.006 264)",
-          "oklch(0.25 0.009 264)",
-          "oklch(0.35 0.012 264)",
-          "oklch(0.45 0.012 264)",
-          "oklch(0.6 0.012 264)",
-          "oklch(0.75 0.008 264)",
-          "oklch(0.88 0.004 264)",
-          "oklch(0.95 0.002 264)"
+          "oklch(0.15 0 0)",
+          "oklch(0.25 0 0)",
+          "oklch(0.35 0 0)",
+          "oklch(0.45 0 0)",
+          "oklch(0.6 0 0)",
+          "oklch(0.75 0 0)",
+          "oklch(0.88 0 0)",
+          "oklch(0.95 0 0)"
         ]
       }
     },
@@ -385,14 +321,9 @@
     },
     "shadows": [
       {
-        "name": "xs",
-        "value": "0 1px 2px 0 rgb(0 0 0 / 0.05)",
-        "purpose": "Knöpfe und Felder."
-      },
-      {
-        "name": "nav-active",
-        "value": "0 0 0 1px var(--sidebar-border), 0 1px 2px 0 oklch(0 0 0 / 0.04)",
-        "purpose": "Aktiver Navigationseintrag."
+        "name": "none",
+        "value": "none",
+        "purpose": "Knöpfe, Felder, Karten, Listen, Tabellen und Navigation liegen flach."
       },
       {
         "name": "lg",
@@ -403,6 +334,11 @@
         "name": "2xl",
         "value": "0 25px 50px -12px rgb(0 0 0 / 0.25)",
         "purpose": "Befehlssuche und Dialoge."
+      },
+      {
+        "name": "backdrop",
+        "value": "rgb(0 0 0 / 0.3)",
+        "purpose": "Hintergrundabdunklung unter Dialogen (bg-black/30)."
       }
     ],
     "motion": [
@@ -469,41 +405,65 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "Hauptaktion einer Ansicht in Manduo-Blau.",
+      "description": "Die eine gefüllte Hauptaktion eines Bereichs, in Tinte (Schwarz, im Dunkelmodus Weiß), ohne Schatten.",
       "html": "<button class=\"ds-btn ds-btn-primary\">Rechnung schreiben</button>",
-      "css": ".ds-btn { font-family: var(--font-sans, Geist, ui-sans-serif, system-ui, sans-serif); display:inline-flex; align-items:center; gap:6px; height:36px; padding:0 14px; border-radius:6.4px; font-size:13px; font-weight:500; border:1px solid transparent; cursor:pointer; transition: background-color .15s, border-color .15s, box-shadow .15s; outline:none; } .ds-btn-primary { background: var(--primary, oklch(0.53 0.205 262)); color: var(--primary-foreground, #fff); box-shadow: 0 1px 2px 0 rgb(0 0 0 / .05); } .ds-btn-primary:hover { background: var(--primary-hover, oklch(0.48 0.2 262)); } .ds-btn-primary:focus-visible { box-shadow: 0 0 0 3px color-mix(in oklch, oklch(0.53 0.205 262) 35%, transparent); } .ds-btn-primary:active { background: oklch(0.45 0.19 262); }"
+      "css": ".ds-btn { font-family: var(--font-sans, Geist, ui-sans-serif, system-ui, sans-serif); display:inline-flex; align-items:center; justify-content:center; gap:6px; height:36px; padding:0 14px; border-radius:6.4px; font-size:13px; font-weight:500; border:1px solid transparent; cursor:pointer; outline:none; white-space:nowrap; transition: color .15s, background-color .15s, border-color .15s, box-shadow .15s; } .ds-btn-primary { background: var(--m-accent, oklch(0.205 0 0)); color: var(--m-accent-fg, #fff); } .ds-btn-primary:hover { background: var(--m-accent-hover, oklch(0.32 0 0)); } .ds-btn-primary:focus-visible { box-shadow: 0 0 0 3px color-mix(in oklch, var(--m-focus, oklch(0.45 0 0)) 35%, transparent); } .ds-btn-primary:active { background: color-mix(in oklch, var(--m-accent-hover, oklch(0.32 0 0)), black 10%); } .ds-btn-primary:disabled { opacity:.5; cursor:not-allowed; }"
     },
     {
       "name": "Outline Button",
       "kind": "button",
       "refersTo": "button-outline",
-      "description": "Nebenaktionen, Pager und Symbolknöpfe.",
-      "html": "<button class=\"ds-btn-o\">Exportieren</button>",
-      "css": ".ds-btn-o { font-family: var(--font-sans, Geist, ui-sans-serif, system-ui, sans-serif); display:inline-flex; align-items:center; height:36px; padding:0 14px; border-radius:6.4px; font-size:13px; font-weight:500; background: var(--background, #fff); color: var(--foreground, oklch(0.21 0.012 264)); border:1px solid var(--input, oklch(0.86 0.007 264)); box-shadow: 0 1px 2px 0 rgb(0 0 0 / .05); cursor:pointer; outline:none; } .ds-btn-o:hover { background: var(--accent, oklch(0.948 0.005 264)); } .ds-btn-o:focus-visible { box-shadow: 0 0 0 3px color-mix(in oklch, oklch(0.53 0.205 262) 35%, transparent); } .ds-btn-o:active { background: oklch(0.918 0.005 264); }"
+      "description": "Nebenaktionen, Pager und Symbolknöpfe: Fläche mit Hairline, graue Hover-Fläche.",
+      "html": "<button class=\"ds-btn ds-btn-o\">Exportieren</button>",
+      "css": ".ds-btn { font-family: var(--font-sans, Geist, ui-sans-serif, system-ui, sans-serif); display:inline-flex; align-items:center; justify-content:center; gap:6px; height:36px; padding:0 14px; border-radius:6.4px; font-size:13px; font-weight:500; border:1px solid transparent; cursor:pointer; outline:none; white-space:nowrap; transition: color .15s, background-color .15s, border-color .15s, box-shadow .15s; } .ds-btn-o { background: var(--m-surface, #fff); color: var(--m-text, oklch(0.21 0 0)); border-color: var(--m-line-strong, oklch(0.87 0 0)); } .ds-btn-o:hover { background: var(--m-hover, oklch(0.946 0 0)); color: var(--m-text-strong, oklch(0.13 0 0)); } .ds-btn-o:focus-visible { box-shadow: 0 0 0 3px color-mix(in oklch, var(--m-focus, oklch(0.45 0 0)) 35%, transparent); } .ds-btn-o:active { background: var(--m-line, oklch(0.922 0 0)); }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-outline-hover",
+      "description": "Ruhige Aktion ohne Fläche; Hover als graue Hinterlegung wie in Notion.",
+      "html": "<button class=\"ds-btn ds-btn-g\">Bearbeiten</button>",
+      "css": ".ds-btn { font-family: var(--font-sans, Geist, ui-sans-serif, system-ui, sans-serif); display:inline-flex; align-items:center; justify-content:center; gap:6px; height:36px; padding:0 14px; border-radius:6.4px; font-size:13px; font-weight:500; border:1px solid transparent; cursor:pointer; outline:none; white-space:nowrap; transition: color .15s, background-color .15s, border-color .15s, box-shadow .15s; } .ds-btn-g { background: transparent; color: var(--m-text, oklch(0.21 0 0)); } .ds-btn-g:hover { background: var(--m-hover, oklch(0.946 0 0)); color: var(--m-text-strong, oklch(0.13 0 0)); } .ds-btn-g:focus-visible { box-shadow: 0 0 0 3px color-mix(in oklch, var(--m-focus, oklch(0.45 0 0)) 35%, transparent); } .ds-btn-g:active { background: var(--m-line, oklch(0.922 0 0)); }"
     },
     {
       "name": "Destructive Button",
       "kind": "button",
       "refersTo": "button-destructive",
-      "description": "Endgültige Aktionen wie Stornieren oder Löschen.",
-      "html": "<button class=\"ds-btn-d\">Stornieren</button>",
-      "css": ".ds-btn-d { font-family: var(--font-sans, Geist, ui-sans-serif, system-ui, sans-serif); display:inline-flex; align-items:center; height:36px; padding:0 14px; border-radius:6.4px; font-size:13px; font-weight:500; background: oklch(0.55 0.2 27); color:#fff; border:0; cursor:pointer; outline:none; } .ds-btn-d:hover { background: color-mix(in oklch, oklch(0.55 0.2 27), black 8%); } .ds-btn-d:focus-visible { box-shadow: 0 0 0 3px color-mix(in oklch, oklch(0.55 0.2 27) 30%, transparent); } .ds-btn-d:active { background: color-mix(in oklch, oklch(0.55 0.2 27), black 14%); }"
+      "description": "Endgültige Aktionen wie Stornieren oder Löschen; die einzige rote Fläche.",
+      "html": "<button class=\"ds-btn ds-btn-d\">Stornieren</button>",
+      "css": ".ds-btn { font-family: var(--font-sans, Geist, ui-sans-serif, system-ui, sans-serif); display:inline-flex; align-items:center; justify-content:center; gap:6px; height:36px; padding:0 14px; border-radius:6.4px; font-size:13px; font-weight:500; border:1px solid transparent; cursor:pointer; outline:none; white-space:nowrap; transition: color .15s, background-color .15s, border-color .15s, box-shadow .15s; } .ds-btn-d { background: var(--m-danger, oklch(0.55 0.2 27)); color:#fff; } .ds-btn-d:hover { background: color-mix(in oklch, var(--m-danger, oklch(0.55 0.2 27)), black 8%); } .ds-btn-d:focus-visible { box-shadow: 0 0 0 3px color-mix(in oklch, var(--m-danger, oklch(0.55 0.2 27)) 30%, transparent); } .ds-btn-d:active { background: color-mix(in oklch, var(--m-danger, oklch(0.55 0.2 27)), black 14%); }"
+    },
+    {
+      "name": "Split Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Signatur der One-Primary-Regel: links die Hauptaktion in Tinte, rechts der Pfeil zum Menü mit verwandten Aktionen.",
+      "html": "<div class=\"ds-split\" role=\"group\" aria-label=\"Rechnung\"><button class=\"ds-btn ds-split-main\">Rechnung schreiben</button><button class=\"ds-btn ds-split-menu\" aria-label=\"Weitere Aktionen\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\"/></svg></button></div>",
+      "css": ".ds-btn { font-family: var(--font-sans, Geist, ui-sans-serif, system-ui, sans-serif); display:inline-flex; align-items:center; justify-content:center; gap:6px; height:36px; padding:0 14px; border-radius:6.4px; font-size:13px; font-weight:500; border:1px solid transparent; cursor:pointer; outline:none; white-space:nowrap; transition: color .15s, background-color .15s, border-color .15s, box-shadow .15s; } .ds-split { display:inline-flex; align-items:stretch; } .ds-split .ds-btn { background: var(--m-accent, oklch(0.205 0 0)); color: var(--m-accent-fg, #fff); } .ds-split-main { border-top-right-radius:0; border-bottom-right-radius:0; } .ds-split-menu { width:32px; padding:0; border-top-left-radius:0; border-bottom-left-radius:0; border-left:1px solid color-mix(in oklch, var(--m-accent-fg, #fff) 20%, transparent); } .ds-split .ds-btn:hover { background: var(--m-accent-hover, oklch(0.32 0 0)); } .ds-split .ds-btn:focus-visible { position:relative; z-index:1; box-shadow: 0 0 0 3px color-mix(in oklch, var(--m-focus, oklch(0.45 0 0)) 35%, transparent); } .ds-split .ds-btn:active { background: color-mix(in oklch, var(--m-accent-hover, oklch(0.32 0 0)), black 10%); }"
+    },
+    {
+      "name": "Button Group",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Zwei bis drei gleichrangige Umriss-Aktionen als verbundene Gruppe statt loser Einzelknöpfe.",
+      "html": "<div class=\"ds-group\" role=\"group\" aria-label=\"Ansicht\"><button class=\"ds-btn ds-gb\">Liste</button><button class=\"ds-btn ds-gb\">Kalender</button><button class=\"ds-btn ds-gb\">Karte</button></div>",
+      "css": ".ds-btn { font-family: var(--font-sans, Geist, ui-sans-serif, system-ui, sans-serif); display:inline-flex; align-items:center; justify-content:center; gap:6px; height:36px; padding:0 14px; border-radius:6.4px; font-size:13px; font-weight:500; border:1px solid transparent; cursor:pointer; outline:none; white-space:nowrap; transition: color .15s, background-color .15s, border-color .15s, box-shadow .15s; } .ds-group { display:inline-flex; align-items:stretch; } .ds-gb { background: var(--m-surface, #fff); color: var(--m-text, oklch(0.21 0 0)); border-color: var(--m-line-strong, oklch(0.87 0 0)); border-radius:0; } .ds-gb:first-child { border-radius:6.4px 0 0 6.4px; } .ds-gb:last-child { border-radius:0 6.4px 6.4px 0; } .ds-gb + .ds-gb { border-left:0; } .ds-gb:hover { background: var(--m-hover, oklch(0.946 0 0)); color: var(--m-text-strong, oklch(0.13 0 0)); } .ds-gb:focus-visible { position:relative; z-index:1; box-shadow: 0 0 0 3px color-mix(in oklch, var(--m-focus, oklch(0.45 0 0)) 35%, transparent); } .ds-gb:active { background: var(--m-line, oklch(0.922 0 0)); }"
     },
     {
       "name": "Input",
       "kind": "input",
       "refersTo": "input",
-      "description": "Texteingabe; gleiche Optik für Auswahl, Textbereich und Kalender.",
+      "description": "Texteingabe ohne Schatten; gleiche Optik für Auswahl, Textbereich und Kalender.",
       "html": "<input class=\"ds-input\" placeholder=\"Kunde suchen\" />",
-      "css": ".ds-input { font-family: var(--font-sans, Geist, ui-sans-serif, system-ui, sans-serif); height:36px; width:260px; padding:0 12px; border-radius:6.4px; border:1px solid oklch(0.86 0.007 264); background:#fff; color: oklch(0.21 0.012 264); font-size:14px; box-shadow: 0 1px 2px 0 rgb(0 0 0 / .05); outline:none; transition: border-color .15s, box-shadow .15s; } .ds-input::placeholder { color: oklch(0.5 0.014 264); } .ds-input:hover { border-color: oklch(0.8 0.008 264); } .ds-input:focus-visible { border-color: oklch(0.53 0.205 262); box-shadow: 0 0 0 3px color-mix(in oklch, oklch(0.53 0.205 262) 20%, transparent); }"
+      "css": ".ds-input { font-family: var(--font-sans, Geist, ui-sans-serif, system-ui, sans-serif); height:36px; width:260px; padding:0 12px; border-radius:6.4px; border:1px solid var(--m-line-strong, oklch(0.87 0 0)); background: var(--m-surface, #fff); color: var(--m-text, oklch(0.21 0 0)); font-size:14px; outline:none; transition: border-color .15s, box-shadow .15s; } .ds-input::placeholder { color: var(--m-text-muted, oklch(0.5 0 0)); } .ds-input:hover { border-color: color-mix(in oklch, var(--m-line-strong, oklch(0.87 0 0)), black 6%); } .ds-input:focus-visible { border-color: var(--m-focus, oklch(0.45 0 0)); box-shadow: 0 0 0 3px color-mix(in oklch, var(--m-focus, oklch(0.45 0 0)) 20%, transparent); } .ds-input[aria-invalid=true] { border-color: var(--m-danger, oklch(0.55 0.2 27)); }"
     },
     {
       "name": "Status Badges",
       "kind": "chip",
-      "refersTo": "badge-info",
-      "description": "Getönte Zustandskennzeichen.",
-      "html": "<span class=\"ds-badge ds-b-info\">Entwurf</span> <span class=\"ds-badge ds-b-ok\">Bezahlt</span> <span class=\"ds-badge ds-b-warn\">Fällig</span> <span class=\"ds-badge ds-b-err\">Überfällig</span>",
-      "css": ".ds-badge { font-family: var(--font-sans, Geist, ui-sans-serif, system-ui, sans-serif); display:inline-flex; align-items:center; padding:2px 6px; border-radius:6.4px; font-size:12px; line-height:16px; font-weight:500; } .ds-b-info { background: oklch(0.962 0.022 262); color: oklch(0.5 0.2 262); } .ds-b-ok { background: oklch(0.966 0.03 155); color: oklch(0.5 0.12 155); } .ds-b-warn { background: oklch(0.972 0.03 85); color: oklch(0.56 0.13 65); } .ds-b-err { background: oklch(0.965 0.02 27); color: oklch(0.55 0.2 27); }"
+      "refersTo": "badge-neutral",
+      "description": "Neutrale Kennzeichen: starker Text auf grauer Fläche; nur Überfälliges ist rot getönt.",
+      "html": "<span class=\"ds-badge\">Entwurf</span> <span class=\"ds-badge\">Bezahlt</span> <span class=\"ds-badge ds-b-o\">Fällig</span> <span class=\"ds-badge ds-b-err\">Überfällig</span>",
+      "css": ".ds-badge { font-family: var(--font-sans, Geist, ui-sans-serif, system-ui, sans-serif); display:inline-flex; align-items:center; gap:4px; padding:2px 6px; border-radius:6.4px; font-size:12px; line-height:16px; font-weight:500; white-space:nowrap; background: var(--m-subtle, oklch(0.968 0 0)); color: var(--m-text-strong, oklch(0.13 0 0)); } .ds-b-o { background: var(--m-surface, #fff); color: var(--m-text, oklch(0.21 0 0)); border:1px solid var(--m-line-strong, oklch(0.87 0 0)); padding:1px 5px; } .ds-b-err { background: var(--m-danger-tint, oklch(0.965 0.02 27)); color: var(--m-danger, oklch(0.55 0.2 27)); }"
     },
     {
       "name": "Kennzahlenleiste",
@@ -511,49 +471,54 @@
       "refersTo": "kpi-strip",
       "description": "Signatur: eine Leiste mit vier verlinkten Kennzahlen und Hairline-Trennern.",
       "html": "<section class=\"ds-kpi\"><a class=\"ds-kpi-c\" href=\"#\"><span class=\"ds-kpi-l\">Offene Posten</span><span class=\"ds-kpi-v\">12.480,00 €</span><span class=\"ds-kpi-n\">7 Rechnungen</span></a><a class=\"ds-kpi-c\" href=\"#\"><span class=\"ds-kpi-l\">Überfällig</span><span class=\"ds-kpi-v ds-danger\">2.140,00 €</span><span class=\"ds-kpi-n ds-danger\">2 Rechnungen</span></a><a class=\"ds-kpi-c\" href=\"#\"><span class=\"ds-kpi-l\">Umsatz Dezember</span><span class=\"ds-kpi-v\">8.920,00 €</span><span class=\"ds-kpi-n\">Netto, laufender Monat</span></a><a class=\"ds-kpi-c\" href=\"#\"><span class=\"ds-kpi-l\">Umsatz 12 Monate</span><span class=\"ds-kpi-v\">96.300,00 €</span><span class=\"ds-kpi-n\">Netto · 84 Rechnungen</span></a></section>",
-      "css": ".ds-kpi { font-family: var(--font-sans, Geist, ui-sans-serif, system-ui, sans-serif); display:grid; grid-template-columns:repeat(4,1fr); border:1px solid oklch(0.918 0.005 264); border-radius:11.2px; overflow:hidden; background:#fff; } .ds-kpi-c { display:flex; flex-direction:column; gap:4px; padding:16px 20px; text-decoration:none; color: oklch(0.21 0.012 264); border-right:1px solid oklch(0.918 0.005 264); outline:none; transition: background-color .15s; } .ds-kpi-c:last-child { border-right:0; } .ds-kpi-c:hover, .ds-kpi-c:focus-visible { background: color-mix(in oklch, oklch(0.966 0.004 264) 60%, transparent); } .ds-kpi-c:active { background: oklch(0.948 0.005 264); } .ds-kpi-l { font-size:13px; color: oklch(0.5 0.014 264); } .ds-kpi-v { font-size:24px; font-weight:600; letter-spacing:-0.025em; font-variant-numeric: tabular-nums; } .ds-kpi-n { font-size:12px; color: oklch(0.5 0.014 264); } .ds-danger { color: oklch(0.55 0.2 27); } .ds-kpi-n.ds-danger { font-weight:500; }"
+      "css": ".ds-kpi { font-family: var(--font-sans, Geist, ui-sans-serif, system-ui, sans-serif); display:grid; grid-template-columns:repeat(4,1fr); border:1px solid var(--m-line, oklch(0.922 0 0)); border-radius:11.2px; overflow:hidden; background: var(--m-surface, #fff); } .ds-kpi-c { display:flex; flex-direction:column; gap:4px; padding:16px 20px; text-decoration:none; color: var(--m-text, oklch(0.21 0 0)); border-right:1px solid var(--m-line, oklch(0.922 0 0)); outline:none; transition: background-color .15s; } .ds-kpi-c:last-child { border-right:0; } .ds-kpi-c:hover, .ds-kpi-c:focus-visible { background: color-mix(in oklch, var(--m-subtle, oklch(0.968 0 0)) 60%, transparent); } .ds-kpi-c:active { background: var(--m-hover, oklch(0.946 0 0)); } .ds-kpi-l { font-size:13px; color: var(--m-text-muted, oklch(0.5 0 0)); } .ds-kpi-v { font-size:24px; font-weight:600; letter-spacing:-0.025em; font-variant-numeric: tabular-nums; color: var(--m-text-strong, oklch(0.13 0 0)); } .ds-kpi-n { font-size:12px; color: var(--m-text-muted, oklch(0.5 0 0)); } .ds-danger { color: var(--m-danger, oklch(0.55 0.2 27)); } .ds-kpi-n.ds-danger { font-weight:500; }"
     },
     {
       "name": "Zu erledigen",
       "kind": "card",
       "refersTo": "card",
-      "description": "Signatur: Aufgabenliste mit Zustandspunkten und tabellarischen Beträgen.",
-      "html": "<section class=\"ds-card\"><header class=\"ds-card-h\"><h2>Zu erledigen</h2><span>2 Punkte</span></header><ul class=\"ds-todo\"><li><a href=\"#\"><span class=\"ds-dot ds-dot-err\"></span><span class=\"ds-todo-t\"><b>Rechnung überfällig</b><small>Seit 12 Tagen fällig</small></span><span class=\"ds-fig ds-danger\">1.240,00 €</span><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"m9 18 6-6-6-6\"/></svg></a></li><li><a href=\"#\"><span class=\"ds-dot ds-dot-info\"></span><span class=\"ds-todo-t\"><b>Angebot wartet auf Freigabe</b><small>Seit gestern</small></span><span class=\"ds-fig\">3.500,00 €</span><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"m9 18 6-6-6-6\"/></svg></a></li></ul></section>",
-      "css": ".ds-card { font-family: var(--font-sans, Geist, ui-sans-serif, system-ui, sans-serif); border:1px solid oklch(0.918 0.005 264); border-radius:11.2px; background:#fff; color: oklch(0.21 0.012 264); width:420px; } .ds-card-h { display:flex; justify-content:space-between; align-items:baseline; padding:16px 20px 12px; } .ds-card-h h2 { margin:0; font-size:13px; font-weight:600; } .ds-card-h span { font-size:12px; color: oklch(0.5 0.014 264); } .ds-todo { list-style:none; margin:0; padding:0; border-top:1px solid oklch(0.918 0.005 264); } .ds-todo li + li { border-top:1px solid oklch(0.918 0.005 264); } .ds-todo a { display:flex; align-items:center; gap:12px; padding:12px 20px; color:inherit; text-decoration:none; outline:none; transition: background-color .15s; } .ds-todo a:hover, .ds-todo a:focus-visible { background: color-mix(in oklch, oklch(0.966 0.004 264) 60%, transparent); } .ds-todo a:active { background: oklch(0.948 0.005 264); } .ds-todo svg { color: oklch(0.5 0.014 264 / .6); transition: transform .15s; } .ds-todo a:hover svg { transform: translateX(2px); color: oklch(0.21 0.012 264); } .ds-dot { width:8px; height:8px; border-radius:50%; flex:none; } .ds-dot-err { background: oklch(0.55 0.2 27); } .ds-dot-info { background: oklch(0.53 0.205 262); } .ds-todo-t { flex:1; min-width:0; display:flex; flex-direction:column; } .ds-todo-t b { font-size:13px; font-weight:500; } .ds-todo-t small { font-size:12px; color: oklch(0.5 0.014 264); } .ds-fig { font-size:13px; font-weight:500; font-variant-numeric: tabular-nums; } .ds-danger { color: oklch(0.55 0.2 27); }"
+      "description": "Signatur: Aufgabenliste mit Zustandspunkten (Rot für Überfälliges, sonst Tinte) und tabellarischen Beträgen.",
+      "html": "<section class=\"ds-card\"><header class=\"ds-card-h\"><h2>Zu erledigen</h2><span>2 Punkte</span></header><ul class=\"ds-todo\"><li><a href=\"#\"><span class=\"ds-dot ds-dot-err\"></span><span class=\"ds-todo-t\"><b>Rechnung überfällig</b><small>Seit 12 Tagen fällig</small></span><span class=\"ds-fig ds-danger\">1.240,00 €</span><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"m9 18 6-6-6-6\"/></svg></a></li><li><a href=\"#\"><span class=\"ds-dot ds-dot-ink\"></span><span class=\"ds-todo-t\"><b>Angebot wartet auf Freigabe</b><small>Seit gestern</small></span><span class=\"ds-fig\">3.500,00 €</span><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"m9 18 6-6-6-6\"/></svg></a></li></ul></section>",
+      "css": ".ds-card { font-family: var(--font-sans, Geist, ui-sans-serif, system-ui, sans-serif); border:1px solid var(--m-line, oklch(0.922 0 0)); border-radius:11.2px; background: var(--m-surface, #fff); color: var(--m-text, oklch(0.21 0 0)); width:420px; } .ds-card-h { display:flex; justify-content:space-between; align-items:baseline; padding:16px 20px 12px; } .ds-card-h h2 { margin:0; font-size:13px; font-weight:600; color: var(--m-text-strong, oklch(0.13 0 0)); } .ds-card-h span { font-size:12px; color: var(--m-text-muted, oklch(0.5 0 0)); } .ds-todo { list-style:none; margin:0; padding:0; border-top:1px solid var(--m-line, oklch(0.922 0 0)); } .ds-todo li + li { border-top:1px solid var(--m-line, oklch(0.922 0 0)); } .ds-todo a { display:flex; align-items:center; gap:12px; padding:12px 20px; color:inherit; text-decoration:none; outline:none; transition: background-color .15s; } .ds-todo a:hover, .ds-todo a:focus-visible { background: color-mix(in oklch, var(--m-subtle, oklch(0.968 0 0)) 60%, transparent); } .ds-todo a:active { background: var(--m-hover, oklch(0.946 0 0)); } .ds-todo svg { color: var(--m-text-muted, oklch(0.5 0 0)); opacity:.6; transition: transform .15s; } .ds-todo a:hover svg { transform: translateX(2px); opacity:1; color: var(--m-text-strong, oklch(0.13 0 0)); } .ds-dot { width:8px; height:8px; border-radius:50%; flex:none; } .ds-dot-err { background: var(--m-danger, oklch(0.55 0.2 27)); } .ds-dot-ink { background: var(--m-accent, oklch(0.205 0 0)); } .ds-todo-t { flex:1; min-width:0; display:flex; flex-direction:column; } .ds-todo-t b { font-size:13px; font-weight:500; } .ds-todo-t small { font-size:12px; color: var(--m-text-muted, oklch(0.5 0 0)); } .ds-fig { font-size:13px; font-weight:500; font-variant-numeric: tabular-nums; } .ds-danger { color: var(--m-danger, oklch(0.55 0.2 27)); }"
     },
     {
       "name": "Sidebar Navigation",
       "kind": "nav",
       "refersTo": "sidebar-item-active",
-      "description": "Navigation auf dem Grund; aktiver Eintrag als weißes Blatt.",
+      "description": "Navigation auf dem Grund; aktiver Eintrag als graue Fläche mit Schrift 500 und Symbol in Tinte, wie in Notion.",
       "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-i ds-active\" href=\"#\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"9\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"5\"/><rect x=\"14\" y=\"12\" width=\"7\" height=\"9\"/><rect x=\"3\" y=\"16\" width=\"7\" height=\"5\"/></svg>Übersicht</a><a class=\"ds-nav-i\" href=\"#\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z\"/><path d=\"M14 2v6h6\"/></svg>Rechnungen</a></nav>",
-      "css": ".ds-nav { font-family: var(--font-sans, Geist, ui-sans-serif, system-ui, sans-serif); display:flex; flex-direction:column; gap:2px; width:240px; padding:8px; background: oklch(0.972 0.004 264); } .ds-nav-i { display:flex; align-items:center; gap:8px; padding:8px; border-radius:6.4px; font-size:13px; color: oklch(0.21 0.012 264); text-decoration:none; outline:none; } .ds-nav-i svg { color: oklch(0.5 0.014 264); } .ds-nav-i:hover { background: oklch(0.948 0.005 264); color: oklch(0.15 0.012 264); } .ds-nav-i:focus-visible { box-shadow: 0 0 0 2px oklch(0.53 0.205 262); } .ds-nav-i:active { background: oklch(0.948 0.005 264); } .ds-active { background:#fff; font-weight:500; color: oklch(0.15 0.012 264); box-shadow: 0 0 0 1px oklch(0.918 0.005 264), 0 1px 2px 0 oklch(0 0 0 / .04); } .ds-active svg { color: oklch(0.53 0.205 262); }"
+      "css": ".ds-nav { font-family: var(--font-sans, Geist, ui-sans-serif, system-ui, sans-serif); display:flex; flex-direction:column; gap:2px; width:240px; padding:8px; background: var(--m-ground, oklch(0.977 0 0)); } .ds-nav-i { display:flex; align-items:center; gap:8px; padding:8px; border-radius:6.4px; font-size:13px; color: var(--m-text, oklch(0.21 0 0)); text-decoration:none; outline:none; } .ds-nav-i svg { color: var(--m-text-muted, oklch(0.5 0 0)); flex:none; } .ds-nav-i:hover { background: var(--m-hover, oklch(0.946 0 0)); color: var(--m-text-strong, oklch(0.13 0 0)); } .ds-nav-i:hover svg { color: var(--m-text-strong, oklch(0.13 0 0)); } .ds-nav-i:focus-visible { box-shadow: 0 0 0 2px var(--m-focus, oklch(0.45 0 0)); } .ds-nav-i:active { background: var(--m-hover, oklch(0.946 0 0)); } .ds-active { background: var(--m-hover, oklch(0.946 0 0)); font-weight:500; color: var(--m-text-strong, oklch(0.13 0 0)); } .ds-active svg { color: var(--m-accent, oklch(0.205 0 0)); }"
     }
   ],
   "narrative": {
-    "northStar": "Das aufgeräumte Büro",
-    "overview": "Manduo folgt bewusst dem Kategoriestandard eines klassischen, sehr sauberen SaaS-Produkts. Die Messlatte sind Stripe Dashboard, Linear, Attio und Vercel: keine eigene Themenwelt, kein Kostüm, sondern ruhige Verarbeitung. Ein kühles, fast weißes Grau bildet den Grund, auf dem die Seitenleiste liegt; daneben sitzt die eigentliche Arbeit auf einer weißen, abgesetzten Arbeitsfläche (Inset-Panel). Eine einzige Akzentfarbe, Manduo-Blau, trägt Aktionen, Auswahl und Fokus. Rot, Amber und Grün erscheinen nur, wenn ein Zustand gemeint ist.\n\nDie Oberfläche ist kompakt gesetzt, weil hier täglich in Listen und Detailseiten gearbeitet wird: 13 px als Arbeitsgröße, Hairline-Ränder statt Flächen, Schatten nur dort, wo etwas wirklich schwebt. Zahlen werden tabellarisch gesetzt, damit Beträge in Sekunden lesbar sind und in Spalten fluchten. Abgelehnt sind die grobe Standardoptik mit Kartenwüste und bunten Diagrammen sowie jede Spielerei, die den nächsten Schritt verdeckt.\n\nBeide Modi kommen aus einer Quelle: Jede Farbe der `--m-*`-Palette ist mit `light-dark()` definiert und folgt `color-scheme`, das `next-themes` über die Klasse `.dark` setzt. Im Kundenportal und auf Buchungsseiten tritt Manduo zurück: dort übernimmt die Akzentfarbe des Mandanten die Rolle von `--primary`.",
+    "northStar": "Das leere Blatt",
+    "overview": "Manduo ist schwarz, weiß und grau. Farbe tragen nur Diagramme und Rot für Fehler, Überfälliges und Endgültiges. Für die Komponenten ist Notion das Vorbild: flache Flächen, graue Hover-Hinterlegungen statt Rahmen und Schatten, ruhige Typografie. Bei Verarbeitung und Dichte messen wir uns an Vercel, Linear, Stripe und Attio. Die Seitenleiste liegt auf einem fast weißen Grau, daneben sitzt die Arbeit auf einer weißen, abgesetzten Arbeitsfläche (Inset-Panel).\n\nDie Oberfläche ist kompakt gesetzt, weil hier täglich in Listen und Detailseiten gearbeitet wird: 13 px als Arbeitsgröße, Hairline-Ränder, keine Schatten in der Fläche. Zahlen stehen tabellarisch, damit Beträge in Sekunden lesbar sind.\n\nBeide Modi kommen aus einer Quelle: Jede Farbe der `--m-*`-Palette ist mit `light-dark()` definiert und folgt `color-scheme`, das `next-themes` über die Klasse `.dark` setzt. Im Dunkelmodus kehrt sich Tinte um: Hauptaktionen sind dort weiß mit dunkler Schrift. Im Kundenportal und auf Buchungsseiten tritt Manduo zurück: Dort übernimmt die Akzentfarbe des Mandanten `--primary`.",
     "keyCharacteristics": [
-      "Kühles Grau als Grund, weiße Inset-Arbeitsfläche mit 12-px-Radius und Hairline-Ring",
-      "Eine Akzentfarbe (Manduo-Blau), Zustandsfarben nur für Zustände",
+      "Reine Graureihe ohne Farbstich (Chroma 0), Tinte Schwarz als Hauptaktion",
+      "Farbe nur in Diagrammen; Rot nur für Fehler, Überfälliges und Endgültiges",
       "Geist Sans in kompakter Stufung (12/13/14/16 px), tabellarische Ziffern bei allen Beträgen",
-      "Hairlines (`--m-line`) trennen, Flächen werden nicht eingefärbt",
-      "Flach in der Fläche, Schatten nur für schwebende Ebenen"
+      "Flach: Hover und Auswahl als graue Fläche, keine Schatten außer bei schwebenden Ebenen",
+      "Je Bereich eine sichtbare Hauptaktion; weitere Aktionen im Menü daneben (SplitButton) oder als ButtonGroup"
     ],
     "rules": [
       {
-        "name": "The One Voice Rule",
-        "body": "Manduo-Blau ist die einzige Akzentfarbe der Verwaltung. Es markiert, was man tun kann oder gerade ausgewählt hat, nie Dekoration.",
+        "name": "The Ink Rule",
+        "body": "Schwarz (im Dunkelmodus Weiß) ist die einzige Akzentfarbe der Verwaltung: Hauptaktion, Auswahl, Fokus. Keine Farbe als Dekoration.",
         "section": "colors"
       },
       {
-        "name": "The State Only Rule",
-        "body": "Rot, Amber und Grün bedeuten immer einen Zustand (überfällig, wartet, erledigt). Wer sie sieht, muss eine Aussage ablesen können.",
+        "name": "The Red Means Stop Rule",
+        "body": "Rot steht nur für Fehler, Überfälliges und endgültige Aktionen.",
+        "section": "colors"
+      },
+      {
+        "name": "The Charts Only Rule",
+        "body": "Bunt sind ausschließlich Datenreihen in Diagrammen; Dokumentvorschauen (A4, Signaturen) zeigen die Farben, die der Mandant gewählt hat.",
         "section": "colors"
       },
       {
         "name": "The Tenant Leads Rule",
-        "body": "Im Kundenportal und auf Buchungsseiten wird `--primary` mit der Mandantenfarbe überschrieben; Komponenten verwenden dort ausschließlich `primary`, `ring` und `--brand-*`, nie `--m-accent` direkt.",
+        "body": "Im Kundenportal und auf Buchungsseiten verwenden Komponenten nur `primary`, `ring` und `--brand-*`, nie `--m-accent` direkt.",
         "section": "colors"
       },
       {
@@ -565,10 +530,16 @@
         "name": "The Float Only Rule",
         "body": "Schatten gibt es nur für Ebenen, die über dem Inhalt schweben. Karten, Listen und Tabellen liegen flach mit Hairline.",
         "section": "elevation"
+      },
+      {
+        "name": "The One Primary Rule",
+        "body": "Je Bereich (Seitenkopf, Karte, Dialog) ist höchstens eine Aktion gefüllt. Weitere Aktionen stehen\n- im Menü einer **SplitButton** (`web/components/ui/split-button.tsx`): links die Hauptaktion, rechts der Pfeil zum Menü mit verwandten Aktionen; oder\n- in einer **ButtonGroup** (`web/components/ui/button-group.tsx`), wenn zwei bis drei gleichrangige Umriss-Aktionen nebeneinander nötig sind.\nLose Reihen aus drei und mehr Einzelknöpfen gibt es nicht.",
+        "section": "components"
       }
     ],
     "dos": [
-      "**Do** Farben ausschließlich über die semantischen Tokens (`primary`, `muted-foreground`, `border`, `success`, `warning-tint` …) oder die `--m-*`-Palette setzen, damit Hell- und Dunkelmodus aus einer Quelle kommen.",
+      "**Do** Farben ausschließlich über die semantischen Tokens (`primary`, `muted-foreground`, `border`, `destructive` …) oder die `--m-*`-Palette setzen, damit Hell- und Dunkelmodus aus einer Quelle kommen.",
+      "**Do** mehrere Aktionen als SplitButton oder ButtonGroup bündeln.",
       "**Do** Beträge, Anzahlen und Seitenzahlen mit `tabular-nums` setzen.",
       "**Do** Inhalte gruppieren mit Hairlines (`border`, `--m-line`) und `rounded-xl`-Containern statt mit eingefärbten Flächen.",
       "**Do** Endgültiges (Festsetzen, Versenden, Stornieren, Löschen) mit der Variante `destructive` oder einer klar benannten Hauptaktion auszeichnen.",
@@ -576,10 +547,11 @@
       "**Do** im Portal und auf Buchungsseiten `--primary` mit der Mandantenfarbe überschreiben und den Vordergrund nach Kontrast wählen."
     ],
     "donts": [
-      "**Don't** eine zweite Akzentfarbe einführen oder Rot, Amber und Grün dekorativ verwenden.",
+      "**Don't** Farbe außerhalb von Diagrammen und Rot-für-Fehler einführen.",
       "**Don't** Kennzahlen als Reihe einzelner Karten bauen; dafür gibt es die Kennzahlenleiste.",
       "**Don't** Karten, Listen oder Tabellen mit Schatten anheben; Schatten sind schwebenden Ebenen vorbehalten.",
-      "**Don't** Tailwind-Rohfarben (`amber-500`, `emerald-600`, `sky-*`) in neuen Oberflächen verwenden, wo `warning`, `success` oder `info` existieren.",
+      "**Don't** Tailwind-Rohfarben (`amber-500`, `emerald-600`, `sky-*`) verwenden; außer in Dokumentvorschauen gibt es sie nicht.",
+      "**Don't** Schatten auf Knöpfe, Felder oder Karten legen.",
       "**Don't** im Kundenportal `--m-accent` direkt verwenden; dort führt die Marke des Mandanten."
     ]
   }

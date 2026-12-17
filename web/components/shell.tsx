@@ -38,7 +38,7 @@ export function Shell({
       <AppSidebar {...sidebar} canSignOut={oidcEnabled()} />
       <SidebarInset className="min-w-0">
         <HeaderBreadcrumbProvider>
-          <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center gap-2 border-b bg-background px-4 md:rounded-t-xl">
+          <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center gap-2 bg-background px-4">
             <SidebarTrigger
               className="-ml-1"
               aria-label="Seitenleiste umschalten"

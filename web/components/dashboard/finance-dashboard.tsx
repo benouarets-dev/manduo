@@ -912,7 +912,10 @@ export function FinanceDashboardView({
             )
               .filter(([, , items], index) => index === 0 || items.length > 0)
               .map(([Icon, label, items]) => (
-                <div key={label} className="rounded-xl bg-muted/50 p-4">
+                <div
+                  key={label}
+                  className="border-t pt-3 first:border-t-0 first:pt-0"
+                >
                   <div className="mb-2 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                     <Icon className="size-3.5" />
                     <span>{label}</span>

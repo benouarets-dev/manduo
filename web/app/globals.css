@@ -27,9 +27,11 @@
   --color-success-tint: var(--m-success-tint);
   --color-warning: var(--m-warning);
   --color-warning-tint: var(--m-warning-tint);
+  /* Systemschrift wie bei Notion. */
   --font-sans:
-    var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI",
-    sans-serif;
+    ui-sans-serif, -apple-system, BlinkMacSystemFont,
+    "Segoe UI Variable Display", "Segoe UI", Helvetica, "Apple Color Emoji",
+    Arial, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol";
   --font-heading: var(--font-sans);
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --color-sidebar-ring: var(--sidebar-ring);
@@ -73,27 +75,28 @@
 }
 
 :root {
-  /* Manduo-Palette: schwarz, weiß und Grau ohne Farbstich (Notion als Vorbild). Eine Quelle für
-     beide Modi: light-dark() folgt color-scheme (unten, aus der Klasse .dark von next-themes).
-     Farbe tragen nur Diagramme und Fehler bzw. Überfälliges (Rot). */
+  /* Manduo-Palette nach dem Vorbild von Notion: warmes Grau (Farbton 85, kaum Sättigung), Tinte
+     als einzige Stimme. Eine Quelle für beide Modi: light-dark() folgt color-scheme (unten, aus
+     der Klasse .dark von next-themes). Farbe tragen nur Diagramme und Rot für Fehler. */
   color-scheme: light;
-  --m-ground: light-dark(oklch(0.977 0 0), oklch(0.155 0 0));
-  --m-surface: light-dark(oklch(1 0 0), oklch(0.19 0 0));
-  --m-raised: light-dark(oklch(1 0 0), oklch(0.225 0 0));
-  --m-subtle: light-dark(oklch(0.968 0 0), oklch(0.235 0 0));
-  --m-hover: light-dark(oklch(0.946 0 0), oklch(0.265 0 0));
-  --m-line: light-dark(oklch(0.922 0 0), oklch(0.285 0 0));
-  --m-line-strong: light-dark(oklch(0.87 0 0), oklch(0.35 0 0));
-  --m-text: light-dark(oklch(0.21 0 0), oklch(0.94 0 0));
-  --m-text-strong: light-dark(oklch(0.13 0 0), oklch(0.99 0 0));
-  --m-text-muted: light-dark(oklch(0.5 0 0), oklch(0.7 0 0));
-  --m-text-faint: light-dark(oklch(0.55 0 0), oklch(0.6 0 0));
-  --m-accent: light-dark(oklch(0.205 0 0), oklch(0.95 0 0));
-  --m-accent-hover: light-dark(oklch(0.32 0 0), oklch(0.85 0 0));
-  --m-accent-fg: light-dark(oklch(1 0 0), oklch(0.17 0 0));
+  --m-ground: light-dark(oklch(0.976 0.0015 85), oklch(0.215 0.002 85));
+  --m-surface: light-dark(oklch(1 0 0), oklch(0.19 0.001 85));
+  --m-raised: light-dark(oklch(1 0 0), oklch(0.245 0.002 85));
+  --m-subtle: light-dark(oklch(0.965 0.002 85), oklch(0.24 0.002 85));
+  --m-hover: light-dark(oklch(0.94 0.003 85), oklch(0.275 0.002 85));
+  --m-line: light-dark(oklch(0.925 0.003 85), oklch(0.29 0.002 85));
+  --m-line-strong: light-dark(oklch(0.87 0.004 85), oklch(0.36 0.003 85));
+  --m-text: light-dark(oklch(0.3 0.008 85), oklch(0.92 0.003 85));
+  --m-text-strong: light-dark(oklch(0.2 0.006 85), oklch(0.98 0.002 85));
+  --m-text-muted: light-dark(oklch(0.5 0.008 85), oklch(0.7 0.005 85));
+  --m-text-faint: light-dark(oklch(0.55 0.007 85), oklch(0.62 0.004 85));
+  --m-sidebar-text: light-dark(oklch(0.44 0.008 85), oklch(0.78 0.004 85));
+  --m-accent: light-dark(oklch(0.22 0.006 85), oklch(0.94 0.003 85));
+  --m-accent-hover: light-dark(oklch(0.33 0.006 85), oklch(0.84 0.003 85));
+  --m-accent-fg: light-dark(oklch(1 0 0), oklch(0.19 0.002 85));
   --m-accent-text: var(--m-text-strong);
   --m-accent-tint: var(--m-subtle);
-  --m-focus: light-dark(oklch(0.45 0 0), oklch(0.75 0 0));
+  --m-focus: light-dark(oklch(0.48 0.008 85), oklch(0.75 0.004 85));
   --m-danger: light-dark(oklch(0.55 0.2 27), oklch(0.68 0.18 25));
   --m-danger-tint: light-dark(oklch(0.965 0.02 27), oklch(0.27 0.06 27));
   --m-warning: var(--m-text-strong);
@@ -128,7 +131,7 @@
   --chart-5: var(--m-danger);
   --radius: 0.5rem;
   --sidebar: var(--m-ground);
-  --sidebar-foreground: var(--m-text);
+  --sidebar-foreground: var(--m-sidebar-text);
   --sidebar-primary: var(--m-accent);
   --sidebar-primary-foreground: var(--m-accent-fg);
   --sidebar-accent: var(--m-hover);

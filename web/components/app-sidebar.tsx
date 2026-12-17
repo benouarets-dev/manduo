@@ -186,7 +186,7 @@ export function AppSidebar({
   const footerSection = sections.at(-1)
 
   return (
-    <Sidebar variant="inset" collapsible="icon" aria-label="Hauptnavigation">
+    <Sidebar collapsible="icon" aria-label="Hauptnavigation">
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
@@ -234,12 +234,12 @@ export function AppSidebar({
         </SidebarMenu>
         {workspace && (
           <nav aria-label="Arbeitsbereich">
-            <SidebarMenu className="grid grid-cols-2 gap-0.5 rounded-lg border border-sidebar-border bg-sidebar-accent/20 p-0.5 group-data-[collapsible=icon]:grid-cols-1 group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:p-0">
+            <SidebarMenu className="grid grid-cols-2 gap-0.5 rounded-md bg-sidebar-accent/70 p-0.5 group-data-[collapsible=icon]:grid-cols-1 group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:p-0">
               {staffWorkspaces.map(({ value, label, href, icon: Icon }) => (
                 <SidebarMenuItem key={value}>
                   <SidebarMenuButton
                     size="sm"
-                    className="justify-center gap-1 px-1 text-xs"
+                    className="justify-center gap-1 px-1 text-xs data-active:bg-background data-active:shadow-[0_1px_2px_oklch(0_0_0/0.06)]"
                     isActive={workspace === value}
                     tooltip={label}
                     render={

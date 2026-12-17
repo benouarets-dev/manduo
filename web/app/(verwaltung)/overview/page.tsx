@@ -162,7 +162,7 @@ export default async function Page({ searchParams }: PageProps<"/overview">) {
     <>
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight text-balance">
+          <h1 className="text-[28px] leading-tight font-bold tracking-tight text-balance">
             {greeting(now)}
             {firstName && `, ${firstName}`}
           </h1>

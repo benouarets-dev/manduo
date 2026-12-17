@@ -30,16 +30,16 @@ export function PageHeader({
   return (
     <div
       className={cn(
-        "flex flex-wrap items-start justify-between gap-x-6 gap-y-3 border-b pb-4 sm:items-center",
+        "flex flex-wrap items-start justify-between gap-x-6 gap-y-3 pb-2 sm:items-end",
         className
       )}
     >
       <div className="flex min-w-0 basis-full flex-col gap-1 sm:flex-[1_1_16rem]">
         <div className="flex items-center gap-2">
-          <h1 className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-2xl leading-tight font-semibold tracking-tight">
+          <h1 className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[28px] leading-tight font-bold tracking-tight text-foreground">
             {Icon && (
               <Icon
-                className="size-6 shrink-0 text-muted-foreground"
+                className="size-7 shrink-0 text-muted-foreground"
                 aria-hidden
               />
             )}

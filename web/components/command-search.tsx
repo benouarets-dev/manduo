@@ -101,10 +101,10 @@ export function CommandSearch({ items }: { items: SearchItem[] }) {
         ref={shortcut}
         type="button"
         onClick={() => setOpen(true)}
-        className="flex h-8 w-full cursor-pointer items-center gap-2 rounded-md border border-sidebar-border bg-background px-2.5 text-[13px] text-muted-foreground transition-colors group-data-[collapsible=icon]:hidden hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/35 focus-visible:outline-none"
+        className="flex h-[30px] w-full cursor-pointer items-center gap-2 rounded-md px-2 text-base text-sidebar-foreground transition-colors group-data-[collapsible=icon]:hidden hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-3 focus-visible:ring-ring/35 focus-visible:outline-none"
       >
         <SearchIcon aria-hidden className="size-4" />
-        <span className="flex-1 text-left">Suchen …</span>
+        <span className="flex-1 text-left">Suchen</span>
         <Kbd>{mac ? "⌘K" : "Ctrl K"}</Kbd>
       </button>
       <DialogPrimitive.Root
