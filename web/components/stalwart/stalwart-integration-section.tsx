@@ -289,7 +289,7 @@ export function StalwartIntegrationSection({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 border-t pt-4 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 pt-2 md:grid-cols-3">
               <div className="space-y-1.5">
                 <Label>Webmail-URL (für Kundenportal)</Label>
                 <Input

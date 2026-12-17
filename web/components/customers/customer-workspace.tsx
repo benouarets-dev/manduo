@@ -634,12 +634,10 @@ export function CustomerWorkspace({
 
             <TabsContent value="settings" className="space-y-6">
               {contactsSlot}
-              {paymentMethodSlot && (
-                <div className="border-t pt-6">{paymentMethodSlot}</div>
-              )}
-              <div className="border-t pt-6">{addressesSlot}</div>
-              {rateSlot && <div className="border-t pt-6">{rateSlot}</div>}
-              {gdprSlot && <div className="border-t pt-6">{gdprSlot}</div>}
+              {paymentMethodSlot && <div>{paymentMethodSlot}</div>}
+              <div>{addressesSlot}</div>
+              {rateSlot && <div>{rateSlot}</div>}
+              {gdprSlot && <div>{gdprSlot}</div>}
             </TabsContent>
           </div>
         </UrlTabs>
@@ -727,7 +725,7 @@ export function CustomerWorkspace({
             </div>
 
             {/* Stammdaten-Kurzinfos */}
-            <div className="space-y-2 border-t pt-3.5 text-xs">
+            <div className="space-y-2 pt-1 text-xs">
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">Typ</span>
                 <span className="font-medium">
@@ -771,7 +769,7 @@ export function CustomerWorkspace({
               profile.phones.length > 0 ||
               profile.websites.length > 0 ||
               profile.addresses.length > 0) && (
-              <div className="space-y-3 border-t pt-3.5 text-xs">
+              <div className="space-y-3 pt-1 text-xs">
                 {profile.emails.length > 0 && (
                   <div className="flex items-start gap-2.5">
                     <MailIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
@@ -879,7 +877,7 @@ export function CustomerWorkspace({
               profile.iban ||
               customer.vatId ||
               profile.taxNumber) && (
-              <div className="space-y-1.5 border-t pt-3.5 text-xs">
+              <div className="space-y-1.5 pt-1 text-xs">
                 <div className="font-medium text-muted-foreground">
                   Konditionen &amp; Zahlung
                 </div>
@@ -929,7 +927,7 @@ export function CustomerWorkspace({
 
             {/* Eigene Felder */}
             {profile.customFields.length > 0 && (
-              <div className="space-y-1.5 border-t pt-3.5 text-xs">
+              <div className="space-y-1.5 pt-1 text-xs">
                 <div className="font-medium text-muted-foreground">
                   Eigene Felder
                 </div>
@@ -944,7 +942,7 @@ export function CustomerWorkspace({
 
             {/* Beschreibung */}
             {profile.description && (
-              <div className="space-y-1 border-t pt-3.5 text-xs">
+              <div className="space-y-1 pt-1 text-xs">
                 <div className="font-medium text-muted-foreground">
                   Beschreibung
                 </div>

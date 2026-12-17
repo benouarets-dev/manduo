@@ -237,7 +237,7 @@ export function CompanySection({
           />
         </div>
 
-        <div className="border-t pt-4">
+        <div className="pt-2">
           <h4 className="mb-3 text-sm font-semibold">Bankverbindung</h4>
           <div className="grid w-full grid-cols-1 gap-4 md:grid-cols-3">
             <TextField

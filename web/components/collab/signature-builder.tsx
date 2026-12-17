@@ -1054,7 +1054,7 @@ export function SignatureBuilder({ readOnly }: { readOnly?: boolean }) {
             </ul>
 
             {!readOnly && (
-              <div className="grid grid-cols-3 gap-1.5 border-t pt-3">
+              <div className="grid grid-cols-3 gap-1.5 pt-2">
                 {FIELD_TYPES.map((item) => {
                   const Icon = item.icon
                   const active = placing === item.type

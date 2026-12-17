@@ -536,7 +536,7 @@ export function CMSEntryEditor({
         </div>
       </div>
 
-      <div className="grid gap-4 border-t pt-4 md:grid-cols-2">
+      <div className="grid gap-4 pt-2 md:grid-cols-2">
         <TextField
           name="seoTitle"
           label="SEO-Titel (optional)"

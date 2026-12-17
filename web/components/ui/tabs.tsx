@@ -31,6 +31,8 @@ const tabsListVariants = cva(
         default: "bg-muted ring ring-border",
         // Wie Notion: Textreiter mit Unterstrich auf einer Hairline.
         line: "w-full gap-4 border-b bg-transparent px-0 pt-0 pb-1 group-data-vertical/tabs:w-fit group-data-vertical/tabs:border-b-0",
+        // Zweite Ebene unter einer Reiterleiste: ruhige Chips statt Reiter in Reitern.
+        chips: "gap-1 bg-transparent p-0",
       },
     },
     defaultVariants: {
@@ -58,6 +60,7 @@ const tabsTriggerClass = cn(
   "relative inline-flex min-h-8 flex-none items-center justify-center gap-1.5 rounded-md border border-transparent px-1.5 py-0.5 text-left text-sm font-medium text-foreground/60 transition-all group-data-vertical/tabs:w-full group-data-vertical/tabs:justify-start hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 has-data-[icon=inline-end]:pr-1 has-data-[icon=inline-start]:pl-1 aria-disabled:pointer-events-none aria-disabled:opacity-50 dark:text-muted-foreground dark:hover:text-foreground group-data-[variant=default]/tabs-list:data-active:shadow-sm group-data-[variant=line]/tabs-list:data-active:shadow-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   "group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:px-0.5 group-data-[variant=line]/tabs-list:data-active:bg-transparent dark:group-data-[variant=line]/tabs-list:data-active:border-transparent dark:group-data-[variant=line]/tabs-list:data-active:bg-transparent",
   "group-data-[variant=default]/tabs-list:px-2.5 data-active:bg-background data-active:text-foreground group-data-[variant=default]/tabs-list:data-active:ring group-data-[variant=default]/tabs-list:data-active:ring-input",
+  "group-data-[variant=chips]/tabs-list:min-h-7 group-data-[variant=chips]/tabs-list:px-2.5 group-data-[variant=chips]/tabs-list:font-normal group-data-[variant=chips]/tabs-list:text-muted-foreground group-data-[variant=chips]/tabs-list:hover:bg-accent group-data-[variant=chips]/tabs-list:data-active:bg-accent group-data-[variant=chips]/tabs-list:data-active:font-medium group-data-[variant=chips]/tabs-list:data-active:text-foreground",
   "after:absolute after:bg-foreground after:opacity-0 after:transition-opacity group-data-horizontal/tabs:after:inset-x-0 group-data-horizontal/tabs:after:bottom-[-5px] group-data-horizontal/tabs:after:h-0.5 group-data-vertical/tabs:after:inset-y-0 group-data-vertical/tabs:after:-right-1 group-data-vertical/tabs:after:w-0.5 group-data-[variant=line]/tabs-list:data-active:after:opacity-100"
 )
 

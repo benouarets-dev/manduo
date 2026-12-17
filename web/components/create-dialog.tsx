@@ -211,7 +211,7 @@ function FormPages({
   const formCard = (
     <div className="rounded-xl border bg-card p-6 shadow-xs sm:p-7">
       {preview && paged && (
-        <div className="mb-5 flex flex-wrap gap-1.5 border-b pb-4">
+        <div className="mb-6 flex flex-wrap gap-1.5">
           {sections.map((section, index) => (
             <Button
               key={section.value}

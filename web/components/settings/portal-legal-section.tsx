@@ -19,7 +19,10 @@ export async function PortalLegalSection() {
       subtitle="Gespeicherte Texte und Links erscheinen unter „Konto → Rechtstexte“. Für die öffentliche Buchungsseite lässt sich jedes Dokument einzeln freigeben."
     >
       <Tabs defaultValue="terms" className="mt-2 gap-4">
-        <TabsList aria-label="Allgemeine Rechtstexte im Kundenportal">
+        <TabsList
+          variant="chips"
+          aria-label="Allgemeine Rechtstexte im Kundenportal"
+        >
           {kinds.map((kind) => (
             <TabsTrigger key={kind} value={kind}>
               {portalLegalLabels[kind]}

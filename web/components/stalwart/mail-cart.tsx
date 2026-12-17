@@ -40,9 +40,7 @@ export function MailCartSummary({
               )}
             </div>
           </div>
-          {children && (
-            <div className="mt-4 space-y-3 border-t pt-4">{children}</div>
-          )}
+          {children && <div className="mt-6 space-y-3">{children}</div>}
         </>
       ) : (
         <p className="mt-3 text-sm text-muted-foreground">

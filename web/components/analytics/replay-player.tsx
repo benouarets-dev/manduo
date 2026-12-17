@@ -216,7 +216,7 @@ export function ReplayPlayer({
         )}
         {!loading && !error && detail && (
           <>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="secondary" className="font-mono text-xs">
                   {playbackState.path}

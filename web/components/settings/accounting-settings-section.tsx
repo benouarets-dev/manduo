@@ -310,7 +310,7 @@ export function AccountingSettingsSection({
     >
       {/* Tabs links + passender Action-Button rechts auf derselben Zeile */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <TabsList className="flex flex-wrap">
+        <TabsList variant="chips" className="flex flex-wrap">
           <TabsTrigger value="payment-accounts">Zahlungskonten</TabsTrigger>
           <TabsTrigger value="payment-methods">Zahlungsmethoden</TabsTrigger>
           <TabsTrigger value="cost-centers">Kostenstellen</TabsTrigger>

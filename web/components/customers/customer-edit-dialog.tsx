@@ -671,7 +671,7 @@ function CustomerEditForm({
             </div>
 
             {/* E-Mail-Adresse */}
-            <div className="space-y-2.5 border-t pt-4">
+            <div className="space-y-2.5 pt-2">
               <Label>E-Mail-Adresse</Label>
               {emails.map((row, idx) => (
                 <div
@@ -741,7 +741,7 @@ function CustomerEditForm({
             </div>
 
             {/* Webseite */}
-            <div className="space-y-2.5 border-t pt-4">
+            <div className="space-y-2.5 pt-2">
               <Label>Webseite</Label>
               {websites.map((row, idx) => (
                 <div

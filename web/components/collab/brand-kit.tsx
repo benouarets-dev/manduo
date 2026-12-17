@@ -209,7 +209,7 @@ export function BrandKitView({
                 >
                   {section.supportsMode ? (
                     <Tabs defaultValue="all" className="gap-4">
-                      <TabsList>
+                      <TabsList variant="chips">
                         <TabsTrigger value="all">Alle</TabsTrigger>
                         <TabsTrigger value="light">
                           <SunIcon aria-hidden className="size-3.5" />

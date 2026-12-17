@@ -135,7 +135,7 @@ export function InstallmentIssueDialog({
         </div>
 
         {!isSmallBusiness && (
-          <div className="grid gap-3 border-t pt-2.5 sm:grid-cols-2">
+          <div className="grid gap-3 pt-2 sm:grid-cols-2">
             <SelectField
               name="_b2bRegime"
               label="Steuerfall"

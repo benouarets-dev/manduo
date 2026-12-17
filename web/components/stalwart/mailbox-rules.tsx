@@ -158,7 +158,7 @@ export function MailboxRulesDialog({
                 </div>
               )}
             </section>
-            <section className="space-y-3 border-t pt-4">
+            <section className="space-y-3 pt-2">
               <label className="flex items-center justify-between gap-4">
                 <span className="text-sm font-medium">Weiterleitung</span>
                 <Switch

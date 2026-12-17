@@ -165,7 +165,7 @@ document.querySelector("#cookie-einstellungen")?.addEventListener("click", (e) =
           </div>
 
           <UrlTabs defaultValue={tab}>
-            <TabsList>
+            <TabsList variant="chips">
               <TabsTrigger value="banner">
                 <CookieIcon aria-hidden className="size-4" />
                 Cookie-Banner &amp; Vorschau

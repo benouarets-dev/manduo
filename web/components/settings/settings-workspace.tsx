@@ -245,7 +245,7 @@ export function SettingsWorkspace({
 
             <div className="flex-1 overflow-y-auto px-4 py-5 sm:px-8 lg:px-10 lg:py-8">
               <div className="mx-auto w-full max-w-7xl">
-                <header className="mb-6 border-b pb-4">
+                <header className="mb-8">
                   <div className="flex items-center gap-2.5">
                     <ActiveIcon
                       aria-hidden

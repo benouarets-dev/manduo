@@ -927,7 +927,7 @@ function ExpenseStudioForm({
           </div>
 
           {/* Buchhaltung / Positionen */}
-          <div className="mt-6 border-t pt-5">
+          <div className="mt-8">
             <div className="mb-3 flex items-center justify-between">
               <div className="flex items-center gap-1.5">
                 <h3 className="text-sm font-semibold">Buchhaltung</h3>

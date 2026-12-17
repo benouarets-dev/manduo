@@ -595,7 +595,7 @@ export function RecurringInvoicesClient({
               </div>
             )}
 
-            <div className="space-y-2 border-t pt-3">
+            <div className="space-y-2 pt-2">
               <div className="flex items-center justify-between">
                 <Label>Positionen</Label>
                 <Button

@@ -24,7 +24,7 @@ export async function CardLegalSection() {
       subtitle="Kunden sehen diese Texte, bevor sie im Portal eine Karte hinterlegen oder wechseln."
     >
       <Tabs defaultValue="terms" className="mt-2 gap-4">
-        <TabsList aria-label="Rechtstexte">
+        <TabsList variant="chips" aria-label="Rechtstexte">
           {documents.map(({ field, tab }) => (
             <TabsTrigger key={field} value={field}>
               {tab}

@@ -163,7 +163,7 @@ export function SignatureSettingsSection({
                   </span>
                 </div>
                 <p className="text-sm text-foreground">{lvl.summary}</p>
-                <div className="mt-auto flex flex-col gap-1.5 border-t pt-3 text-xs text-muted-foreground">
+                <div className="mt-auto flex flex-col gap-1.5 pt-3 text-xs text-muted-foreground">
                   <p>
                     <strong className="text-foreground">Typische Fälle:</strong>{" "}
                     {lvl.useCases}

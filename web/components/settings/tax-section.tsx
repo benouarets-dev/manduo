@@ -335,7 +335,7 @@ export function TaxSection({ profile }: { profile: BillingProfile | null }) {
 
             {/* § 19 UStG Detailfelder & Fortschritt (nur bei Kleinunternehmer) */}
             {taxRegime === "small_business" && (
-              <div className="space-y-4 border-t pt-4">
+              <div className="space-y-4 pt-2">
                 {sb && (
                   <div className="rounded-xl bg-muted/40 p-4">
                     <div className="mb-3 flex items-center justify-between gap-2">
@@ -502,7 +502,7 @@ export function TaxSection({ profile }: { profile: BillingProfile | null }) {
             </div>
 
             {/* Änderungsprotokoll */}
-            <div className="space-y-2 border-t pt-5">
+            <div className="space-y-2 pt-2">
               <div className="flex items-center gap-1.5 text-sm font-semibold">
                 <span>Änderungsprotokoll</span>
                 <InfoHint
@@ -523,7 +523,7 @@ export function TaxSection({ profile }: { profile: BillingProfile | null }) {
             </div>
 
             {/* Datenexport bei Betriebsprüfung (Z3-Format) */}
-            <div className="space-y-3 border-t pt-5">
+            <div className="space-y-3 pt-2">
               <div>
                 <div className="flex items-center gap-1.5 text-sm font-semibold">
                   <span>Datenexport bei Betriebsprüfung</span>

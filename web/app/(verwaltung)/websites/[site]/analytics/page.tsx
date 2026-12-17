@@ -143,7 +143,7 @@ analytics.trackEvent("cta_click", { location: "hero" })`}
 
       <UrlTabs defaultValue={tab}>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <TabsList>
+          <TabsList variant="chips">
             <TabsTrigger value="overview">
               <ActivityIcon aria-hidden className="size-4" />
               Übersicht

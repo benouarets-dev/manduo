@@ -1182,7 +1182,7 @@ export function InvoiceCreateDialog({
                 )}
 
               {invoiceType === "final" && (
-                <div className="flex flex-col gap-3 border-t pt-3">
+                <div className="flex flex-col gap-3 pt-2">
                   <StudioField label="Anzurechnende Abschlagsrechnungen">
                     {customerAdvances.length === 0 ? (
                       <p className="text-[11px] text-muted-foreground">

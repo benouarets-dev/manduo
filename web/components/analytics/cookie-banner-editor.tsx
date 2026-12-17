@@ -120,7 +120,7 @@ export function CookieBannerEditor({
             disabled={!writable}
           />
 
-          <div className="grid gap-2.5 border-t pt-4 text-sm sm:grid-cols-2">
+          <div className="grid gap-2.5 pt-2 text-sm sm:grid-cols-2">
             <label className="flex items-center gap-2">
               <input
                 type="checkbox"

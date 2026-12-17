@@ -109,7 +109,9 @@ export default async function Page({
               className="text-primary-foreground!"
               nativeButton={false}
               render={
-                <a href={`/book/appointment/${encodeURIComponent(token)}/ics`} />
+                <a
+                  href={`/book/appointment/${encodeURIComponent(token)}/ics`}
+                />
               }
             >
               <DownloadIcon aria-hidden className="size-4" />
@@ -120,9 +122,7 @@ export default async function Page({
             variant="outline"
             nativeButton={false}
             render={
-              <Link
-                href={`/book/${encodeURIComponent(booking.tenantSlug)}`}
-              />
+              <Link href={`/book/${encodeURIComponent(booking.tenantSlug)}`} />
             }
           >
             <CalendarIcon aria-hidden className="size-4" />
@@ -131,7 +131,7 @@ export default async function Page({
         </div>
 
         {booking.status !== "cancelled" && slotsRes.slots.length > 0 && (
-          <div className="mt-8 border-t pt-6">
+          <div className="mt-10">
             <h2 className="mb-3 text-base font-semibold text-foreground">
               Termin umbuchen
             </h2>
@@ -155,7 +155,7 @@ export default async function Page({
         )}
 
         {booking.status !== "cancelled" && (
-          <div className="mt-8 border-t pt-6">
+          <div className="mt-10">
             <h2 className="mb-3 text-base font-semibold text-foreground">
               Termin stornieren
             </h2>

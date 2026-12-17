@@ -171,7 +171,7 @@ export function PortalPaymentCard({
           </ActionForm>
         ))}
       {canManage && methods.pendingId && (
-        <div className="space-y-2 border-t pt-3">
+        <div className="space-y-2 pt-2">
           <p className="text-sm text-muted-foreground">
             Die Bestätigung des Zahlungsanbieters steht noch aus.
           </p>
