@@ -1,5 +1,6 @@
 "use client"
 
+import { DetailSheet } from "@/components/detail-sheet"
 import {
   AlertCircleIcon,
   BarChart3Icon,
@@ -644,318 +645,331 @@ export function CustomerWorkspace({
       </div>
 
       {/* Festes Detail-Panel (Jira-Stil): Stammdaten, eigene Felder, Verknüpfungen. */}
-      <aside
-        aria-label="Kundendetails"
-        className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-4"
-      >
-        <section
-          aria-labelledby="customer-details-heading"
-          className="rounded-xl border bg-card p-4"
+      <DetailSheet breakpoint="lg">
+        <aside
+          aria-label="Kundendetails"
+          className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-4"
         >
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <h2 id="customer-details-heading" className="text-sm font-semibold">
-              Details
-            </h2>
-            {!readOnly && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => setEditOpen(true)}
+          <section
+            aria-labelledby="customer-details-heading"
+            className="rounded-xl border bg-card p-4"
+          >
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h2
+                id="customer-details-heading"
+                className="text-sm font-semibold"
               >
-                <PencilIcon className="size-3.5" />
-                Bearbeiten
-              </Button>
-            )}
-          </div>
-
-          <div className="space-y-4 text-sm">
-            {/* Tags */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <span className="flex items-center gap-1 font-medium">
-                  <TagIcon className="size-3.5" />
-                  Tags
-                </span>
-                {!readOnly && !addingTag && (
-                  <button
-                    type="button"
-                    onClick={() => setAddingTag(true)}
-                    className="text-xs text-primary hover:underline"
-                  >
-                    + Tag hinzufügen
-                  </button>
-                )}
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {profile.tags.length === 0 && !addingTag && (
-                  <span className="text-xs text-muted-foreground">
-                    Keine Tags
-                  </span>
-                )}
-                {profile.tags.map((tag) => (
-                  <Badge key={tag} variant="secondary" className="gap-1 pr-1">
-                    {tag}
-                    {!readOnly && (
-                      <button
-                        type="button"
-                        aria-label={`Tag ${tag} entfernen`}
-                        onClick={() =>
-                          updateTags(profile.tags.filter((t) => t !== tag))
-                        }
-                        className="rounded hover:bg-muted-foreground/20"
-                      >
-                        <XIcon className="size-3" />
-                      </button>
-                    )}
-                  </Badge>
-                ))}
-              </div>
-              {addingTag && (
-                <form onSubmit={handleAddTag} className="flex gap-1.5 pt-1">
-                  <Input
-                    autoFocus
-                    value={newTag}
-                    onChange={(e) => setNewTag(e.target.value)}
-                    placeholder="Tag eingeben…"
-                  />
-                  <Button type="submit">OK</Button>
-                </form>
+                Details
+              </h2>
+              {!readOnly && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setEditOpen(true)}
+                >
+                  <PencilIcon className="size-3.5" />
+                  Bearbeiten
+                </Button>
               )}
             </div>
 
-            {/* Stammdaten-Kurzinfos */}
-            <div className="space-y-2 pt-1 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Typ</span>
-                <span className="font-medium">
-                  {CUSTOMER_TYPE_LABEL[profile.customerType]}
-                </span>
+            <div className="space-y-4 text-sm">
+              {/* Tags */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                  <span className="flex items-center gap-1 font-medium">
+                    <TagIcon className="size-3.5" />
+                    Tags
+                  </span>
+                  {!readOnly && !addingTag && (
+                    <button
+                      type="button"
+                      onClick={() => setAddingTag(true)}
+                      className="text-xs text-primary hover:underline"
+                    >
+                      + Tag hinzufügen
+                    </button>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {profile.tags.length === 0 && !addingTag && (
+                    <span className="text-xs text-muted-foreground">
+                      Keine Tags
+                    </span>
+                  )}
+                  {profile.tags.map((tag) => (
+                    <Badge key={tag} variant="secondary" className="gap-1 pr-1">
+                      {tag}
+                      {!readOnly && (
+                        <button
+                          type="button"
+                          aria-label={`Tag ${tag} entfernen`}
+                          onClick={() =>
+                            updateTags(profile.tags.filter((t) => t !== tag))
+                          }
+                          className="rounded hover:bg-muted-foreground/20"
+                        >
+                          <XIcon className="size-3" />
+                        </button>
+                      )}
+                    </Badge>
+                  ))}
+                </div>
+                {addingTag && (
+                  <form onSubmit={handleAddTag} className="flex gap-1.5 pt-1">
+                    <Input
+                      autoFocus
+                      value={newTag}
+                      onChange={(e) => setNewTag(e.target.value)}
+                      placeholder="Tag eingeben…"
+                    />
+                    <Button type="submit">OK</Button>
+                  </form>
+                )}
               </div>
-              {customer.number && (
+
+              {/* Stammdaten-Kurzinfos */}
+              <div className="space-y-2 pt-1 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Kunden-Nr.</span>
-                  <span className="font-mono font-medium">
-                    {customer.number}
+                  <span className="text-muted-foreground">Typ</span>
+                  <span className="font-medium">
+                    {CUSTOMER_TYPE_LABEL[profile.customerType]}
                   </span>
                 </div>
-              )}
-              {profile.debtorNumber && (
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Debitoren-Nr.</span>
-                  <span className="font-mono font-medium">
-                    {profile.debtorNumber}
-                  </span>
+                {customer.number && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-muted-foreground">Kunden-Nr.</span>
+                    <span className="font-mono font-medium">
+                      {customer.number}
+                    </span>
+                  </div>
+                )}
+                {profile.debtorNumber && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-muted-foreground">Debitoren-Nr.</span>
+                    <span className="font-mono font-medium">
+                      {profile.debtorNumber}
+                    </span>
+                  </div>
+                )}
+                {profile.creditorNumber && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-muted-foreground">
+                      Kreditoren-Nr.
+                    </span>
+                    <span className="font-mono font-medium">
+                      {profile.creditorNumber}
+                    </span>
+                  </div>
+                )}
+                {profile.eInvoiceDefault && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-muted-foreground">E-Rechnung</span>
+                    <Badge variant="secondary">Standard</Badge>
+                  </div>
+                )}
+              </div>
+
+              {/* E-Mail / Telefon / Webseiten / Adressen */}
+              {(profile.emails.length > 0 ||
+                profile.phones.length > 0 ||
+                profile.websites.length > 0 ||
+                profile.addresses.length > 0) && (
+                <div className="space-y-3 pt-1 text-xs">
+                  {profile.emails.length > 0 && (
+                    <div className="flex items-start gap-2.5">
+                      <MailIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                      <div className="min-w-0 space-y-1">
+                        <div className="font-medium text-muted-foreground">
+                          E-Mail-Adresse
+                        </div>
+                        {profile.emails.map((em, i) => (
+                          <div key={i} className="truncate">
+                            <a
+                              href={`mailto:${em.value}`}
+                              className="text-primary hover:underline"
+                            >
+                              {em.value}
+                            </a>{" "}
+                            <span className="text-muted-foreground">
+                              {CHANNEL_LABEL[em.label] ?? em.label}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {profile.phones.length > 0 && (
+                    <div className="flex items-start gap-2.5">
+                      <PhoneIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                      <div className="min-w-0 space-y-1">
+                        <div className="font-medium text-muted-foreground">
+                          Telefon
+                        </div>
+                        {profile.phones.map((ph, i) => (
+                          <div key={i}>
+                            <a
+                              href={`tel:${ph.value}`}
+                              className="hover:underline"
+                            >
+                              {ph.value}
+                            </a>{" "}
+                            <span className="text-muted-foreground">
+                              {CHANNEL_LABEL[ph.label] ?? ph.label}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {profile.websites.length > 0 && (
+                    <div className="flex items-start gap-2.5">
+                      <GlobeIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                      <div className="min-w-0 space-y-1">
+                        <div className="font-medium text-muted-foreground">
+                          Webseite
+                        </div>
+                        {profile.websites.map((w, i) => (
+                          <div key={i} className="truncate">
+                            <a
+                              href={
+                                /^https?:\/\//i.test(w.value)
+                                  ? w.value
+                                  : `https://${w.value}`
+                              }
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-primary hover:underline"
+                            >
+                              {w.value}
+                            </a>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {profile.addresses.length > 0 && (
+                    <div className="flex items-start gap-2.5">
+                      <MapPinIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                      <div className="min-w-0 space-y-2">
+                        <div className="font-medium text-muted-foreground">
+                          Adressen
+                        </div>
+                        {profile.addresses.map((a, i) => (
+                          <div key={i} className="leading-snug">
+                            <div className="text-[11px] font-medium text-muted-foreground">
+                              {ADDRESS_KIND_LABEL[a.kind]}
+                            </div>
+                            <div>{a.street}</div>
+                            <div>
+                              {[a.postalCode, a.city].filter(Boolean).join(" ")}{" "}
+                              {a.country}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
-              {profile.creditorNumber && (
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Kreditoren-Nr.</span>
-                  <span className="font-mono font-medium">
-                    {profile.creditorNumber}
-                  </span>
+
+              {/* Konditionen & Zahlungsinfos */}
+              {(profile.paymentTermDays > 0 ||
+                profile.skontoDays > 0 ||
+                profile.discountValue > 0 ||
+                profile.iban ||
+                customer.vatId ||
+                profile.taxNumber) && (
+                <div className="space-y-1.5 pt-1 text-xs">
+                  <div className="font-medium text-muted-foreground">
+                    Konditionen &amp; Zahlung
+                  </div>
+                  {profile.paymentTermDays > 0 && (
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">
+                        Zahlungsziel
+                      </span>
+                      <span>{profile.paymentTermDays} Tage</span>
+                    </div>
+                  )}
+                  {profile.skontoDays > 0 && (
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Skonto</span>
+                      <span>
+                        {profile.skontoPercent} % bei {profile.skontoDays} Tagen
+                      </span>
+                    </div>
+                  )}
+                  {profile.discountValue > 0 && (
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">
+                        Kundenrabatt
+                      </span>
+                      <span>
+                        {profile.discountValue}{" "}
+                        {profile.discountUnit === "euro" ? "€" : "%"}
+                      </span>
+                    </div>
+                  )}
+                  {customer.vatId && (
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">USt-IdNr.</span>
+                      <span className="font-mono">{customer.vatId}</span>
+                    </div>
+                  )}
+                  {profile.taxNumber && (
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">
+                        Steuernummer
+                      </span>
+                      <span className="font-mono">{profile.taxNumber}</span>
+                    </div>
+                  )}
+                  {profile.iban && (
+                    <div className="flex justify-between gap-2">
+                      <span className="text-muted-foreground">IBAN</span>
+                      <span className="truncate font-mono">{profile.iban}</span>
+                    </div>
+                  )}
                 </div>
               )}
-              {profile.eInvoiceDefault && (
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">E-Rechnung</span>
-                  <Badge variant="secondary">Standard</Badge>
+
+              {/* Eigene Felder */}
+              {profile.customFields.length > 0 && (
+                <div className="space-y-1.5 pt-1 text-xs">
+                  <div className="font-medium text-muted-foreground">
+                    Eigene Felder
+                  </div>
+                  {profile.customFields.map((f, i) => (
+                    <div key={i} className="flex justify-between gap-2">
+                      <span className="text-muted-foreground">{f.key}</span>
+                      <span className="font-medium">{f.value}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Beschreibung */}
+              {profile.description && (
+                <div className="space-y-1 pt-1 text-xs">
+                  <div className="font-medium text-muted-foreground">
+                    Beschreibung
+                  </div>
+                  <p className="leading-relaxed whitespace-pre-wrap text-foreground">
+                    {profile.description}
+                  </p>
                 </div>
               )}
             </div>
-
-            {/* E-Mail / Telefon / Webseiten / Adressen */}
-            {(profile.emails.length > 0 ||
-              profile.phones.length > 0 ||
-              profile.websites.length > 0 ||
-              profile.addresses.length > 0) && (
-              <div className="space-y-3 pt-1 text-xs">
-                {profile.emails.length > 0 && (
-                  <div className="flex items-start gap-2.5">
-                    <MailIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                    <div className="min-w-0 space-y-1">
-                      <div className="font-medium text-muted-foreground">
-                        E-Mail-Adresse
-                      </div>
-                      {profile.emails.map((em, i) => (
-                        <div key={i} className="truncate">
-                          <a
-                            href={`mailto:${em.value}`}
-                            className="text-primary hover:underline"
-                          >
-                            {em.value}
-                          </a>{" "}
-                          <span className="text-muted-foreground">
-                            {CHANNEL_LABEL[em.label] ?? em.label}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {profile.phones.length > 0 && (
-                  <div className="flex items-start gap-2.5">
-                    <PhoneIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                    <div className="min-w-0 space-y-1">
-                      <div className="font-medium text-muted-foreground">
-                        Telefon
-                      </div>
-                      {profile.phones.map((ph, i) => (
-                        <div key={i}>
-                          <a
-                            href={`tel:${ph.value}`}
-                            className="hover:underline"
-                          >
-                            {ph.value}
-                          </a>{" "}
-                          <span className="text-muted-foreground">
-                            {CHANNEL_LABEL[ph.label] ?? ph.label}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {profile.websites.length > 0 && (
-                  <div className="flex items-start gap-2.5">
-                    <GlobeIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                    <div className="min-w-0 space-y-1">
-                      <div className="font-medium text-muted-foreground">
-                        Webseite
-                      </div>
-                      {profile.websites.map((w, i) => (
-                        <div key={i} className="truncate">
-                          <a
-                            href={
-                              /^https?:\/\//i.test(w.value)
-                                ? w.value
-                                : `https://${w.value}`
-                            }
-                            target="_blank"
-                            rel="noreferrer"
-                            className="text-primary hover:underline"
-                          >
-                            {w.value}
-                          </a>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {profile.addresses.length > 0 && (
-                  <div className="flex items-start gap-2.5">
-                    <MapPinIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                    <div className="min-w-0 space-y-2">
-                      <div className="font-medium text-muted-foreground">
-                        Adressen
-                      </div>
-                      {profile.addresses.map((a, i) => (
-                        <div key={i} className="leading-snug">
-                          <div className="text-[11px] font-medium text-muted-foreground">
-                            {ADDRESS_KIND_LABEL[a.kind]}
-                          </div>
-                          <div>{a.street}</div>
-                          <div>
-                            {[a.postalCode, a.city].filter(Boolean).join(" ")}{" "}
-                            {a.country}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Konditionen & Zahlungsinfos */}
-            {(profile.paymentTermDays > 0 ||
-              profile.skontoDays > 0 ||
-              profile.discountValue > 0 ||
-              profile.iban ||
-              customer.vatId ||
-              profile.taxNumber) && (
-              <div className="space-y-1.5 pt-1 text-xs">
-                <div className="font-medium text-muted-foreground">
-                  Konditionen &amp; Zahlung
-                </div>
-                {profile.paymentTermDays > 0 && (
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Zahlungsziel</span>
-                    <span>{profile.paymentTermDays} Tage</span>
-                  </div>
-                )}
-                {profile.skontoDays > 0 && (
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Skonto</span>
-                    <span>
-                      {profile.skontoPercent} % bei {profile.skontoDays} Tagen
-                    </span>
-                  </div>
-                )}
-                {profile.discountValue > 0 && (
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Kundenrabatt</span>
-                    <span>
-                      {profile.discountValue}{" "}
-                      {profile.discountUnit === "euro" ? "€" : "%"}
-                    </span>
-                  </div>
-                )}
-                {customer.vatId && (
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">USt-IdNr.</span>
-                    <span className="font-mono">{customer.vatId}</span>
-                  </div>
-                )}
-                {profile.taxNumber && (
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Steuernummer</span>
-                    <span className="font-mono">{profile.taxNumber}</span>
-                  </div>
-                )}
-                {profile.iban && (
-                  <div className="flex justify-between gap-2">
-                    <span className="text-muted-foreground">IBAN</span>
-                    <span className="truncate font-mono">{profile.iban}</span>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Eigene Felder */}
-            {profile.customFields.length > 0 && (
-              <div className="space-y-1.5 pt-1 text-xs">
-                <div className="font-medium text-muted-foreground">
-                  Eigene Felder
-                </div>
-                {profile.customFields.map((f, i) => (
-                  <div key={i} className="flex justify-between gap-2">
-                    <span className="text-muted-foreground">{f.key}</span>
-                    <span className="font-medium">{f.value}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* Beschreibung */}
-            {profile.description && (
-              <div className="space-y-1 pt-1 text-xs">
-                <div className="font-medium text-muted-foreground">
-                  Beschreibung
-                </div>
-                <p className="leading-relaxed whitespace-pre-wrap text-foreground">
-                  {profile.description}
-                </p>
-              </div>
-            )}
-          </div>
-        </section>
-        {propertiesSlot}
-        {linkedRecordsSlot}
-      </aside>
+          </section>
+          {propertiesSlot}
+          {linkedRecordsSlot}
+        </aside>
+      </DetailSheet>
 
       {/* 6-Tab Bearbeiten-Dialog */}
       {!readOnly && (

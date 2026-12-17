@@ -1,3 +1,5 @@
+import { DetailSheet } from "@/components/detail-sheet"
+
 /**
  * Detailseite eines Belegs. Ohne `panel`: Inhalt links, Vorschau rechts (Portal, externe Angebote).
  * Mit `panel` (Verwaltung, Jira-Stil): Beleg und Inhalt links, festes Detail-Panel rechts.
@@ -18,12 +20,14 @@ export function DocumentDetailLayout({
           {preview}
           {children}
         </div>
-        <aside
-          aria-label="Belegdetails"
-          className="flex min-w-0 flex-col gap-4 max-lg:order-first lg:sticky lg:top-4"
-        >
-          {panel}
-        </aside>
+        <DetailSheet breakpoint="lg">
+          <aside
+            aria-label="Belegdetails"
+            className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-4"
+          >
+            {panel}
+          </aside>
+        </DetailSheet>
       </div>
     )
   }

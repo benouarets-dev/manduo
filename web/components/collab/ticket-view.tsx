@@ -1,5 +1,6 @@
 import { MessagesSquareIcon } from "lucide-react"
 
+import { DetailSheet } from "@/components/detail-sheet"
 import { closeTicket, reply } from "./actions"
 import { Conversation } from "./conversation"
 import { TicketSidebar } from "./ticket-sidebar"
@@ -76,14 +77,16 @@ export function TicketView({
             />
           )}
         </div>
-        <TicketSidebar
-          ticket={ticket}
-          attachments={attachments}
-          staff={!!staff}
-          editable={!!staff && canWrite && !archived}
-          members={staff?.members}
-          properties={properties}
-        />
+        <DetailSheet>
+          <TicketSidebar
+            ticket={ticket}
+            attachments={attachments}
+            staff={!!staff}
+            editable={!!staff && canWrite && !archived}
+            members={staff?.members}
+            properties={properties}
+          />
+        </DetailSheet>
       </div>
     </>
   )

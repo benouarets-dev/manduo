@@ -1,4 +1,5 @@
 import { FolderKanbanIcon } from "lucide-react"
+import { DetailSheet } from "@/components/detail-sheet"
 import type { Metadata } from "next"
 
 import { replyProject } from "@/components/collab/actions"
@@ -98,7 +99,13 @@ export default async function Page({
             realtime={{ scope: "project", id }}
           />
         </ProjectConversationFrame>
-        <ProjectSidebar project={project} documents={documents} staff={false} />
+        <DetailSheet>
+          <ProjectSidebar
+            project={project}
+            documents={documents}
+            staff={false}
+          />
+        </DetailSheet>
       </div>
       {signatures && signatures.items.length > 0 && (
         <SignaturesSection

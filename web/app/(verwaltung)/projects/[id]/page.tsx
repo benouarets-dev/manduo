@@ -9,6 +9,7 @@ import {
   Trash2Icon,
   WalletIcon,
 } from "lucide-react"
+import { DetailSheet } from "@/components/detail-sheet"
 import type { Metadata } from "next"
 import Link from "next/link"
 
@@ -301,47 +302,49 @@ export default async function Page({
                 </div>
               </SidebarCard>
             </div>
-            <SidebarCard title="Details">
-              <dl className="px-4 pb-2">
-                <Detail icon={HashIcon} label="Nummer">
-                  {project.number}
-                </Detail>
-                <Detail icon={CircleDotIcon} label="Status">
-                  <ProjectStatus project={project} />
-                </Detail>
-                <Detail icon={Building2Icon} label="Kunde">
-                  <Link
-                    href={`/customers/${project.customerId}`}
-                    className="underline-offset-4 hover:underline"
-                  >
-                    {project.customer}
-                  </Link>
-                </Detail>
-                <Detail icon={ReceiptTextIcon} label="Abrechnung">
-                  <ProjectBillingTag billing={project.billing} />
-                </Detail>
-                {project.budgetCents !== null &&
-                  project.budgetCents !== undefined && (
-                    <Detail icon={WalletIcon} label="Budget">
-                      {formatCents(project.budgetCents)}
-                    </Detail>
-                  )}
-                <Detail icon={CalendarDaysIcon} label="Angelegt">
-                  {formatDateTime(project.createdAt)}
-                </Detail>
-              </dl>
-              <div className="border-t px-2.5 pt-2 pb-2">
-                <h3 className="px-1.5 pb-1 text-xs font-medium text-muted-foreground">
-                  Weitere Felder
-                </h3>
-                <ObjectProperties
-                  object="projects"
-                  id={id}
-                  canManage={canManage(me)}
-                  compact
-                />
-              </div>
-            </SidebarCard>
+            <DetailSheet breakpoint="lg">
+              <SidebarCard title="Details">
+                <dl className="px-4 pb-2">
+                  <Detail icon={HashIcon} label="Nummer">
+                    {project.number}
+                  </Detail>
+                  <Detail icon={CircleDotIcon} label="Status">
+                    <ProjectStatus project={project} />
+                  </Detail>
+                  <Detail icon={Building2Icon} label="Kunde">
+                    <Link
+                      href={`/customers/${project.customerId}`}
+                      className="underline-offset-4 hover:underline"
+                    >
+                      {project.customer}
+                    </Link>
+                  </Detail>
+                  <Detail icon={ReceiptTextIcon} label="Abrechnung">
+                    <ProjectBillingTag billing={project.billing} />
+                  </Detail>
+                  {project.budgetCents !== null &&
+                    project.budgetCents !== undefined && (
+                      <Detail icon={WalletIcon} label="Budget">
+                        {formatCents(project.budgetCents)}
+                      </Detail>
+                    )}
+                  <Detail icon={CalendarDaysIcon} label="Angelegt">
+                    {formatDateTime(project.createdAt)}
+                  </Detail>
+                </dl>
+                <div className="border-t px-2.5 pt-2 pb-2">
+                  <h3 className="px-1.5 pb-1 text-xs font-medium text-muted-foreground">
+                    Weitere Felder
+                  </h3>
+                  <ObjectProperties
+                    object="projects"
+                    id={id}
+                    canManage={canManage(me)}
+                    compact
+                  />
+                </div>
+              </SidebarCard>
+            </DetailSheet>
           </div>
         </TabsContent>
         <TabsContent value="board" className="pt-4">
@@ -373,7 +376,9 @@ export default async function Page({
                 realtime={{ scope: "project", id }}
               />
             </ProjectConversationFrame>
-            <ProjectSidebar project={project} documents={documents} staff />
+            <DetailSheet>
+              <ProjectSidebar project={project} documents={documents} staff />
+            </DetailSheet>
           </div>
         </TabsContent>
         <TabsContent value="milestones" className="pt-4">
