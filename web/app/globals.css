@@ -9,7 +9,9 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  /* --font-sans comes from Kumo (system font stack). */
+  --font-sans:
+    var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", sans-serif;
   --font-heading: var(--font-sans);
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --color-sidebar-ring: var(--sidebar-ring);
@@ -53,40 +55,97 @@
 }
 
 :root {
-  /* shadcn/ui variables mapped to Kumo tokens. Kumo's tokens switch with color-scheme
-       (light-dark()), set by data-mode on <html>, so one mapping serves both modes. */
-  --background: var(--color-kumo-canvas);
-  --foreground: var(--text-color-kumo-default);
-  --card: var(--color-kumo-base);
-  --card-foreground: var(--text-color-kumo-default);
-  --popover: var(--color-kumo-base);
-  --popover-foreground: var(--text-color-kumo-default);
-  --primary: var(--color-kumo-brand);
+  /* Manduo-Palette. Eine Quelle für beide Modi: light-dark() folgt color-scheme, das next-themes
+     über data-mode setzt. Kühles Grau als Grund, weiße Arbeitsfläche, Manduo-Blau als einziger
+     Akzent; Rot, Amber und Grün nur für Zustände. Kumo-Primitive lesen dieselben Werte. */
+  --m-ground: light-dark(oklch(0.972 0.004 264), oklch(0.145 0.006 264));
+  --m-surface: light-dark(oklch(1 0 0), oklch(0.185 0.007 264));
+  --m-raised: light-dark(oklch(1 0 0), oklch(0.215 0.008 264));
+  --m-subtle: light-dark(oklch(0.966 0.004 264), oklch(0.235 0.008 264));
+  --m-hover: light-dark(oklch(0.948 0.005 264), oklch(0.265 0.009 264));
+  --m-line: light-dark(oklch(0.918 0.005 264), oklch(0.29 0.008 264));
+  --m-line-strong: light-dark(oklch(0.86 0.007 264), oklch(0.36 0.01 264));
+  --m-text: light-dark(oklch(0.21 0.012 264), oklch(0.955 0.003 264));
+  --m-text-strong: light-dark(oklch(0.15 0.012 264), oklch(0.99 0 0));
+  --m-text-muted: light-dark(oklch(0.5 0.014 264), oklch(0.72 0.01 264));
+  --m-text-faint: light-dark(oklch(0.56 0.012 264), oklch(0.62 0.01 264));
+  --m-accent: oklch(0.53 0.205 262);
+  --m-accent-hover: oklch(0.48 0.2 262);
+  --m-accent-text: light-dark(oklch(0.5 0.2 262), oklch(0.74 0.13 262));
+  --m-accent-tint: light-dark(oklch(0.962 0.022 262), oklch(0.27 0.06 262));
+  --m-danger: light-dark(oklch(0.55 0.2 27), oklch(0.68 0.18 25));
+  --m-danger-tint: light-dark(oklch(0.965 0.02 27), oklch(0.27 0.06 27));
+  --m-warning: light-dark(oklch(0.56 0.13 65), oklch(0.8 0.14 75));
+  --m-warning-tint: light-dark(oklch(0.972 0.03 85), oklch(0.28 0.05 75));
+  --m-success: light-dark(oklch(0.5 0.12 155), oklch(0.75 0.14 155));
+  --m-success-tint: light-dark(oklch(0.966 0.03 155), oklch(0.26 0.05 155));
+
+  --background: var(--m-surface);
+  --foreground: var(--m-text);
+  --card: var(--m-surface);
+  --card-foreground: var(--m-text);
+  --popover: var(--m-raised);
+  --popover-foreground: var(--m-text);
+  --primary: var(--m-accent);
   --primary-foreground: oklch(1 0 0);
-  --secondary: var(--color-kumo-fill);
-  --secondary-foreground: var(--text-color-kumo-default);
-  --muted: var(--color-kumo-recessed);
-  --muted-foreground: var(--text-color-kumo-subtle);
-  --accent: var(--color-kumo-tint);
-  --accent-foreground: var(--text-color-kumo-strong);
-  --destructive: var(--color-kumo-danger);
-  --border: var(--color-kumo-hairline);
-  --input: var(--color-kumo-line);
-  --ring: var(--color-kumo-focus);
-  --chart-1: var(--color-kumo-brand);
-  --chart-2: var(--color-kumo-success);
-  --chart-3: var(--color-kumo-warning);
-  --chart-4: var(--color-kumo-info);
-  --chart-5: var(--color-kumo-danger);
+  --secondary: var(--m-subtle);
+  --secondary-foreground: var(--m-text);
+  --muted: var(--m-subtle);
+  --muted-foreground: var(--m-text-muted);
+  --accent: var(--m-hover);
+  --accent-foreground: var(--m-text-strong);
+  --destructive: var(--m-danger);
+  --border: var(--m-line);
+  --input: var(--m-line-strong);
+  --ring: var(--m-accent);
+  --chart-1: var(--m-accent);
+  --chart-2: light-dark(oklch(0.62 0.12 200), oklch(0.72 0.11 200));
+  --chart-3: light-dark(oklch(0.7 0.14 75), oklch(0.8 0.13 75));
+  --chart-4: light-dark(oklch(0.58 0.15 300), oklch(0.7 0.13 300));
+  --chart-5: var(--m-danger);
   --radius: 0.5rem;
-  --sidebar: var(--color-kumo-base);
-  --sidebar-foreground: var(--text-color-kumo-default);
-  --sidebar-primary: var(--color-kumo-brand);
+  --sidebar: var(--m-ground);
+  --sidebar-foreground: var(--m-text);
+  --sidebar-primary: var(--m-accent);
   --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: var(--color-kumo-tint);
-  --sidebar-accent-foreground: var(--text-color-kumo-strong);
-  --sidebar-border: var(--color-kumo-hairline);
-  --sidebar-ring: var(--color-kumo-focus);
+  --sidebar-accent: var(--m-hover);
+  --sidebar-accent-foreground: var(--m-text-strong);
+  --sidebar-border: var(--m-line);
+  --sidebar-ring: var(--m-accent);
+
+  /* Kumo-Primitive (Button, Input, Select, …) auf dieselbe Palette */
+  --color-kumo-canvas: var(--m-surface);
+  --color-kumo-base: var(--m-surface);
+  --color-kumo-elevated: var(--m-raised);
+  --color-kumo-overlay: var(--m-raised);
+  --color-kumo-control: var(--m-surface);
+  --color-kumo-recessed: var(--m-subtle);
+  --color-kumo-tint: var(--m-hover);
+  --color-kumo-fill: var(--m-hover);
+  --color-kumo-fill-hover: var(--m-subtle);
+  --color-kumo-interact: var(--m-line-strong);
+  --color-kumo-line: var(--m-line-strong);
+  --color-kumo-hairline: var(--m-line);
+  --color-kumo-brand: var(--m-accent);
+  --color-kumo-brand-hover: var(--m-accent-hover);
+  --color-kumo-focus: var(--m-accent);
+  --color-kumo-info: var(--m-accent);
+  --color-kumo-info-tint: var(--m-accent-tint);
+  --color-kumo-danger: var(--m-danger);
+  --color-kumo-danger-tint: var(--m-danger-tint);
+  --color-kumo-warning: var(--m-warning);
+  --color-kumo-warning-tint: var(--m-warning-tint);
+  --color-kumo-success: var(--m-success);
+  --color-kumo-success-tint: var(--m-success-tint);
+  --text-color-kumo-default: var(--m-text);
+  --text-color-kumo-strong: var(--m-text-strong);
+  --text-color-kumo-subtle: var(--m-text-muted);
+  --text-color-kumo-placeholder: var(--m-text-faint);
+  --text-color-kumo-link: var(--m-accent-text);
+  --text-color-kumo-info: var(--m-accent-text);
+  --text-color-kumo-danger: var(--m-danger);
+  --text-color-kumo-warning: var(--m-warning);
+  --text-color-kumo-success: var(--m-success);
 }
 
 @layer base {
@@ -113,6 +172,9 @@
     overscroll-behavior-y: none;
   }
   /* WCAG 2.2 AA (2.4.7 Focus Visible & 2.4.11 Focus Not Obscured bei festem Kopfbereich). */
+  ::selection {
+    background: color-mix(in oklab, var(--m-accent) 22%, transparent);
+  }
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;

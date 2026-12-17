@@ -186,7 +186,7 @@ export function AppSidebar({
   const footerSection = sections.at(-1)
 
   return (
-    <Sidebar collapsible="icon" aria-label="Hauptnavigation">
+    <Sidebar variant="inset" collapsible="icon" aria-label="Hauptnavigation">
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>

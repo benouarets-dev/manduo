@@ -32,12 +32,12 @@ const SIZES = {
   "icon-lg": "lg",
 } as const
 
-// Kumo's Button sets these variables inline (with a gradient layer); same colour mixes here.
+// Kumo's Button sets these variables inline; Manduo uses flat fills instead of its gradient.
 const EMPHASIS: Partial<Record<Variant, string>> = {
   default:
-    "[--kumo-button-emphasis-bg:color-mix(in_oklch,var(--color-kumo-brand),white_30%)] [--kumo-button-emphasis-ring:color-mix(in_oklch,var(--color-kumo-brand),black_10%)] bg-linear-to-b from-[color-mix(in_oklch,var(--color-kumo-brand),white_15%)] to-(--color-kumo-brand) hover:from-(--kumo-button-emphasis-bg)",
+    "[--kumo-button-emphasis-bg:var(--color-kumo-brand-hover)] [--kumo-button-emphasis-ring:color-mix(in_oklch,var(--color-kumo-brand),black_12%)] bg-(--color-kumo-brand) hover:bg-(--color-kumo-brand-hover)",
   destructive:
-    "[--kumo-button-emphasis-bg:color-mix(in_oklch,var(--color-kumo-danger),white_30%)] [--kumo-button-emphasis-ring:color-mix(in_oklch,var(--color-kumo-danger),black_10%)] bg-linear-to-b from-[color-mix(in_oklch,var(--color-kumo-danger),white_15%)] to-(--color-kumo-danger) hover:from-(--kumo-button-emphasis-bg)",
+    "[--kumo-button-emphasis-bg:color-mix(in_oklch,var(--color-kumo-danger),black_8%)] [--kumo-button-emphasis-ring:color-mix(in_oklch,var(--color-kumo-danger),black_12%)] bg-(--color-kumo-danger) hover:bg-[color-mix(in_oklch,var(--color-kumo-danger),black_8%)]",
 }
 
 function buttonVariants({

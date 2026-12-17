@@ -8,9 +8,7 @@ import {
   FileTextIcon,
   LandmarkIcon,
   PackageIcon,
-  PercentIcon,
   ReceiptIcon,
-  ReceiptTextIcon,
   UserIcon,
 } from "lucide-react"
 import Link from "next/link"
@@ -33,7 +31,6 @@ import {
   DashboardEmpty,
   DashboardStat,
 } from "@/components/dashboard/dashboard-card"
-import { ExpenseStudioDialog } from "@/components/billing/expense-studio-dialog"
 import { InfoHint } from "@/components/info-hint"
 import { Button } from "@/components/ui/button"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
@@ -50,13 +47,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import type {
-  CostCenter,
-  Customer,
-  DashboardActivity,
-  FinanceDashboard,
-  Stats,
-} from "@/lib/api"
+import type { DashboardActivity, FinanceDashboard } from "@/lib/api"
 import { formatDate } from "@/lib/dates"
 import { formatCents } from "@/lib/money"
 
@@ -96,8 +87,16 @@ function euroTooltipRow(
   )
 }
 
-const CUSTOMER_COLORS = ["#312e81", "#4338ca", "#6366f1", "#818cf8", "#a5b4fc"]
-const EXPENSE_COLORS = ["#e11d48", "#f43f5e", "#fb7185", "#fda4af", "#fecdd3"]
+// Datenreihen aus der Manduo-Palette; Rang 1 trägt den Akzent.
+const SERIES_COLORS = [
+  "var(--chart-1)",
+  "var(--chart-2)",
+  "var(--chart-3)",
+  "var(--chart-4)",
+  "var(--m-text-faint)",
+]
+const CUSTOMER_COLORS = SERIES_COLORS
+const EXPENSE_COLORS = SERIES_COLORS
 
 /** Zeitraum- und Filterauswahl in der Fußzeile jeder Karte. */
 const footerSelectClass = "min-w-40"
@@ -162,7 +161,11 @@ function AccountingScoreGauge({ score }: { score: number }) {
   const needleX = cx + (r - 14) * Math.cos(angleRad)
   const needleY = cy - (r - 14) * Math.sin(angleRad)
   const strokeColor =
-    clamped >= 100 ? "#10b981" : clamped >= 85 ? "#f59e0b" : "#1e1b4b"
+    clamped >= 100
+      ? "var(--m-success)"
+      : clamped >= 85
+        ? "var(--m-warning)"
+        : "var(--m-danger)"
 
   return (
     <div className="flex flex-col items-center">
@@ -218,26 +221,15 @@ function AccountingScoreGauge({ score }: { score: number }) {
 }
 
 export function FinanceDashboardView({
+  todo,
   dashboard,
-  costCenters,
-  recentCustomers,
-  canBill,
-  managed,
-  chartOfAccounts = "SKR04",
-  defaultPriceInputMode = "gross",
 }: {
+  /** Liste „Zu erledigen“, steht neben dem Gewinnverlauf. */
+  todo?: React.ReactNode
   dashboard: FinanceDashboard
-  stats: Stats
-  costCenters: CostCenter[]
-  recentCustomers: Customer[]
-  canBill: boolean
-  managed: boolean
-  chartOfAccounts?: "SKR04" | "SKR03"
-  defaultPriceInputMode?: "net" | "gross"
 }) {
   const router = useRouter()
   const [basis, setBasis] = React.useState<"net" | "gross">("net")
-  const [studioOpen, setStudioOpen] = React.useState(false)
   const [selectedAccountId, setSelectedAccountId] = React.useState("all")
   const [activityFilter, setActivityFilter] = React.useState("all")
   const [activityPage, setActivityPage] = React.useState(0)
@@ -371,12 +363,6 @@ export function FinanceDashboardView({
       : 0
   )
 
-  const vendorSuggestions = React.useMemo(
-    () =>
-      recentCustomers.map((c) => c.name).filter((n): n is string => Boolean(n)),
-    [recentCustomers]
-  )
-
   const widgetRangeSelect = (
     <Select
       value={dashboard.widgetRange}
@@ -396,212 +382,173 @@ export function FinanceDashboardView({
 
   return (
     <div className="flex flex-col gap-5">
-      {/* 1. Schnellaktionen (wie sevDesk oben) */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Link
-          href="/invoices?new=1"
-          className="group flex flex-col justify-between gap-3 rounded-xl border bg-card p-4 transition-colors hover:border-primary/40 hover:bg-muted/30"
-        >
-          <ReceiptTextIcon className="size-5 text-muted-foreground transition-colors group-hover:text-foreground" />
-          <span className="text-sm font-semibold">Rechnung schreiben</span>
-        </Link>
-
-        {canBill ? (
-          <button
-            type="button"
-            onClick={() => setStudioOpen(true)}
-            className="group flex flex-col justify-between gap-3 rounded-xl border bg-card p-4 text-left transition-colors hover:border-primary/40 hover:bg-muted/30"
-          >
-            <ReceiptIcon className="size-5 text-muted-foreground transition-colors group-hover:text-foreground" />
-            <span className="text-sm font-semibold">Ausgabe hochladen</span>
-          </button>
-        ) : (
-          <Link
-            href="/expenses"
-            className="group flex flex-col justify-between gap-3 rounded-xl border bg-card p-4 transition-colors hover:border-primary/40 hover:bg-muted/30"
-          >
-            <ReceiptIcon className="size-5 text-muted-foreground transition-colors group-hover:text-foreground" />
-            <span className="text-sm font-semibold">Belege ansehen</span>
-          </Link>
-        )}
-
-        <Link
-          href="/payments?assignment=open"
-          className="group flex flex-col justify-between gap-3 rounded-xl border bg-card p-4 transition-colors hover:border-primary/40 hover:bg-muted/30"
-        >
-          <LandmarkIcon className="size-5 text-muted-foreground transition-colors group-hover:text-foreground" />
-          <span className="text-sm font-semibold">Zahlungen zuordnen</span>
-        </Link>
-
-        <Link
-          href={
-            managed ? "/invoices" : `/invoices/datev?chart=${chartOfAccounts}`
+      {/* 2. Zu erledigen und Gewinnverlauf */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-5">
+        {todo && <div className="flex flex-col lg:col-span-2">{todo}</div>}
+        <section
+          aria-labelledby="profit-heading"
+          className={
+            todo
+              ? "flex flex-col rounded-xl border bg-card lg:col-span-3"
+              : "flex flex-col rounded-xl border bg-card lg:col-span-5"
           }
-          className="group flex flex-col justify-between gap-3 rounded-xl border bg-card p-4 transition-colors hover:border-primary/40 hover:bg-muted/30"
         >
-          <PercentIcon className="size-5 text-muted-foreground transition-colors group-hover:text-foreground" />
-          <span className="text-sm font-semibold">UStVA &amp; DATEV</span>
-        </Link>
-      </div>
-
-      {/* 2. Gewinn vor Steuern (Hauptkarte) */}
-      <section className="rounded-2xl border bg-card">
-        <div className="flex flex-wrap items-start justify-between gap-4 p-5 pb-3">
-          <div className="flex flex-wrap gap-x-8 gap-y-3">
-            <div>
-              <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                <span>Gewinn vor Steuern</span>
+          <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 px-5 pt-4">
+            <div className="min-w-0">
+              <h2
+                id="profit-heading"
+                className="flex items-center gap-1.5 text-sm font-semibold"
+              >
+                Gewinn vor Steuern
                 <InfoHint
                   title="Gewinn vor Steuern (EÜR)"
                   content="Einnahmen aus ausgestellten Rechnungen (inkl. sonstiger Beleg-Einnahmen) abzüglich erfasster Ausgaben und Wareneinsatz im gewählten Zeitraum."
                 />
-              </div>
-              <div className="mt-1 text-3xl font-bold tracking-tight tabular-nums">
+              </h2>
+              <div className="mt-1 text-3xl font-semibold tracking-tight tabular-nums">
                 {formatCents(profitCents)}
               </div>
-            </div>
-            <div>
-              <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                <span>Gewinn nach geschätzten Steuern</span>
+              <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
+                <span>
+                  Nach geschätzten Steuern{" "}
+                  <span className="font-medium text-foreground tabular-nums">
+                    {formatCents(
+                      profitCents - dashboard.estimatedProfitTaxCents
+                    )}
+                  </span>
+                </span>
+                <span aria-hidden>·</span>
+                <span>
+                  Steuerabzug ({taxRate}){" "}
+                  <span className="tabular-nums">
+                    {formatCents(dashboard.estimatedProfitTaxCents)}
+                  </span>
+                </span>
                 <InfoHint
                   title="Geschätzte Steuern"
                   content={`Manduo berechnet ${taxRate} auf den positiven Nettogewinn des gewählten Zeitraums. Im Diagramm gilt der jeweilige Monat. Der Abzug ist in der Netto- und Bruttoansicht gleich.`}
                 />
-              </div>
-              <div className="mt-1 text-3xl font-bold tracking-tight tabular-nums">
-                {formatCents(profitCents - dashboard.estimatedProfitTaxCents)}
-              </div>
+              </p>
             </div>
-            <div>
-              <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                <span>Steuerabzug ({taxRate})</span>
+            <dl className="flex gap-6 text-right">
+              <div>
+                <dt className="text-xs text-muted-foreground">Einnahmen</dt>
+                <dd className="mt-0.5 text-sm font-semibold tabular-nums">
+                  {formatCents(revenueCents)}
+                </dd>
               </div>
-              <div className="mt-1 text-3xl font-bold tracking-tight text-muted-foreground tabular-nums">
-                {formatCents(dashboard.estimatedProfitTaxCents)}
+              <div>
+                <dt className="text-xs text-muted-foreground">Ausgaben</dt>
+                <dd className="mt-0.5 text-sm font-semibold tabular-nums">
+                  {formatCents(expensesCents)}
+                </dd>
               </div>
-            </div>
-          </div>
+            </dl>
+          </header>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="rounded-xl bg-muted/50 px-4 py-2.5">
-              <div className="flex items-center justify-end gap-1.5 text-xs text-muted-foreground">
-                <span>Einnahmen</span>
-              </div>
-              <div className="mt-0.5 text-right text-lg font-bold tabular-nums">
-                {formatCents(revenueCents)}
-              </div>
-            </div>
-
-            <div className="rounded-xl bg-muted/50 px-4 py-2.5">
-              <div className="flex items-center justify-end gap-1.5 text-xs text-muted-foreground">
-                <span>Ausgaben</span>
-              </div>
-              <div className="mt-0.5 text-right text-lg font-bold tabular-nums">
-                {formatCents(expensesCents)}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="px-4 pb-2">
-          <ChartContainer config={barChartConfig} className="h-[250px] w-full">
-            <BarChart
-              data={barData}
-              margin={{ top: 10, right: 12, left: 0, bottom: 0 }}
-              barGap={4}
+          <div className="px-4 pb-2">
+            <ChartContainer
+              config={barChartConfig}
+              className="h-[220px] w-full"
             >
-              <CartesianGrid
-                vertical={false}
-                strokeDasharray="3 3"
-                className="stroke-border/60"
-              />
-              <XAxis
-                dataKey="label"
-                tickLine={false}
-                axisLine={false}
-                tick={{ fontSize: 12 }}
-              />
-              <YAxis
-                tickLine={false}
-                axisLine={false}
-                width={58}
-                tick={{ fontSize: 11 }}
-                tickFormatter={formatAxisEuro}
-              />
-              <ChartTooltip
-                cursor={{ fill: "var(--muted)", opacity: 0.4 }}
-                content={<ChartTooltipContent formatter={euroTooltipRow} />}
-              />
-              <Bar
-                dataKey="beforeTax"
-                fill="var(--color-beforeTax)"
-                radius={[4, 4, 0, 0]}
-                maxBarSize={28}
-              />
-              <Bar
-                dataKey="afterTax"
-                fill="var(--color-afterTax)"
-                radius={[4, 4, 0, 0]}
-                maxBarSize={28}
-              />
-            </BarChart>
-          </ChartContainer>
-          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 px-2 pb-3 text-xs text-muted-foreground">
-            <span className="flex items-center gap-1.5">
-              <span className="size-2.5 rounded-sm bg-(--chart-1)" /> Vor
-              Steuern
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="size-2.5 rounded-sm bg-(--chart-2)" /> Nach
-              geschätzten Steuern
-            </span>
+              <BarChart
+                data={barData}
+                margin={{ top: 10, right: 12, left: 0, bottom: 0 }}
+                barGap={4}
+              >
+                <CartesianGrid
+                  vertical={false}
+                  strokeDasharray="3 3"
+                  className="stroke-border/60"
+                />
+                <XAxis
+                  dataKey="label"
+                  tickLine={false}
+                  axisLine={false}
+                  tick={{ fontSize: 12 }}
+                />
+                <YAxis
+                  tickLine={false}
+                  axisLine={false}
+                  width={58}
+                  tick={{ fontSize: 11 }}
+                  tickFormatter={formatAxisEuro}
+                />
+                <ChartTooltip
+                  cursor={{ fill: "var(--muted)", opacity: 0.4 }}
+                  content={<ChartTooltipContent formatter={euroTooltipRow} />}
+                />
+                <Bar
+                  dataKey="beforeTax"
+                  fill="var(--color-beforeTax)"
+                  radius={[4, 4, 0, 0]}
+                  maxBarSize={28}
+                />
+                <Bar
+                  dataKey="afterTax"
+                  fill="var(--color-afterTax)"
+                  radius={[4, 4, 0, 0]}
+                  maxBarSize={28}
+                />
+              </BarChart>
+            </ChartContainer>
+            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 px-2 pb-3 text-xs text-muted-foreground">
+              <span className="flex items-center gap-1.5">
+                <span className="size-2.5 rounded-sm bg-(--chart-1)" /> Vor
+                Steuern
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="size-2.5 rounded-sm bg-(--chart-2)" /> Nach
+                geschätzten Steuern
+              </span>
+            </div>
           </div>
-        </div>
 
-        <div className="flex min-h-14 flex-wrap items-center justify-between gap-3 border-t px-5 py-2.5">
-          <Select
-            value={periodSelectValue}
-            onValueChange={(val) => {
-              if (!val) return
-              if (val === "12m") {
-                navigateParams({ period: "12m" })
-              } else if (val.startsWith("year:")) {
-                const yr = Number.parseInt(val.slice(5), 10)
-                if (Number.isFinite(yr)) {
-                  navigateParams({ period: "year", year: yr })
+          <div className="flex min-h-14 flex-wrap items-center justify-between gap-3 border-t px-5 py-2.5">
+            <Select
+              value={periodSelectValue}
+              onValueChange={(val) => {
+                if (!val) return
+                if (val === "12m") {
+                  navigateParams({ period: "12m" })
+                } else if (val.startsWith("year:")) {
+                  const yr = Number.parseInt(val.slice(5), 10)
+                  if (Number.isFinite(yr)) {
+                    navigateParams({ period: "year", year: yr })
+                  }
                 }
-              }
-            }}
-          >
-            <SelectTrigger size="sm" className={footerSelectClass}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="12m">Letzte 12 Monate</SelectItem>
-              {dashboard.availableYears.map((yr) => (
-                <SelectItem key={yr} value={`year:${yr}`}>
-                  Geschäftsjahr {yr}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+              }}
+            >
+              <SelectTrigger size="sm" className={footerSelectClass}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="12m">Letzte 12 Monate</SelectItem>
+                {dashboard.availableYears.map((yr) => (
+                  <SelectItem key={yr} value={`year:${yr}`}>
+                    Geschäftsjahr {yr}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
 
-          <ToggleGroup
-            aria-label="Betragsbasis"
-            variant="outline"
-            size="sm"
-            spacing={0}
-            value={[basis]}
-            onValueChange={(values) => {
-              const next = values[0]
-              if (next === "net" || next === "gross") setBasis(next)
-            }}
-          >
-            <ToggleGroupItem value="net">Netto</ToggleGroupItem>
-            <ToggleGroupItem value="gross">Brutto</ToggleGroupItem>
-          </ToggleGroup>
-        </div>
-      </section>
+            <ToggleGroup
+              aria-label="Betragsbasis"
+              variant="outline"
+              size="sm"
+              spacing={0}
+              value={[basis]}
+              onValueChange={(values) => {
+                const next = values[0]
+                if (next === "net" || next === "gross") setBasis(next)
+              }}
+            >
+              <ToggleGroupItem value="net">Netto</ToggleGroupItem>
+              <ToggleGroupItem value="gross">Brutto</ToggleGroupItem>
+            </ToggleGroup>
+          </div>
+        </section>
+      </div>
 
       {/* 3. Ausstehende Rechnungen & Kleinunternehmergrenze / USt */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
@@ -698,9 +645,9 @@ export function FinanceDashboardView({
               />
 
               <div className="mt-4">
-                <div className="h-9 w-full overflow-hidden rounded-lg bg-indigo-500/20">
+                <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted">
                   <div
-                    className="h-full rounded-lg bg-indigo-700 transition-all"
+                    className="h-full rounded-full bg-primary transition-all"
                     style={{ width: `${Math.max(sbPct, 3)}%` }}
                   />
                 </div>
@@ -785,7 +732,7 @@ export function FinanceDashboardView({
                   </span>
                 ))}
                 {dashboard.bankAccounts.length > 2 && (
-                  <span className="flex size-7 items-center justify-center rounded-full border bg-indigo-600 text-[11px] font-semibold text-white">
+                  <span className="flex size-7 items-center justify-center rounded-full border bg-primary text-[11px] font-semibold text-primary-foreground">
                     +{dashboard.bankAccounts.length - 2}
                   </span>
                 )}
@@ -1148,20 +1095,6 @@ export function FinanceDashboardView({
           )}
         </DashboardCard>
       </div>
-
-      {/* Beleg-Scan & Neue Ausgabe Studio */}
-      {canBill && (
-        <ExpenseStudioDialog
-          open={studioOpen}
-          onOpenChange={setStudioOpen}
-          costCenters={costCenters}
-          paymentAccounts={dashboard.bankAccounts}
-          vendorSuggestions={vendorSuggestions}
-          chartOfAccounts={chartOfAccounts}
-          defaultPriceInputMode={defaultPriceInputMode}
-          onSaved={() => router.refresh()}
-        />
-      )}
     </div>
   )
 }

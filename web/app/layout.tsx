@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { Geist_Mono } from "next/font/google"
+import { Geist, Geist_Mono } from "next/font/google"
 
 import "sonner/dist/styles.css"
 import "./globals.css"
@@ -8,7 +8,12 @@ import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 
-// Text nutzt die Systemschrift von Kumo, Code Geist Mono (beim Build heruntergeladen).
+// Text in Geist Sans, Code in Geist Mono (beim Build heruntergeladen und selbst ausgeliefert).
+const fontSans = Geist({
+  subsets: ["latin"],
+  variable: "--font-geist-sans",
+})
+
 const fontMono = Geist_Mono({
   subsets: ["latin"],
   variable: "--font-geist-mono",
@@ -40,7 +45,12 @@ export default function RootLayout({
     <html
       lang="de"
       suppressHydrationWarning
-      className={cn("antialiased", fontMono.variable, "font-sans")}
+      className={cn(
+        "antialiased",
+        fontSans.variable,
+        fontMono.variable,
+        "font-sans"
+      )}
     >
       <body>
         <ThemeProvider>

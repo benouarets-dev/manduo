@@ -122,3 +122,9 @@ docker-compose.override.yml
 .docker-data/
 /api/graphify-out/
 /preview/
+
+# Impeccable: Entwürfe und Prüfbilder bleiben lokal
+.impeccable/mocks/
+.impeccable/review/
+.impeccable/build/
+.impeccable/config.local.json
