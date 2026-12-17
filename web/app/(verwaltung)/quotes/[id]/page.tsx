@@ -31,7 +31,8 @@ import {
 } from "@/lib/api"
 import { formatDate } from "@/lib/dates"
 import { splitItemTitleAndDescription } from "@/lib/item-description"
-import { canWriteSales, optionalFeature } from "@/lib/roles"
+import { canManage, canWriteSales, optionalFeature } from "@/lib/roles"
+import { ObjectProperties } from "@/components/objects/object-properties"
 
 export const metadata: Metadata = { title: "Angebot" }
 
@@ -163,6 +164,7 @@ export default async function Page({
           />
         )}
       </PageHeader>
+      <ObjectProperties object="quotes" id={id} canManage={canManage(me)} />
       <DocumentDetailLayout
         preview={
           <PdfDocumentViewer

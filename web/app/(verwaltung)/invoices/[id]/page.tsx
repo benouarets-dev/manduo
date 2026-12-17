@@ -35,7 +35,8 @@ import {
 } from "@/lib/api"
 import { formatDate } from "@/lib/dates"
 import { formatAmount } from "@/lib/money"
-import { canBill, optionalFeature } from "@/lib/roles"
+import { canBill, canManage, optionalFeature } from "@/lib/roles"
+import { ObjectProperties } from "@/components/objects/object-properties"
 
 export const metadata: Metadata = { title: "Rechnung" }
 const reminderLabels = ["Zahlungserinnerung", "1. Mahnung", "Letzte Mahnung"]
@@ -120,6 +121,7 @@ export default async function Page({ params }: PageProps<"/invoices/[id]">) {
           delivery={delivery}
         />
       </PageHeader>
+      <ObjectProperties object="invoices" id={id} canManage={canManage(me)} />
       <DocumentDetailLayout
         preview={
           pdf ? (

@@ -1,5 +1,6 @@
 import { FlaskConicalIcon } from "lucide-react"
 
+import { AppGate, type DisabledApp } from "@/components/app-gate"
 import { AppSidebar } from "@/components/app-sidebar"
 import { oidcEnabled } from "@/lib/auth/env"
 import {
@@ -19,8 +20,14 @@ export function Shell({
   children,
   actions,
   aside,
+  disabledApps = [],
+  appManager = false,
   ...sidebar
 }: Omit<React.ComponentProps<typeof AppSidebar>, "canSignOut"> & {
+  /** Ausgeschaltete Apps: ihre Seiten zeigen einen Hinweis statt des Inhalts. */
+  disabledApps?: DisabledApp[]
+  /** Darf Apps einschalten (Inhaber, Admin). */
+  appManager?: boolean
   children: React.ReactNode
   /** Rechts im Kopfbereich. */
   actions?: React.ReactNode
@@ -52,6 +59,7 @@ export function Shell({
               managed={sidebar.managed}
               hasBrandKit={sidebar.hasBrandKit}
               canShop={sidebar.canShop}
+              hiddenPages={sidebar.hiddenPages}
             />
             <div className="ml-auto flex shrink-0 items-center gap-2">
               {actions}
@@ -74,7 +82,9 @@ export function Shell({
               tabIndex={-1}
               className="mx-auto flex w-full max-w-[1400px] min-w-0 flex-1 flex-col gap-6 px-4 py-6 outline-none sm:px-6 lg:px-10 lg:py-8"
             >
-              {children}
+              <AppGate apps={disabledApps} canManage={appManager}>
+                {children}
+              </AppGate>
             </main>
             {aside}
           </div>

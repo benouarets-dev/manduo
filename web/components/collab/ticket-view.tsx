@@ -25,6 +25,7 @@ export function TicketView({
   page,
   attachments,
   canWrite,
+  properties,
   staff,
 }: {
   ticket: Ticket
@@ -32,6 +33,8 @@ export function TicketView({
   page: number
   attachments: DocumentPage
   canWrite: boolean
+  /** Eigene Felder des Tickets (offenes Datenmodell), unter dem Seitenkopf. */
+  properties?: React.ReactNode
   /** Nur in der Verwaltung. */
   staff?: {
     members: Members["items"]
@@ -102,6 +105,7 @@ export function TicketView({
           />
         )}
       </PageHeader>
+      {properties}
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(17rem,20rem)]">
         <div className="flex min-w-0 flex-col gap-5">
           <Conversation

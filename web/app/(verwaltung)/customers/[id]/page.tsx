@@ -46,6 +46,7 @@ import {
   optionalFeature,
 } from "@/lib/roles"
 import { pageQuery } from "@/lib/paging"
+import { ObjectProperties } from "@/components/objects/object-properties"
 
 const documentsParam = "documents"
 
@@ -200,6 +201,7 @@ export default async function Page({
           />
         )}
       </PageHeader>
+      <ObjectProperties object="customers" id={id} canManage={canManage(me)} />
 
       <CustomerWorkspace
         customer={customer}

@@ -70,6 +70,7 @@ import {
   optionalFeature,
 } from "@/lib/roles"
 import { berlinParts, formatMinutes, formatSeconds } from "@/lib/time"
+import { ObjectProperties } from "@/components/objects/object-properties"
 
 export const metadata: Metadata = { title: "Projekt" }
 
@@ -180,6 +181,7 @@ export default async function Page({
             />
           ))}
       </PageHeader>
+      <ObjectProperties object="projects" id={id} canManage={canManage(me)} />
       <div className="grid gap-3 sm:grid-cols-3">
         <MetricCard
           label="Genaue Zeit (nur intern)"

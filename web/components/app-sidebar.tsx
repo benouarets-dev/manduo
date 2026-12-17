@@ -65,6 +65,7 @@ export function AppSidebar({
   managed,
   hasBrandKit,
   canShop,
+  hiddenPages,
   title,
   subtitle,
   account,
@@ -77,6 +78,8 @@ export function AppSidebar({
   managed: boolean
   hasBrandKit?: boolean
   canShop?: boolean
+  /** Seiten ausgeschalteter Apps. */
+  hiddenPages?: string[]
   title: string
   subtitle: string
   account: Account
@@ -91,7 +94,14 @@ export function AppSidebar({
   const collapsed = useSidebar().state === "collapsed"
   const workspace =
     area === "staff" ? staffWorkspace(pathname, params.get("area")) : undefined
-  const sections = sectionsFor(area, managed, workspace, hasBrandKit, canShop)
+  const sections = sectionsFor(
+    area,
+    managed,
+    workspace,
+    hasBrandKit,
+    canShop,
+    hiddenPages
+  )
   const searchItems = navigationLinks(sections).map((item) => ({
     title: item.label,
     href: workspaceHref(item.href, workspace),

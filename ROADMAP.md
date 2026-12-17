@@ -34,6 +34,7 @@
 | [M22 – Automatisierungen (Flows)](#m22--automatisierungen-flows) | 🟡 in Arbeit | M8 |
 | [M23 – KI-Assistent (Add-on)](#m23--ki-assistent-add-on) | 🟡 in Arbeit | M11, opngw M30 |
 | [M24 – Mac-App (SwiftUI)](#m24--mac-app-swiftui) | ⚪ offen | Web-Oberfläche im Notion-Stil |
+| [M25 – Offenes Datenmodell und Apps](#m25--offenes-datenmodell-und-apps) | 🟡 in Arbeit | M8, CRM-Pakete |
 | [Später](#später) | ⚪ offen | – |
 
 Legende: ⚪ offen · 🟡 in Arbeit · 🟢 fertig · ⏸️ zurückgestellt
@@ -414,6 +415,21 @@ Die Signaturstufe und die benötigten Funktionen werden für die gewählte Betri
 - [ ] D6 Verteilung: Signierung, Notarisierung, Sparkle
 - [ ] D7 iPad und iPhone mit derselben Hülle
 - [ ] **Ergebnis:** Manduo läuft als Mac-App mit Tabs und Mitteilungen und unterscheidet sich optisch nicht von der Web-App
+
+## M25 – Offenes Datenmodell und Apps
+
+> Plan: [docs/architecture/open-data-model.md](docs/architecture/open-data-model.md). Anpassbar wie Twenty, modular wie Salesforce, bedienbar wie Notion.
+
+- [x] Eigene Felder auf Standardobjekten (Kunden, Angebote, Aufträge, Projekte, Rechnungen, Artikel, Tickets): zwölf Feldtypen, Werte getrennt von den Fachtabellen, Rechte wie beim Objekt (Migration `00153`, `/v1/objects`)
+- [x] Einstellungen → Datenmodell: Felder anlegen, ändern, löschen; Eigenschaften-Panel wie in Notion auf den Detailseiten von Kunden, Angeboten, Rechnungen, Projekten und Tickets
+- [x] Apps je Mandant ein- und ausschalten (`/v1/apps`, Einstellungen → Apps); ausgeschaltete Apps verschwinden aus Navigation und Suche, ihre Seiten erklären den Weg zurück
+- [x] **Ergebnis:** Felder, Werte, Mandantentrennung und Apps (`TestObjectFieldsValuesAndApps`)
+- [ ] API lehnt Aufrufe ausgeschalteter Apps ab; Volltextsuche respektiert ausgeschaltete Apps
+- [ ] Eigene Felder in Listen (Spalten), Filtern, Suche, Exporten, Automatisierungen und im KI-Assistenten
+- [ ] Eigene Objekte vereinheitlichen: CRM-Tabellen im selben Katalog und mit derselben Feldverwaltung; Relationen in beide Richtungen
+- [ ] Apps als installierbare Pakete (ein Manifest für Objekte, Felder, Ansichten, Automatisierungen)
+- [ ] Ansichten wie Notion: Tabelle, Board, Kalender, Zeitleiste je Objekt mit Filtern, Sortierung und Gruppierung
+- [ ] Bereinigung von Werten gelöschter Datensätze
 
 ## Später
 

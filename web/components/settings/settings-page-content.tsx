@@ -39,6 +39,9 @@ import {
 import { SignatureSettingsSection } from "@/components/settings/signature-settings-section"
 import { StaffMembersSection } from "@/components/settings/staff-members-section"
 import { SubscriptionSection } from "@/components/settings/subscription-section"
+import { AppsSection } from "@/components/settings/apps-section"
+import { DataModelSection } from "@/components/settings/data-model-section"
+import type { DataObject, TenantApp } from "@/components/objects/actions"
 import { TaxSection } from "@/components/settings/tax-section"
 import { TextTemplatesSection } from "@/components/settings/text-templates-section"
 import { WebhooksSection } from "@/components/settings/webhooks-section"
@@ -94,6 +97,8 @@ const TITLES: Record<SettingsNavKey, string> = {
   api: "API & Sicherheit",
   webhooks: "Webhooks",
   audit: "Protokoll",
+  apps: "Apps",
+  "data-model": "Datenmodell",
 }
 
 export async function SettingsPageContent({
@@ -133,6 +138,8 @@ export async function SettingsPageContent({
     costCenters,
     accountingParties,
     allCustomers,
+    dataObjects,
+    tenantApps,
   ] = await Promise.all([
     api<Me>("/v1/me"),
     optional(api<Rate>("/v1/rate")),
@@ -168,6 +175,8 @@ export async function SettingsPageContent({
       api<{ items: AccountingParty[] }>("/v1/accounting/parties")
     ),
     optionalFeature(api<CustomerPage>("/v1/customers?limit=200")),
+    optionalFeature(api<{ items: DataObject[] }>("/v1/objects")),
+    optionalFeature(api<{ items: TenantApp[] }>("/v1/apps")),
   ])
 
   const manage = canManage(me)
@@ -209,6 +218,17 @@ export async function SettingsPageContent({
     },
     ...(manage
       ? [
+          {
+            label: "Anpassen",
+            items: [
+              { key: "apps" as const, label: "Apps", icon: "apps" as const },
+              {
+                key: "data-model" as const,
+                label: "Datenmodell",
+                icon: "data-model" as const,
+              },
+            ],
+          },
           {
             label: "Unternehmen",
             items: [
@@ -519,6 +539,12 @@ export async function SettingsPageContent({
       )}
 
       {activeKey === "audit" && manage && <AuditLogSection query={query} />}
+      {activeKey === "apps" && manage && tenantApps && (
+        <AppsSection apps={tenantApps.items} />
+      )}
+      {activeKey === "data-model" && manage && dataObjects && (
+        <DataModelSection objects={dataObjects.items} />
+      )}
 
       {activeKey === "privacy" && manage && (
         <GDPRSection requests={gdprRequests?.items ?? []} />

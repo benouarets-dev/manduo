@@ -1,6 +1,6 @@
 # Offenes Datenmodell, Apps und Ansichten
 
-Stand: 17. Dezember 2026 · Status: Schritt 1 und 2 in Umsetzung
+Stand: 17. Dezember 2026 · Status: Schritt 1 und 2 umgesetzt (Grundlage), Schritte 3 und 4 offen
 
 Manduo wird anpassbar wie Twenty, modular wie Salesforce und bedienbar wie Notion. Jeder Betrieb ergänzt eigene Felder und Objekte, schaltet Funktionsbereiche als Apps zu oder ab und arbeitet in Ansichten. Die rechtssicheren Kernabläufe (Rechnung, Steuer, Archiv) bleiben dabei unverändert.
 

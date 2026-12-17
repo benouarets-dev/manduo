@@ -318,7 +318,9 @@ export function sectionsFor(
   managed: boolean,
   workspace?: StaffWorkspace,
   hasBrandKit = false,
-  canShop = area === "portalAdmin"
+  canShop = area === "portalAdmin",
+  /** Seiten ausgeschalteter Apps; sie verschwinden aus Navigation und Suche. */
+  hidden: string[] = []
 ): Section[] {
   const sections =
     area !== "staff"
@@ -329,6 +331,7 @@ export function sectionsFor(
           ? [...staff, shared]
           : [...staff, ...administration, shared]
   const visible = (item: NavigationLink) =>
+    !hidden.some((page) => isActive(item.href, page)) &&
     (!managed || !unmanaged.includes(item.href)) &&
     (item.href !== "/employees" || area === "portalAdmin") &&
     ((item.href !== "/marketplace" && item.href !== "/licenses") || canShop)
@@ -354,7 +357,8 @@ export function sectionsFor(
               href === "/billing/credit"
           )
         }
-        return { ...item, children }
+        // Der Bereich führt zur ersten sichtbaren Unterseite.
+        return { ...item, href: children[0]?.href ?? item.href, children }
       })
       .filter((item) => !item.children || item.children.length > 0)
       // Mit nur einer Unterseite wird der Bereich zum einfachen Link dorthin.

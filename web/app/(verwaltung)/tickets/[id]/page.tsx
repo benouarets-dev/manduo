@@ -12,7 +12,8 @@ import {
   type Ticket,
 } from "@/lib/api"
 import { pageNumber, perPage } from "@/lib/paging"
-import { canTrack } from "@/lib/roles"
+import { canManage, canTrack } from "@/lib/roles"
+import { ObjectProperties } from "@/components/objects/object-properties"
 
 export const metadata: Metadata = { title: "Ticket" }
 
@@ -49,6 +50,9 @@ export default async function Page({
       page={pageNumber(query)}
       attachments={attachments}
       canWrite={canTrack(me)}
+      properties={
+        <ObjectProperties object="tickets" id={id} canManage={canManage(me)} />
+      }
       staff={{
         members: members.items,
         mails: { items: mails.items, unassigned: unassigned.items },

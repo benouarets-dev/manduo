@@ -8,6 +8,7 @@ import {
   parseAssistantMode,
 } from "@/components/assistant/mode"
 import { NotificationsMenu } from "@/components/notifications-menu"
+import type { TenantApp } from "@/components/objects/actions"
 import { RunningTimer } from "@/components/projects/running-timer"
 import { Shell } from "@/components/shell"
 import { currentAccount } from "@/lib/account"
@@ -22,11 +23,13 @@ export default async function Layout({
   modal: React.ReactNode
 }) {
   await connection()
-  const [me, timer, notifications] = await Promise.all([
+  const [me, timer, notifications, apps] = await Promise.all([
     api<Me>("/v1/me"),
     api<Timer>("/v1/timer"),
     optionalFeature(api<NotificationList>("/v1/notifications")),
+    optionalFeature(api<{ items: TenantApp[] }>("/v1/apps")),
   ])
+  const disabledApps = (apps?.items ?? []).filter((app) => !app.enabled)
   // Basiert auf dem Zeitpunkt, zu dem der Server den laufenden Eintrag gelesen hat.
   // eslint-disable-next-line react-hooks/purity
   const timerSnapshot = { ...timer, serverNow: Date.now() }
@@ -41,6 +44,9 @@ export default async function Layout({
         managed={me.managed}
         title={me.tenant}
         subtitle="Manduo"
+        disabledApps={disabledApps}
+        hiddenPages={disabledApps.flatMap((app) => app.pages)}
+        appManager={me.role === "owner" || me.role === "admin"}
         account={{ ...account, role: staffRoles[me.role] }}
         profile={{
           name: me.user,

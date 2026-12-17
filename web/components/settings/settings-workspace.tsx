@@ -5,11 +5,13 @@ import {
   Building2Icon,
   CalendarClockIcon,
   CreditCardIcon,
+  DatabaseIcon,
   FileSignatureIcon,
   FileTextIcon,
   HashIcon,
   KeyRoundIcon,
   LandmarkIcon,
+  LayoutGridIcon,
   PaletteIcon,
   PercentIcon,
   ScaleIcon,
@@ -46,6 +48,8 @@ export type SettingsNavKey =
   | "api"
   | "webhooks"
   | "audit"
+  | "apps"
+  | "data-model"
 
 export type SettingsNavGroup = {
   label: string
@@ -74,6 +78,8 @@ const ICONS: Record<SettingsNavKey, LucideIcon> = {
   api: KeyRoundIcon,
   webhooks: WebhookIcon,
   audit: ScrollTextIcon,
+  apps: LayoutGridIcon,
+  "data-model": DatabaseIcon,
 }
 
 function initialsFor(name: string) {

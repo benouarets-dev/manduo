@@ -59,11 +59,13 @@ export function HeaderBreadcrumb({
   managed,
   hasBrandKit,
   canShop,
+  hiddenPages,
 }: {
   area: Area
   managed: boolean
   hasBrandKit?: boolean
   canShop?: boolean
+  hiddenPages?: string[]
 }) {
   const pathname = usePathname()
   const detail = useContext(BreadcrumbDetailContext)?.detail
@@ -72,7 +74,7 @@ export function HeaderBreadcrumb({
   const workspace =
     area === "staff" ? staffWorkspace(pathname, params.get("area")) : undefined
   const place = navigationLinks(
-    sectionsFor(area, managed, workspace, hasBrandKit, canShop)
+    sectionsFor(area, managed, workspace, hasBrandKit, canShop, hiddenPages)
   ).find((item) => isActive(pathname, item.href))
   if (!place) return null
   return (
