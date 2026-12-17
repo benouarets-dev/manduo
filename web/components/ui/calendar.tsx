@@ -1,7 +1,8 @@
 "use client"
 
 import { cn } from "cn"
-import { de } from "date-fns/locale/de"
+// Deutsche Fassung inklusive übersetzter Screenreader-Beschriftungen (Monat vor/zurück usw.).
+import { de } from "react-day-picker/locale"
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
 import * as React from "react"
 import { DayPicker } from "react-day-picker"
