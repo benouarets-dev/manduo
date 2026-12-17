@@ -272,7 +272,13 @@ function FormPages({
             aria-labelledby={`${id}-${section.value}-title`}
             className={index === page ? "flex flex-col gap-4" : "hidden"}
           >
-            <div className="mb-1 flex items-center gap-1.5">
+            <div
+              className={cn(
+                "mb-1 flex items-center gap-1.5",
+                // Einseitig steht der Titel schon über der Karte; die Überschrift bleibt für Screenreader.
+                !paged && !preview && "sr-only"
+              )}
+            >
               <h3
                 id={`${id}-${section.value}-title`}
                 tabIndex={-1}
@@ -280,7 +286,7 @@ function FormPages({
               >
                 {section.label}
               </h3>
-              {index === 0 && description && (
+              {index === 0 && description && preview && (
                 <>
                   <InfoHint title={title} content={description} />
                   <DialogPrimitive.Description className="sr-only">
@@ -317,6 +323,7 @@ function FormPages({
   return (
     <SetupDialogLayout
       title={title}
+      description={description}
       root={root}
       steps={sections.map(({ value, label }) => ({
         id: `${id}-${value}`,
@@ -332,6 +339,7 @@ function FormPages({
 
 export function SetupDialogLayout({
   title,
+  description,
   root,
   steps,
   page,
@@ -339,6 +347,8 @@ export function SetupDialogLayout({
   children,
 }: {
   title: string
+  /** Erklärung zum Formular; erscheint als Info neben dem Titel. */
+  description?: string
   root: React.RefObject<HTMLDivElement | null>
   steps: { id: string; label: string }[]
   page: number
@@ -348,12 +358,22 @@ export function SetupDialogLayout({
   return (
     <div ref={root} className="h-full overflow-y-auto">
       <div className="relative mx-auto grid min-h-full max-w-6xl grid-cols-1 max-lg:content-start lg:grid-cols-[1fr_minmax(0,38rem)_1fr]">
-        <aside className="px-6 pt-8 lg:pt-24 lg:pr-8 lg:text-right">
-          <DialogPrimitive.Title className="text-sm font-medium">
-            {title}
-          </DialogPrimitive.Title>
-        </aside>
-        <main className="relative px-4 py-6 lg:px-6 lg:pt-20 lg:pb-24">
+        {/* Linke Spalte hält das Formular mittig. */}
+        <div aria-hidden className="hidden lg:block" />
+        <main className="relative px-4 pt-14 pb-10 sm:px-6 lg:pt-20 lg:pb-24">
+          <div className="mb-6 flex items-center gap-2">
+            <DialogPrimitive.Title className="text-2xl font-semibold tracking-tight">
+              {title}
+            </DialogPrimitive.Title>
+            {description && (
+              <>
+                <InfoHint title={title} content={description} />
+                <DialogPrimitive.Description className="sr-only">
+                  {description}
+                </DialogPrimitive.Description>
+              </>
+            )}
+          </div>
           {steps.length > 1 && (
             <StepProgress
               steps={steps}
@@ -366,7 +386,7 @@ export function SetupDialogLayout({
         {steps.length > 1 && (
           <nav
             aria-label="Inhaltsverzeichnis"
-            className="hidden px-8 pt-24 lg:block"
+            className="hidden px-8 pt-[8.25rem] lg:block"
           >
             <ol className="sticky top-24 space-y-1">
               {steps.map((step, index) => (
