@@ -7,7 +7,7 @@ import * as React from "react"
 
 /** Aussehen eines Eingabefelds; auch für Elemente, die wie ein Feld wirken (Auswahl, Kalender). */
 const inputVariants = cva(
-  "border border-input bg-background text-foreground shadow-xs transition-[color,border-color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/20 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive/20",
+  "border border-input bg-background text-foreground transition-[color,border-color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/20 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive/20",
   {
     variants: {
       size: {

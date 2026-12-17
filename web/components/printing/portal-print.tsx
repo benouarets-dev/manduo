@@ -97,7 +97,7 @@ export function PortalCreditAccount({
               key="a"
               className={
                 e.amountCents > 0
-                  ? "text-emerald-600 dark:text-emerald-400"
+                  ? "text-foreground dark:text-muted-foreground"
                   : undefined
               }
             >
@@ -257,7 +257,7 @@ function PortalCalculator({ balance }: { balance: number }) {
               </p>
               <p className="text-muted-foreground">{quote.invoiceText}</p>
               {quote.totalCents > balance && (
-                <p className="text-amber-700 dark:text-amber-300">
+                <p className="text-foreground dark:text-muted-foreground">
                   Dein Guthaben reicht dafür noch nicht.
                 </p>
               )}

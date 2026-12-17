@@ -339,7 +339,7 @@ export function CategoryPickerDialog({
                               <StarIcon
                                 className={`size-4 ${
                                   isFav
-                                    ? "fill-amber-500 text-amber-500"
+                                    ? "fill-muted-foreground text-muted-foreground"
                                     : "text-muted-foreground/50"
                                 }`}
                               />

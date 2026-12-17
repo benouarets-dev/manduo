@@ -416,8 +416,8 @@ function MarketplaceProduct({
         className={cn(
           "flex min-h-28 flex-wrap items-center justify-between gap-3 border-b px-5 py-4",
           mailbox
-            ? "border-blue-500/15 bg-blue-50/80 text-blue-800 dark:bg-blue-950/40 dark:text-blue-200"
-            : "border-teal-500/15 bg-teal-50/80 text-teal-800 dark:bg-teal-950/40 dark:text-teal-200"
+            ? "border-border bg-muted/80 text-foreground dark:bg-foreground/40 dark:text-muted-foreground"
+            : "border-border bg-muted/80 text-foreground dark:bg-foreground/40 dark:text-muted-foreground"
         )}
       >
         <div className="grid size-11 shrink-0 place-items-center rounded-xl border border-current/15 bg-background/60">

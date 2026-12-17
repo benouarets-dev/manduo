@@ -218,7 +218,7 @@ export function ExpensesClient({
               key="gross"
               className={`font-semibold ${
                 exp.voucherType === "income"
-                  ? "text-emerald-600 dark:text-emerald-400"
+                  ? "text-foreground dark:text-muted-foreground"
                   : ""
               }`}
             >

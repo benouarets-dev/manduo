@@ -1,24 +1,14 @@
 "use client"
 
-import {
-  ChevronDownIcon,
-  LandmarkIcon,
-  PercentIcon,
-  PlusIcon,
-  ReceiptIcon,
-} from "lucide-react"
+import { LandmarkIcon, PercentIcon, PlusIcon, ReceiptIcon } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import * as React from "react"
 
 import { ExpenseStudioDialog } from "@/components/billing/expense-studio-dialog"
-import { Button, buttonVariants } from "@/components/ui/button"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+import { Button } from "@/components/ui/button"
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
+import { SplitButton } from "@/components/ui/split-button"
 import type { CostCenter, FinanceDashboard } from "@/lib/api"
 
 /** Schnellaktionen im Kopf der Übersicht: Hauptaktion plus die häufigsten Wege. */
@@ -46,40 +36,39 @@ export function QuickActions({
     : `/invoices/datev?chart=${chartOfAccounts}`
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={<Button variant="outline" aria-label="Weitere Aktionen" />}
-        >
-          Mehr
-          <ChevronDownIcon aria-hidden />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-56">
-          <DropdownMenuItem render={<Link href="/payments?assignment=open" />}>
-            <LandmarkIcon aria-hidden />
-            Zahlungen zuordnen
-          </DropdownMenuItem>
-          <DropdownMenuItem render={<Link href={datev} />}>
-            <PercentIcon aria-hidden />
-            UStVA &amp; DATEV
-          </DropdownMenuItem>
-          {!canBill && (
-            <DropdownMenuItem render={<Link href="/expenses" />}>
-              <ReceiptIcon aria-hidden />
-              Belege ansehen
+      <SplitButton
+        label="Schnellaktionen"
+        menu={
+          <>
+            {canBill ? (
+              <DropdownMenuItem onClick={() => setStudioOpen(true)}>
+                <ReceiptIcon aria-hidden />
+                Ausgabe erfassen
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem render={<Link href="/expenses" />}>
+                <ReceiptIcon aria-hidden />
+                Belege ansehen
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuItem
+              render={<Link href="/payments?assignment=open" />}
+            >
+              <LandmarkIcon aria-hidden />
+              Zahlungen zuordnen
             </DropdownMenuItem>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
-      {canBill && (
-        <Button variant="outline" onClick={() => setStudioOpen(true)}>
-          <ReceiptIcon aria-hidden />
-          Ausgabe erfassen
+            <DropdownMenuItem render={<Link href={datev} />}>
+              <PercentIcon aria-hidden />
+              UStVA &amp; DATEV
+            </DropdownMenuItem>
+          </>
+        }
+      >
+        <Button nativeButton={false} render={<Link href="/invoices?new=1" />}>
+          <PlusIcon aria-hidden />
+          Rechnung schreiben
         </Button>
-      )}
-      <Link href="/invoices?new=1" className={buttonVariants()}>
-        <PlusIcon aria-hidden />
-        Rechnung schreiben
-      </Link>
+      </SplitButton>
       {canBill && (
         <ExpenseStudioDialog
           open={studioOpen}

@@ -24,14 +24,14 @@ export const sessionStatus: Record<
   waiting_input: {
     label: "Frage an dich",
     variant: "warning",
-    dot: "bg-amber-500",
+    dot: "bg-muted-foreground",
   },
   waiting_approval: {
     label: "Freigabe nötig",
     variant: "warning",
-    dot: "bg-amber-500",
+    dot: "bg-muted-foreground",
   },
-  idle: { label: "Fertig", variant: "success", dot: "bg-emerald-500" },
+  idle: { label: "Fertig", variant: "success", dot: "bg-muted-foreground" },
   failed: {
     label: "Angehalten",
     variant: "destructive",

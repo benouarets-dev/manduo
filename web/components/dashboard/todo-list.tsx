@@ -15,7 +15,7 @@ export type Todo = {
 
 const dot: Record<Todo["tone"], string> = {
   danger: "bg-destructive",
-  warning: "bg-amber-500",
+  warning: "bg-muted-foreground",
   info: "bg-primary",
   neutral: "bg-muted-foreground/50",
 }
@@ -47,7 +47,7 @@ export function TodoList({
         <div className="flex flex-1 flex-col items-center justify-center gap-2 px-5 pt-6 pb-10 text-center">
           <CheckCircle2Icon
             aria-hidden
-            className="size-6 text-emerald-600 dark:text-emerald-400"
+            className="size-6 text-foreground dark:text-muted-foreground"
           />
           <p className="text-sm font-medium">Alles erledigt</p>
           <p className="max-w-xs text-xs text-muted-foreground">

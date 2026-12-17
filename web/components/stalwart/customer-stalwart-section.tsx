@@ -212,7 +212,7 @@ export function CustomerStalwartSection({
         <div className="rounded-xl border bg-card p-4">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span>Aktive Postfächer</span>
-            <MailIcon className="size-4 text-indigo-600" />
+            <MailIcon className="size-4 text-foreground" />
           </div>
           <div className="mt-1.5 text-xl font-bold tabular-nums">
             {overview.usedMailboxes}
@@ -243,7 +243,7 @@ export function CustomerStalwartSection({
         <div className="rounded-xl border bg-card p-4">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span>Zugewiesener Speicher</span>
-            <HardDriveIcon className="size-4 text-indigo-600" />
+            <HardDriveIcon className="size-4 text-foreground" />
           </div>
           <div className="mt-1.5 text-xl font-bold tabular-nums">
             {hasAllocatedStorage ? formatMB(overview.allocatedStorageMb) : "–"}
@@ -278,7 +278,7 @@ export function CustomerStalwartSection({
         <div className="rounded-xl border bg-card p-4">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span>Belegter Speicher</span>
-            <ServerIcon className="size-4 text-emerald-600" />
+            <ServerIcon className="size-4 text-foreground" />
           </div>
           <div className="mt-1.5 text-xl font-bold tabular-nums">
             {formatMB(overview.usedStorageMb)}

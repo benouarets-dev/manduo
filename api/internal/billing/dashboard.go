@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"sort"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -796,11 +795,32 @@ func formatAuditSummary(action, objectType string) string {
 		return "hat ein Dokument hochgeladen."
 	case "letter.created":
 		return "hat einen Geschäftsbrief erstellt."
+	case "quote.draft_deleted":
+		return "hat einen Angebotsentwurf gelöscht."
+	case "customer.note_created":
+		return "hat einen Eintrag in der Kontakthistorie angelegt."
 	default:
-		clean := strings.ReplaceAll(action, ".", " · ")
-		if objectType != "" {
-			return fmt.Sprintf("hat %s aktualisiert (%s).", objectType, clean)
+		// Ohne eigenen Text: das Objekt auf Deutsch nennen, nie interne Kennungen zeigen.
+		if noun, ok := activityNouns[objectType]; ok {
+			return fmt.Sprintf("hat %s geändert.", noun)
 		}
-		return fmt.Sprintf("hat eine Aktion ausgeführt (%s).", clean)
+		return "hat einen Eintrag geändert."
 	}
+}
+
+var activityNouns = map[string]string{
+	"invoice":           "eine Rechnung",
+	"recurring_invoice": "eine wiederkehrende Rechnung",
+	"quote":             "ein Angebot",
+	"customer":          "einen Kunden",
+	"contact":           "einen Ansprechpartner",
+	"expense":           "einen Beleg",
+	"bank_transaction":  "eine Zahlung",
+	"article":           "einen Artikel",
+	"project":           "ein Projekt",
+	"ticket":            "ein Ticket",
+	"document":          "ein Dokument",
+	"letter":            "einen Geschäftsbrief",
+	"order":             "einen Auftrag",
+	"request":           "eine Anfrage",
 }

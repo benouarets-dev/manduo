@@ -265,9 +265,9 @@ function StoragePathTreeRows({
               style={{ paddingLeft: `${10 + depth * 16}px` }}
             >
               {isSelected ? (
-                <FolderOpenIcon className="size-4 shrink-0 text-amber-500" />
+                <FolderOpenIcon className="size-4 shrink-0 text-muted-foreground" />
               ) : (
-                <FolderIcon className="size-4 shrink-0 text-amber-500/85" />
+                <FolderIcon className="size-4 shrink-0 text-muted-foreground/85" />
               )}
               <span className="min-w-0 flex-1 truncate">{node.name}</span>
               {isSelected && <CheckIcon className="size-3.5 shrink-0" />}
@@ -461,9 +461,9 @@ function FolderTreeRow({
           className="flex h-full min-w-0 flex-1 items-center gap-2"
         >
           {isActive || (hasChildren && isOpen) ? (
-            <FolderOpenIcon className="size-4 shrink-0 text-amber-500" />
+            <FolderOpenIcon className="size-4 shrink-0 text-muted-foreground" />
           ) : (
-            <FolderIcon className="size-4 shrink-0 text-amber-500/85" />
+            <FolderIcon className="size-4 shrink-0 text-muted-foreground/85" />
           )}
           <span className="truncate">{node.name}</span>
           {node.documentCount > 0 && (
@@ -749,7 +749,7 @@ export function DocumentExplorerHeader({
               className="flex items-center justify-between gap-2 rounded-lg border bg-card px-3 py-2.5 text-sm transition-colors hover:border-primary/40 hover:bg-muted/40"
             >
               <span className="flex min-w-0 items-center gap-2">
-                <FolderIcon className="size-4 shrink-0 text-amber-500" />
+                <FolderIcon className="size-4 shrink-0 text-muted-foreground" />
                 <span className="truncate font-medium">{f.name}</span>
               </span>
               <Badge

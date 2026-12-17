@@ -149,77 +149,6 @@ function activityIcon(objectType: string) {
   }
 }
 
-/** Halbkreis-Gauge für den Buchhaltungsscore (0–100 %) – reine SVG ohne CSP-inline-Styles. */
-function AccountingScoreGauge({ score }: { score: number }) {
-  const clamped = Math.max(0, Math.min(100, score))
-  const r = 74
-  const cx = 100
-  const cy = 92
-  const circumference = Math.PI * r
-  const filled = (clamped / 100) * circumference
-  const angleRad = Math.PI - (clamped / 100) * Math.PI
-  const needleX = cx + (r - 14) * Math.cos(angleRad)
-  const needleY = cy - (r - 14) * Math.sin(angleRad)
-  const strokeColor =
-    clamped >= 100
-      ? "var(--m-success)"
-      : clamped >= 85
-        ? "var(--m-warning)"
-        : "var(--m-danger)"
-
-  return (
-    <div className="flex flex-col items-center">
-      <svg
-        viewBox="0 0 200 112"
-        className="h-36 w-full max-w-[230px]"
-        aria-label={`Buchhaltungsscore ${clamped} Prozent`}
-      >
-        {/* Hintergrund-Halbkreis */}
-        <path
-          d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`}
-          fill="none"
-          stroke="currentColor"
-          className="text-muted/70"
-          strokeWidth="18"
-          strokeLinecap="butt"
-        />
-        {/* Fortschritts-Halbkreis */}
-        <path
-          d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`}
-          fill="none"
-          stroke={strokeColor}
-          strokeWidth="18"
-          strokeDasharray={`${filled} ${circumference}`}
-          strokeLinecap="butt"
-        />
-        {/* Indikator-Punkt */}
-        <circle cx={needleX} cy={needleY} r="4" fill={strokeColor} />
-        <text
-          x={cx}
-          y={cy - 4}
-          textAnchor="middle"
-          className="fill-foreground text-[28px] font-bold"
-        >
-          {clamped}%
-        </text>
-      </svg>
-      <div className="mt-1 flex items-center gap-4 text-[11px] text-muted-foreground">
-        <span className="flex items-center gap-1">
-          <span className="size-2 rounded-full bg-rose-500" />0 – 85
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="size-2 rounded-full bg-amber-500" />
-          85 – 99
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="size-2 rounded-full bg-emerald-500" />
-          100
-        </span>
-      </div>
-    </div>
-  )
-}
-
 export function FinanceDashboardView({
   todo,
   dashboard,
@@ -383,7 +312,7 @@ export function FinanceDashboardView({
   return (
     <div className="flex flex-col gap-5">
       {/* 2. Zu erledigen und Gewinnverlauf */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-5">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-5">
         {todo && <div className="flex flex-col lg:col-span-2">{todo}</div>}
         <section
           aria-labelledby="profit-heading"
@@ -561,25 +490,20 @@ export function FinanceDashboardView({
             </DashboardCardLink>
           }
         >
-          <DashboardStat
-            label="Ausstehender Betrag"
-            value={formatCents(dashboard.openGrossCents)}
-          />
-
-          <div className="mt-3 divide-y">
+          <div className="divide-y">
             {(
               [
                 [
                   "Fällig",
                   dashboard.overdueCount,
                   dashboard.overdueGrossCents,
-                  "bg-rose-500/15 text-rose-700 dark:text-rose-300",
+                  "bg-destructive/15 text-destructive dark:text-destructive",
                 ],
                 [
                   "Offen",
                   dashboard.openOnlyCount,
                   dashboard.openOnlyGrossCents,
-                  "bg-amber-500/20 text-amber-800 dark:text-amber-300",
+                  "bg-muted text-foreground dark:text-muted-foreground",
                 ],
                 [
                   "Teilbezahlt",
@@ -726,13 +650,13 @@ export function FinanceDashboardView({
                   <span
                     key={acc.id}
                     title={acc.name}
-                    className="flex size-7 items-center justify-center rounded-full border bg-background text-rose-600"
+                    className="flex size-7 items-center justify-center rounded-full border bg-background text-muted-foreground"
                   >
                     <LandmarkIcon className="size-3.5" />
                   </span>
                 ))}
                 {dashboard.bankAccounts.length > 2 && (
-                  <span className="flex size-7 items-center justify-center rounded-full border bg-primary text-[11px] font-semibold text-primary-foreground">
+                  <span className="flex size-7 items-center justify-center rounded-full border bg-muted text-[11px] font-semibold text-foreground">
                     +{dashboard.bankAccounts.length - 2}
                   </span>
                 )}
@@ -773,7 +697,7 @@ export function FinanceDashboardView({
                     className="flex items-center justify-between gap-3 py-2.5"
                   >
                     <div className="flex min-w-0 items-center gap-3">
-                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full border bg-muted/40 text-rose-600">
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full border bg-muted/40 text-muted-foreground">
                         <LandmarkIcon className="size-3.5" />
                       </span>
                       <div className="min-w-0">
@@ -789,7 +713,7 @@ export function FinanceDashboardView({
                     <span
                       className={`shrink-0 text-sm font-semibold tabular-nums ${
                         positive
-                          ? "rounded-md bg-emerald-500/15 px-2 py-0.5 text-emerald-700 dark:text-emerald-300"
+                          ? "rounded-md bg-muted px-2 py-0.5 text-foreground dark:text-muted-foreground"
                           : ""
                       }`}
                     >
@@ -817,24 +741,44 @@ export function FinanceDashboardView({
             </span>
           }
         >
-          <div className="mb-4">
-            <AccountingScoreGauge score={dashboard.accountingScorePercent} />
-          </div>
-
-          <DashboardStat
-            label="Zahlungen ohne Beleg"
-            value={dashboard.unmatchedTransactionsCount}
-            aside={
-              <Button
-                size="sm"
-                className="self-center"
-                nativeButton={false}
-                render={<Link href="/payments?assignment=open" />}
+          {dashboard.totalTransactionsCount === 0 ? (
+            <DashboardEmpty>
+              Noch keine Buchungen. Sobald Bankumsätze da sind, steht hier, wie
+              viele schon einem Beleg zugeordnet sind.
+            </DashboardEmpty>
+          ) : (
+            <div className="flex flex-1 flex-col justify-between gap-4">
+              <DashboardStat
+                label="Zugeordnet"
+                value={`${dashboard.accountingScorePercent} %`}
               >
-                Score verbessern
-              </Button>
-            }
-          />
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {dashboard.totalTransactionsCount -
+                    dashboard.unmatchedTransactionsCount}{" "}
+                  von {dashboard.totalTransactionsCount} Zahlungen haben einen
+                  Beleg.
+                </p>
+              </DashboardStat>
+              {dashboard.unmatchedTransactionsCount > 0 && (
+                <div className="flex items-center justify-between gap-3 border-t pt-3 text-sm">
+                  <span>
+                    <span className="font-medium tabular-nums">
+                      {dashboard.unmatchedTransactionsCount}
+                    </span>{" "}
+                    Zahlungen ohne Beleg
+                  </span>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    nativeButton={false}
+                    render={<Link href="/payments?assignment=open" />}
+                  >
+                    Zuordnen
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
         </DashboardCard>
       </div>
 
@@ -889,6 +833,7 @@ export function FinanceDashboardView({
                         innerRadius={58}
                         outerRadius={86}
                         paddingAngle={2}
+                        isAnimationActive={false}
                       >
                         {card.data.map((entry) => (
                           <Cell key={entry.name} fill={entry.color} />

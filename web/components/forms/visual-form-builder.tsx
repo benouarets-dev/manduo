@@ -328,7 +328,7 @@ export function FormLivePreview({
             })}
 
             {simulatedSuccess && (
-              <div className="flex items-center gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">
+              <div className="flex items-center gap-2 rounded-md border border-border bg-muted px-3 py-2 text-xs text-foreground dark:text-muted-foreground">
                 <CheckCircle2Icon aria-hidden className="size-4 shrink-0" />
                 <span>
                   {successMessage ||

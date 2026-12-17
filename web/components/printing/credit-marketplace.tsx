@@ -30,7 +30,7 @@ export function CreditProduct({
 
   return (
     <li className="flex min-w-0 flex-col overflow-hidden rounded-xl border bg-card shadow-xs hover:shadow-sm motion-safe:transition-shadow">
-      <div className="flex min-h-28 flex-wrap items-center justify-between gap-3 border-b border-violet-500/15 bg-violet-50/80 px-5 py-4 text-violet-800 dark:bg-violet-950/40 dark:text-violet-200">
+      <div className="flex min-h-28 flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/80 px-5 py-4 text-foreground dark:bg-foreground/40 dark:text-muted-foreground">
         <div className="grid size-11 shrink-0 place-items-center rounded-xl border border-current/15 bg-background/60">
           <CoinsIcon aria-hidden className="size-5" />
         </div>

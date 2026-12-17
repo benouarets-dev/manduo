@@ -372,7 +372,7 @@ export function AccountingSettingsSection({
             acc.isDefault ? (
               <span
                 key="default"
-                className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 dark:text-indigo-400"
+                className="inline-flex items-center gap-1 text-xs font-medium text-foreground dark:text-muted-foreground"
               >
                 Standard
                 <StarIcon className="size-3.5 fill-current" />
@@ -390,7 +390,7 @@ export function AccountingSettingsSection({
                     toast.error(r.error)
                   }
                 }}
-                className="text-xs text-indigo-600 hover:underline dark:text-indigo-400"
+                className="text-xs text-foreground hover:underline dark:text-muted-foreground"
               >
                 Als Standardkonto festlegen
               </button>
@@ -454,12 +454,12 @@ export function AccountingSettingsSection({
               }}
               title="Als Standard festlegen"
               aria-label="Als Standard festlegen"
-              className="inline-flex items-center text-muted-foreground hover:text-amber-500"
+              className="inline-flex items-center text-muted-foreground hover:text-muted-foreground"
             >
               <StarIcon
                 className={`size-4 ${
                   m.isDefault
-                    ? "fill-amber-500 text-amber-500"
+                    ? "fill-muted-foreground text-muted-foreground"
                     : "text-muted-foreground/50"
                 }`}
               />

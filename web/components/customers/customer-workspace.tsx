@@ -245,7 +245,7 @@ export function CustomerWorkspace({
         <div className="min-w-0 bg-card px-4 py-3">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span>Gesamtumsatz ({isNet ? "Netto" : "Brutto"})</span>
-            <TrendingUpIcon className="size-4 text-indigo-600" />
+            <TrendingUpIcon className="size-4 text-foreground" />
           </div>
           <div className="mt-1.5 text-xl font-semibold tabular-nums">
             {formatCents(totalRevenue)}
@@ -262,7 +262,7 @@ export function CustomerWorkspace({
             <AlertCircleIcon
               className={`size-4 ${
                 analytics.overdueCount > 0
-                  ? "text-rose-500"
+                  ? "text-destructive"
                   : "text-muted-foreground"
               }`}
             />
@@ -272,7 +272,7 @@ export function CustomerWorkspace({
           </div>
           <div className="mt-1 flex items-center gap-2 text-xs">
             {analytics.overdueCount > 0 ? (
-              <span className="font-medium text-rose-600 dark:text-rose-400">
+              <span className="font-medium text-destructive dark:text-destructive">
                 {analytics.overdueCount} fällig (
                 {formatCents(analytics.overdueGrossCents)})
               </span>
@@ -287,7 +287,7 @@ export function CustomerWorkspace({
         <div className="min-w-0 bg-card px-4 py-3">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span>Bezahlte Summe (Brutto)</span>
-            <CreditCardIcon className="size-4 text-emerald-600" />
+            <CreditCardIcon className="size-4 text-foreground" />
           </div>
           <div className="mt-1.5 text-xl font-semibold tabular-nums">
             {formatCents(analytics.paidGrossCents)}
@@ -349,7 +349,7 @@ export function CustomerWorkspace({
           <TabsContent value="analyses" className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <BarChart3Icon className="size-4 text-indigo-600" />
+                <BarChart3Icon className="size-4 text-foreground" />
                 <h3 className="text-sm font-semibold">
                   Umsatzentwicklung {analytics.year}
                 </h3>
@@ -457,16 +457,16 @@ export function CustomerWorkspace({
                   Ausstehende Rechnungen
                 </h4>
                 <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-                  <div className="rounded-lg bg-rose-500/10 p-2.5">
-                    <div className="text-[11px] text-rose-700 dark:text-rose-300">
+                  <div className="rounded-lg bg-destructive/10 p-2.5">
+                    <div className="text-[11px] text-destructive dark:text-destructive">
                       Fällig ({analytics.overdueCount})
                     </div>
                     <div className="mt-0.5 text-sm font-bold tabular-nums">
                       {formatCents(analytics.overdueGrossCents)}
                     </div>
                   </div>
-                  <div className="rounded-lg bg-amber-500/10 p-2.5">
-                    <div className="text-[11px] text-amber-800 dark:text-amber-300">
+                  <div className="rounded-lg bg-muted p-2.5">
+                    <div className="text-[11px] text-foreground dark:text-muted-foreground">
                       Offen ({analytics.openOnlyCount})
                     </div>
                     <div className="mt-0.5 text-sm font-bold tabular-nums">
@@ -500,7 +500,7 @@ export function CustomerWorkspace({
                           </div>
                           <div className="text-xs text-muted-foreground">
                             {inv.overdue ? (
-                              <span className="font-medium text-rose-600 dark:text-rose-400">
+                              <span className="font-medium text-destructive dark:text-destructive">
                                 {inv.overdueDays} Tage überfällig
                               </span>
                             ) : inv.dueDate ? (

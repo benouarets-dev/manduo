@@ -476,7 +476,7 @@ export function BankTransactionsClient({
               <Badge
                 key="match"
                 variant="outline"
-                className="gap-1 border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                className="gap-1 border-border bg-muted text-foreground dark:text-muted-foreground"
               >
                 <CheckCircle2Icon className="size-3" />
                 {tx.matchedInvoiceNumber
@@ -494,7 +494,7 @@ export function BankTransactionsClient({
               key="amount"
               className={
                 tx.amountCents > 0
-                  ? "rounded-md bg-emerald-500/15 px-2 py-0.5 font-semibold text-emerald-700 dark:text-emerald-300"
+                  ? "rounded-md bg-muted px-2 py-0.5 font-semibold text-foreground dark:text-muted-foreground"
                   : "font-semibold"
               }
             >

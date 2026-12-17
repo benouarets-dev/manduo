@@ -61,7 +61,7 @@ export function Shell({
           {sidebar.sandbox?.active && (
             <div
               role="status"
-              className="sticky top-12 z-20 flex items-center justify-center gap-2 border-b border-amber-500/30 bg-amber-50 px-4 py-1.5 text-xs font-medium text-amber-900 dark:bg-amber-950/60 dark:text-amber-200"
+              className="sticky top-12 z-20 flex items-center justify-center gap-2 border-b border-border bg-muted px-4 py-1.5 text-xs font-medium text-foreground"
             >
               <FlaskConicalIcon aria-hidden className="size-3.5" />
               Testmodus: Du arbeitest mit Testdaten, getrennt von deinen echten

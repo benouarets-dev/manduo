@@ -35,7 +35,7 @@ export function UsageMeter({
             share >= 0.9
               ? "h-full bg-destructive"
               : share >= 0.7
-                ? "h-full bg-amber-500"
+                ? "h-full bg-muted-foreground"
                 : "h-full bg-foreground"
           }
           style={{ width: `${percent}%` }}

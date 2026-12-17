@@ -1412,7 +1412,7 @@ export function InvoiceCreateDialog({
                           {formatDocumentQty(parsed?.qtyMilli ?? 0, row.unit)} ×{" "}
                           {formatEUR(parsed?.priceCents ?? 0)}
                           {(parsed?.discountCents ?? 0) > 0 && (
-                            <span className="ml-1.5 text-amber-700 dark:text-amber-400">
+                            <span className="ml-1.5 text-foreground dark:text-muted-foreground">
                               (−{formatEUR(parsed?.discountCents ?? 0)})
                             </span>
                           )}
@@ -1620,8 +1620,8 @@ export function InvoiceCreateDialog({
                         }}
                         onClick={() => setEditingPositionIdx(idx)}
                         title="Klicken zum Bearbeiten"
-                        className={`group/row relative -mx-1 grid cursor-pointer grid-cols-[26px_1fr_92px_94px_98px] items-start gap-x-2 rounded px-1 py-2.5 text-[11.5px] leading-[1.45] text-slate-900 transition-colors hover:bg-sky-50/70 ${
-                          isDragTarget ? "border-t-2 border-sky-500" : ""
+                        className={`group/row relative -mx-1 grid cursor-pointer grid-cols-[26px_1fr_92px_94px_98px] items-start gap-x-2 rounded px-1 py-2.5 text-[11.5px] leading-[1.45] text-slate-900 transition-colors hover:bg-muted/70 ${
+                          isDragTarget ? "border-t-2 border-border" : ""
                         } ${dragIndex === idx ? "opacity-45" : ""}`}
                       >
                         <span
@@ -1666,7 +1666,7 @@ export function InvoiceCreateDialog({
                             removeRow(idx)
                           }}
                           aria-label={`Position ${idx + 1} entfernen`}
-                          className="no-print absolute top-2 -right-7 rounded p-1 text-slate-400 opacity-0 transition-opacity group-hover/row:opacity-100 hover:bg-red-50 hover:text-red-600"
+                          className="no-print absolute top-2 -right-7 rounded p-1 text-slate-400 opacity-0 transition-opacity group-hover/row:opacity-100 hover:bg-destructive-tint hover:text-destructive"
                         >
                           <Trash2Icon className="size-3.5" />
                         </button>

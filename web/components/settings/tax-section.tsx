@@ -74,7 +74,7 @@ function ProgressBar({ current, limit }: { current: number; limit: number }) {
     <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
       <div
         className={`h-full transition-all ${
-          exceeded ? "bg-destructive" : warn ? "bg-amber-500" : "bg-primary"
+          exceeded ? "bg-destructive" : warn ? "bg-muted-foreground" : "bg-primary"
         }`}
         style={{ width: `${pct}%` }}
       />

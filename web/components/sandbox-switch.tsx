@@ -46,7 +46,7 @@ export function useSandboxMenu({ active, canReset }: Sandbox) {
         >
           <FlaskConicalIcon
             aria-hidden
-            className={active ? "text-amber-600 dark:text-amber-400" : ""}
+            className={active ? "text-foreground dark:text-muted-foreground" : ""}
           />
           <span className="flex-1">Testmodus</span>
           {switching ? (
@@ -56,9 +56,9 @@ export function useSandboxMenu({ active, canReset }: Sandbox) {
             <span
               aria-hidden
               data-checked={active || undefined}
-              className="group/toggle inline-flex h-3.5 w-6 shrink-0 items-center rounded-full bg-input p-px transition-colors dark:bg-input/80 data-checked:bg-amber-500 dark:data-checked:bg-amber-500"
+              className="group/toggle inline-flex h-3.5 w-6 shrink-0 items-center rounded-full bg-input p-px transition-colors dark:bg-input/80 data-checked:bg-foreground"
             >
-              <span className="size-3 rounded-full bg-white shadow-sm transition-transform group-data-checked/toggle:translate-x-2.5" />
+              <span className="size-3 rounded-full bg-background shadow-sm transition-transform group-data-checked/toggle:translate-x-2.5" />
             </span>
           )}
         </DropdownMenuItem>

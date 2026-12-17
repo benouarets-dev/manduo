@@ -60,7 +60,7 @@ export function AccountMenu({
             {sandbox?.active && (
               <span
                 aria-label="Testmodus aktiv"
-                className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-amber-500 ring-2 ring-sidebar"
+                className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-muted-foreground ring-2 ring-sidebar"
               />
             )}
           </span>

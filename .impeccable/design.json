@@ -1,0 +1,586 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-17T05:29:48.206639+00:00",
+  "title": "Design System: Manduo",
+  "extensions": {
+    "colorMeta": {
+      "ground": {
+        "role": "neutral",
+        "displayName": "Grund",
+        "cssVar": "--m-ground",
+        "canonical": "light-dark(oklch(0.972 0.004 264), oklch(0.145 0.006 264))",
+        "tonalRamp": [
+          "oklch(0.15 0.006 264)",
+          "oklch(0.25 0.009 264)",
+          "oklch(0.35 0.012 264)",
+          "oklch(0.45 0.012 264)",
+          "oklch(0.6 0.012 264)",
+          "oklch(0.75 0.008 264)",
+          "oklch(0.88 0.004 264)",
+          "oklch(0.95 0.002 264)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Arbeitsfläche",
+        "cssVar": "--m-surface",
+        "canonical": "light-dark(oklch(1 0 0), oklch(0.185 0.007 264))",
+        "tonalRamp": [
+          "oklch(0.15 0.006 264)",
+          "oklch(0.25 0.009 264)",
+          "oklch(0.35 0.012 264)",
+          "oklch(0.45 0.012 264)",
+          "oklch(0.6 0.012 264)",
+          "oklch(0.75 0.008 264)",
+          "oklch(0.88 0.004 264)",
+          "oklch(0.95 0.002 264)"
+        ]
+      },
+      "raised": {
+        "role": "neutral",
+        "displayName": "Erhöht",
+        "cssVar": "--m-raised",
+        "canonical": "light-dark(oklch(1 0 0), oklch(0.215 0.008 264))",
+        "tonalRamp": [
+          "oklch(0.15 0.006 264)",
+          "oklch(0.25 0.009 264)",
+          "oklch(0.35 0.012 264)",
+          "oklch(0.45 0.012 264)",
+          "oklch(0.6 0.012 264)",
+          "oklch(0.75 0.008 264)",
+          "oklch(0.88 0.004 264)",
+          "oklch(0.95 0.002 264)"
+        ]
+      },
+      "subtle": {
+        "role": "neutral",
+        "displayName": "Dezent",
+        "cssVar": "--m-subtle",
+        "canonical": "light-dark(oklch(0.966 0.004 264), oklch(0.235 0.008 264))",
+        "tonalRamp": [
+          "oklch(0.15 0.006 264)",
+          "oklch(0.25 0.009 264)",
+          "oklch(0.35 0.012 264)",
+          "oklch(0.45 0.012 264)",
+          "oklch(0.6 0.012 264)",
+          "oklch(0.75 0.008 264)",
+          "oklch(0.88 0.004 264)",
+          "oklch(0.95 0.002 264)"
+        ]
+      },
+      "hover": {
+        "role": "neutral",
+        "displayName": "Hover",
+        "cssVar": "--m-hover",
+        "canonical": "light-dark(oklch(0.948 0.005 264), oklch(0.265 0.009 264))",
+        "tonalRamp": [
+          "oklch(0.15 0.006 264)",
+          "oklch(0.25 0.009 264)",
+          "oklch(0.35 0.012 264)",
+          "oklch(0.45 0.012 264)",
+          "oklch(0.6 0.012 264)",
+          "oklch(0.75 0.008 264)",
+          "oklch(0.88 0.004 264)",
+          "oklch(0.95 0.002 264)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "cssVar": "--m-line",
+        "canonical": "light-dark(oklch(0.918 0.005 264), oklch(0.29 0.008 264))",
+        "tonalRamp": [
+          "oklch(0.15 0.006 264)",
+          "oklch(0.25 0.009 264)",
+          "oklch(0.35 0.012 264)",
+          "oklch(0.45 0.012 264)",
+          "oklch(0.6 0.012 264)",
+          "oklch(0.75 0.008 264)",
+          "oklch(0.88 0.004 264)",
+          "oklch(0.95 0.002 264)"
+        ]
+      },
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "Hairline kräftig",
+        "cssVar": "--m-line-strong",
+        "canonical": "light-dark(oklch(0.86 0.007 264), oklch(0.36 0.01 264))",
+        "tonalRamp": [
+          "oklch(0.15 0.006 264)",
+          "oklch(0.25 0.009 264)",
+          "oklch(0.35 0.012 264)",
+          "oklch(0.45 0.012 264)",
+          "oklch(0.6 0.012 264)",
+          "oklch(0.75 0.008 264)",
+          "oklch(0.88 0.004 264)",
+          "oklch(0.95 0.002 264)"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Text",
+        "cssVar": "--m-text",
+        "canonical": "light-dark(oklch(0.21 0.012 264), oklch(0.955 0.003 264))",
+        "tonalRamp": [
+          "oklch(0.15 0.006 264)",
+          "oklch(0.25 0.009 264)",
+          "oklch(0.35 0.012 264)",
+          "oklch(0.45 0.012 264)",
+          "oklch(0.6 0.012 264)",
+          "oklch(0.75 0.008 264)",
+          "oklch(0.88 0.004 264)",
+          "oklch(0.95 0.002 264)"
+        ]
+      },
+      "text-strong": {
+        "role": "neutral",
+        "displayName": "Text stark",
+        "cssVar": "--m-text-strong",
+        "canonical": "light-dark(oklch(0.15 0.012 264), oklch(0.99 0 0))",
+        "tonalRamp": [
+          "oklch(0.15 0.006 264)",
+          "oklch(0.25 0.009 264)",
+          "oklch(0.35 0.012 264)",
+          "oklch(0.45 0.012 264)",
+          "oklch(0.6 0.012 264)",
+          "oklch(0.75 0.008 264)",
+          "oklch(0.88 0.004 264)",
+          "oklch(0.95 0.002 264)"
+        ]
+      },
+      "text-muted": {
+        "role": "neutral",
+        "displayName": "Text gedämpft",
+        "cssVar": "--m-text-muted",
+        "canonical": "light-dark(oklch(0.5 0.014 264), oklch(0.72 0.01 264))",
+        "tonalRamp": [
+          "oklch(0.15 0.006 264)",
+          "oklch(0.25 0.009 264)",
+          "oklch(0.35 0.012 264)",
+          "oklch(0.45 0.012 264)",
+          "oklch(0.6 0.012 264)",
+          "oklch(0.75 0.008 264)",
+          "oklch(0.88 0.004 264)",
+          "oklch(0.95 0.002 264)"
+        ]
+      },
+      "text-faint": {
+        "role": "neutral",
+        "displayName": "Text blass",
+        "cssVar": "--m-text-faint",
+        "canonical": "light-dark(oklch(0.56 0.012 264), oklch(0.62 0.01 264))",
+        "tonalRamp": [
+          "oklch(0.15 0.006 264)",
+          "oklch(0.25 0.009 264)",
+          "oklch(0.35 0.012 264)",
+          "oklch(0.45 0.012 264)",
+          "oklch(0.6 0.012 264)",
+          "oklch(0.75 0.008 264)",
+          "oklch(0.88 0.004 264)",
+          "oklch(0.95 0.002 264)"
+        ]
+      },
+      "manduo-blue": {
+        "role": "primary",
+        "displayName": "Manduo-Blau",
+        "cssVar": "--m-accent",
+        "canonical": "oklch(0.53 0.205 262)",
+        "tonalRamp": [
+          "oklch(0.15 0.1 262)",
+          "oklch(0.25 0.15 262)",
+          "oklch(0.35 0.2 262)",
+          "oklch(0.45 0.2 262)",
+          "oklch(0.6 0.2 262)",
+          "oklch(0.75 0.14 262)",
+          "oklch(0.88 0.07 262)",
+          "oklch(0.95 0.03 262)"
+        ]
+      },
+      "manduo-blue-deep": {
+        "role": "primary",
+        "displayName": "Manduo-Blau tief",
+        "cssVar": "--m-accent-hover",
+        "canonical": "oklch(0.48 0.2 262)",
+        "tonalRamp": [
+          "oklch(0.15 0.1 262)",
+          "oklch(0.25 0.15 262)",
+          "oklch(0.35 0.2 262)",
+          "oklch(0.45 0.2 262)",
+          "oklch(0.6 0.2 262)",
+          "oklch(0.75 0.14 262)",
+          "oklch(0.88 0.07 262)",
+          "oklch(0.95 0.03 262)"
+        ]
+      },
+      "accent-text": {
+        "role": "primary",
+        "displayName": "Akzenttext",
+        "cssVar": "--m-accent-text",
+        "canonical": "light-dark(oklch(0.5 0.2 262), oklch(0.74 0.13 262))",
+        "tonalRamp": [
+          "oklch(0.15 0.1 262)",
+          "oklch(0.25 0.15 262)",
+          "oklch(0.35 0.2 262)",
+          "oklch(0.45 0.2 262)",
+          "oklch(0.6 0.2 262)",
+          "oklch(0.75 0.14 262)",
+          "oklch(0.88 0.07 262)",
+          "oklch(0.95 0.03 262)"
+        ]
+      },
+      "accent-tint": {
+        "role": "primary",
+        "displayName": "Akzenttönung",
+        "cssVar": "--m-accent-tint",
+        "canonical": "light-dark(oklch(0.962 0.022 262), oklch(0.27 0.06 262))",
+        "tonalRamp": [
+          "oklch(0.15 0.1 262)",
+          "oklch(0.25 0.15 262)",
+          "oklch(0.35 0.2 262)",
+          "oklch(0.45 0.2 262)",
+          "oklch(0.6 0.2 262)",
+          "oklch(0.75 0.14 262)",
+          "oklch(0.88 0.07 262)",
+          "oklch(0.95 0.03 262)"
+        ]
+      },
+      "danger": {
+        "role": "state",
+        "displayName": "Gefahr",
+        "cssVar": "--m-danger",
+        "canonical": "light-dark(oklch(0.55 0.2 27), oklch(0.68 0.18 25))",
+        "tonalRamp": [
+          "oklch(0.15 0.1 27)",
+          "oklch(0.25 0.15 27)",
+          "oklch(0.35 0.2 27)",
+          "oklch(0.45 0.2 27)",
+          "oklch(0.6 0.2 27)",
+          "oklch(0.75 0.14 27)",
+          "oklch(0.88 0.07 27)",
+          "oklch(0.95 0.03 27)"
+        ]
+      },
+      "danger-tint": {
+        "role": "state",
+        "displayName": "Gefahr-Tönung",
+        "cssVar": "--m-danger-tint",
+        "canonical": "light-dark(oklch(0.965 0.02 27), oklch(0.27 0.06 27))",
+        "tonalRamp": [
+          "oklch(0.15 0.1 27)",
+          "oklch(0.25 0.15 27)",
+          "oklch(0.35 0.2 27)",
+          "oklch(0.45 0.2 27)",
+          "oklch(0.6 0.2 27)",
+          "oklch(0.75 0.14 27)",
+          "oklch(0.88 0.07 27)",
+          "oklch(0.95 0.03 27)"
+        ]
+      },
+      "warning": {
+        "role": "state",
+        "displayName": "Warnung",
+        "cssVar": "--m-warning",
+        "canonical": "light-dark(oklch(0.56 0.13 65), oklch(0.8 0.14 75))",
+        "tonalRamp": [
+          "oklch(0.15 0.065 65)",
+          "oklch(0.25 0.098 65)",
+          "oklch(0.35 0.13 65)",
+          "oklch(0.45 0.13 65)",
+          "oklch(0.6 0.13 65)",
+          "oklch(0.75 0.091 65)",
+          "oklch(0.88 0.045 65)",
+          "oklch(0.95 0.019 65)"
+        ]
+      },
+      "warning-tint": {
+        "role": "state",
+        "displayName": "Warnung-Tönung",
+        "cssVar": "--m-warning-tint",
+        "canonical": "light-dark(oklch(0.972 0.03 85), oklch(0.28 0.05 75))",
+        "tonalRamp": [
+          "oklch(0.15 0.065 85)",
+          "oklch(0.25 0.098 85)",
+          "oklch(0.35 0.13 85)",
+          "oklch(0.45 0.13 85)",
+          "oklch(0.6 0.13 85)",
+          "oklch(0.75 0.091 85)",
+          "oklch(0.88 0.045 85)",
+          "oklch(0.95 0.019 85)"
+        ]
+      },
+      "success": {
+        "role": "state",
+        "displayName": "Erfolg",
+        "cssVar": "--m-success",
+        "canonical": "light-dark(oklch(0.5 0.12 155), oklch(0.75 0.14 155))",
+        "tonalRamp": [
+          "oklch(0.15 0.06 155)",
+          "oklch(0.25 0.09 155)",
+          "oklch(0.35 0.12 155)",
+          "oklch(0.45 0.12 155)",
+          "oklch(0.6 0.12 155)",
+          "oklch(0.75 0.084 155)",
+          "oklch(0.88 0.042 155)",
+          "oklch(0.95 0.018 155)"
+        ]
+      },
+      "success-tint": {
+        "role": "state",
+        "displayName": "Erfolg-Tönung",
+        "cssVar": "--m-success-tint",
+        "canonical": "light-dark(oklch(0.966 0.03 155), oklch(0.26 0.05 155))",
+        "tonalRamp": [
+          "oklch(0.15 0.06 155)",
+          "oklch(0.25 0.09 155)",
+          "oklch(0.35 0.12 155)",
+          "oklch(0.45 0.12 155)",
+          "oklch(0.6 0.12 155)",
+          "oklch(0.75 0.084 155)",
+          "oklch(0.88 0.042 155)",
+          "oklch(0.95 0.018 155)"
+        ]
+      },
+      "on-accent": {
+        "role": "neutral",
+        "displayName": "Auf Akzent",
+        "cssVar": "--primary-foreground",
+        "canonical": "oklch(1 0 0)",
+        "tonalRamp": [
+          "oklch(0.15 0.006 264)",
+          "oklch(0.25 0.009 264)",
+          "oklch(0.35 0.012 264)",
+          "oklch(0.45 0.012 264)",
+          "oklch(0.6 0.012 264)",
+          "oklch(0.75 0.008 264)",
+          "oklch(0.88 0.004 264)",
+          "oklch(0.95 0.002 264)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "kpi": {
+        "displayName": "Kennzahl",
+        "purpose": "Werte der Kennzahlenleiste und hervorgehobene Statistiken, tabellarisch."
+      },
+      "title": {
+        "displayName": "Titel",
+        "purpose": "Karten- und Abschnittsüberschriften."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Standardtext, Tabellenzellen, Knöpfe, Listen (text-sm = 13 px)."
+      },
+      "body-input": {
+        "displayName": "Body Eingabe",
+        "purpose": "Texteingaben und Befehlssuche (text-base = 14 px)."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Tabellenköpfe, Badges, Hilfsangaben (text-xs = 12 px)."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Code, Schlüssel und Kennungen in Geist Mono."
+      }
+    },
+    "shadows": [
+      {
+        "name": "xs",
+        "value": "0 1px 2px 0 rgb(0 0 0 / 0.05)",
+        "purpose": "Knöpfe und Felder."
+      },
+      {
+        "name": "nav-active",
+        "value": "0 0 0 1px var(--sidebar-border), 0 1px 2px 0 oklch(0 0 0 / 0.04)",
+        "purpose": "Aktiver Navigationseintrag."
+      },
+      {
+        "name": "lg",
+        "value": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+        "purpose": "Popover, Menüs, Sprunglink."
+      },
+      {
+        "name": "2xl",
+        "value": "0 25px 50px -12px rgb(0 0 0 / 0.25)",
+        "purpose": "Befehlssuche und Dialoge."
+      }
+    ],
+    "motion": [
+      {
+        "name": "color-transition",
+        "value": "150ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Hover von Knöpfen, Zeilen und Zellen."
+      },
+      {
+        "name": "sidebar",
+        "value": "200ms linear",
+        "purpose": "Ein- und Ausklappen der Seitenleiste."
+      },
+      {
+        "name": "overlay",
+        "value": "fade-in-0 / zoom-in-95 (tw-animate-css)",
+        "purpose": "Öffnen schwebender Ebenen."
+      },
+      {
+        "name": "assistant-flash",
+        "value": "1.6s ease-out",
+        "purpose": "Hervorhebung nach Änderung durch den Assistenten."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "0.01ms",
+        "purpose": "prefers-reduced-motion schaltet Animationen ab."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
+    ],
+    "tenantOverride": {
+      "source": "web/components/booking/booking-brand-shell.tsx",
+      "vars": [
+        "--primary",
+        "--primary-hover",
+        "--primary-foreground",
+        "--ring",
+        "--brand-accent",
+        "--brand-secondary",
+        "--brand-accent-fg"
+      ],
+      "fallbackAccent": "#0052CC"
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Hauptaktion einer Ansicht in Manduo-Blau.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Rechnung schreiben</button>",
+      "css": ".ds-btn { font-family: var(--font-sans, Geist, ui-sans-serif, system-ui, sans-serif); display:inline-flex; align-items:center; gap:6px; height:36px; padding:0 14px; border-radius:6.4px; font-size:13px; font-weight:500; border:1px solid transparent; cursor:pointer; transition: background-color .15s, border-color .15s, box-shadow .15s; outline:none; } .ds-btn-primary { background: var(--primary, oklch(0.53 0.205 262)); color: var(--primary-foreground, #fff); box-shadow: 0 1px 2px 0 rgb(0 0 0 / .05); } .ds-btn-primary:hover { background: var(--primary-hover, oklch(0.48 0.2 262)); } .ds-btn-primary:focus-visible { box-shadow: 0 0 0 3px color-mix(in oklch, oklch(0.53 0.205 262) 35%, transparent); } .ds-btn-primary:active { background: oklch(0.45 0.19 262); }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Nebenaktionen, Pager und Symbolknöpfe.",
+      "html": "<button class=\"ds-btn-o\">Exportieren</button>",
+      "css": ".ds-btn-o { font-family: var(--font-sans, Geist, ui-sans-serif, system-ui, sans-serif); display:inline-flex; align-items:center; height:36px; padding:0 14px; border-radius:6.4px; font-size:13px; font-weight:500; background: var(--background, #fff); color: var(--foreground, oklch(0.21 0.012 264)); border:1px solid var(--input, oklch(0.86 0.007 264)); box-shadow: 0 1px 2px 0 rgb(0 0 0 / .05); cursor:pointer; outline:none; } .ds-btn-o:hover { background: var(--accent, oklch(0.948 0.005 264)); } .ds-btn-o:focus-visible { box-shadow: 0 0 0 3px color-mix(in oklch, oklch(0.53 0.205 262) 35%, transparent); } .ds-btn-o:active { background: oklch(0.918 0.005 264); }"
+    },
+    {
+      "name": "Destructive Button",
+      "kind": "button",
+      "refersTo": "button-destructive",
+      "description": "Endgültige Aktionen wie Stornieren oder Löschen.",
+      "html": "<button class=\"ds-btn-d\">Stornieren</button>",
+      "css": ".ds-btn-d { font-family: var(--font-sans, Geist, ui-sans-serif, system-ui, sans-serif); display:inline-flex; align-items:center; height:36px; padding:0 14px; border-radius:6.4px; font-size:13px; font-weight:500; background: oklch(0.55 0.2 27); color:#fff; border:0; cursor:pointer; outline:none; } .ds-btn-d:hover { background: color-mix(in oklch, oklch(0.55 0.2 27), black 8%); } .ds-btn-d:focus-visible { box-shadow: 0 0 0 3px color-mix(in oklch, oklch(0.55 0.2 27) 30%, transparent); } .ds-btn-d:active { background: color-mix(in oklch, oklch(0.55 0.2 27), black 14%); }"
+    },
+    {
+      "name": "Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Texteingabe; gleiche Optik für Auswahl, Textbereich und Kalender.",
+      "html": "<input class=\"ds-input\" placeholder=\"Kunde suchen\" />",
+      "css": ".ds-input { font-family: var(--font-sans, Geist, ui-sans-serif, system-ui, sans-serif); height:36px; width:260px; padding:0 12px; border-radius:6.4px; border:1px solid oklch(0.86 0.007 264); background:#fff; color: oklch(0.21 0.012 264); font-size:14px; box-shadow: 0 1px 2px 0 rgb(0 0 0 / .05); outline:none; transition: border-color .15s, box-shadow .15s; } .ds-input::placeholder { color: oklch(0.5 0.014 264); } .ds-input:hover { border-color: oklch(0.8 0.008 264); } .ds-input:focus-visible { border-color: oklch(0.53 0.205 262); box-shadow: 0 0 0 3px color-mix(in oklch, oklch(0.53 0.205 262) 20%, transparent); }"
+    },
+    {
+      "name": "Status Badges",
+      "kind": "chip",
+      "refersTo": "badge-info",
+      "description": "Getönte Zustandskennzeichen.",
+      "html": "<span class=\"ds-badge ds-b-info\">Entwurf</span> <span class=\"ds-badge ds-b-ok\">Bezahlt</span> <span class=\"ds-badge ds-b-warn\">Fällig</span> <span class=\"ds-badge ds-b-err\">Überfällig</span>",
+      "css": ".ds-badge { font-family: var(--font-sans, Geist, ui-sans-serif, system-ui, sans-serif); display:inline-flex; align-items:center; padding:2px 6px; border-radius:6.4px; font-size:12px; line-height:16px; font-weight:500; } .ds-b-info { background: oklch(0.962 0.022 262); color: oklch(0.5 0.2 262); } .ds-b-ok { background: oklch(0.966 0.03 155); color: oklch(0.5 0.12 155); } .ds-b-warn { background: oklch(0.972 0.03 85); color: oklch(0.56 0.13 65); } .ds-b-err { background: oklch(0.965 0.02 27); color: oklch(0.55 0.2 27); }"
+    },
+    {
+      "name": "Kennzahlenleiste",
+      "kind": "custom",
+      "refersTo": "kpi-strip",
+      "description": "Signatur: eine Leiste mit vier verlinkten Kennzahlen und Hairline-Trennern.",
+      "html": "<section class=\"ds-kpi\"><a class=\"ds-kpi-c\" href=\"#\"><span class=\"ds-kpi-l\">Offene Posten</span><span class=\"ds-kpi-v\">12.480,00 €</span><span class=\"ds-kpi-n\">7 Rechnungen</span></a><a class=\"ds-kpi-c\" href=\"#\"><span class=\"ds-kpi-l\">Überfällig</span><span class=\"ds-kpi-v ds-danger\">2.140,00 €</span><span class=\"ds-kpi-n ds-danger\">2 Rechnungen</span></a><a class=\"ds-kpi-c\" href=\"#\"><span class=\"ds-kpi-l\">Umsatz Dezember</span><span class=\"ds-kpi-v\">8.920,00 €</span><span class=\"ds-kpi-n\">Netto, laufender Monat</span></a><a class=\"ds-kpi-c\" href=\"#\"><span class=\"ds-kpi-l\">Umsatz 12 Monate</span><span class=\"ds-kpi-v\">96.300,00 €</span><span class=\"ds-kpi-n\">Netto · 84 Rechnungen</span></a></section>",
+      "css": ".ds-kpi { font-family: var(--font-sans, Geist, ui-sans-serif, system-ui, sans-serif); display:grid; grid-template-columns:repeat(4,1fr); border:1px solid oklch(0.918 0.005 264); border-radius:11.2px; overflow:hidden; background:#fff; } .ds-kpi-c { display:flex; flex-direction:column; gap:4px; padding:16px 20px; text-decoration:none; color: oklch(0.21 0.012 264); border-right:1px solid oklch(0.918 0.005 264); outline:none; transition: background-color .15s; } .ds-kpi-c:last-child { border-right:0; } .ds-kpi-c:hover, .ds-kpi-c:focus-visible { background: color-mix(in oklch, oklch(0.966 0.004 264) 60%, transparent); } .ds-kpi-c:active { background: oklch(0.948 0.005 264); } .ds-kpi-l { font-size:13px; color: oklch(0.5 0.014 264); } .ds-kpi-v { font-size:24px; font-weight:600; letter-spacing:-0.025em; font-variant-numeric: tabular-nums; } .ds-kpi-n { font-size:12px; color: oklch(0.5 0.014 264); } .ds-danger { color: oklch(0.55 0.2 27); } .ds-kpi-n.ds-danger { font-weight:500; }"
+    },
+    {
+      "name": "Zu erledigen",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Signatur: Aufgabenliste mit Zustandspunkten und tabellarischen Beträgen.",
+      "html": "<section class=\"ds-card\"><header class=\"ds-card-h\"><h2>Zu erledigen</h2><span>2 Punkte</span></header><ul class=\"ds-todo\"><li><a href=\"#\"><span class=\"ds-dot ds-dot-err\"></span><span class=\"ds-todo-t\"><b>Rechnung überfällig</b><small>Seit 12 Tagen fällig</small></span><span class=\"ds-fig ds-danger\">1.240,00 €</span><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"m9 18 6-6-6-6\"/></svg></a></li><li><a href=\"#\"><span class=\"ds-dot ds-dot-info\"></span><span class=\"ds-todo-t\"><b>Angebot wartet auf Freigabe</b><small>Seit gestern</small></span><span class=\"ds-fig\">3.500,00 €</span><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"m9 18 6-6-6-6\"/></svg></a></li></ul></section>",
+      "css": ".ds-card { font-family: var(--font-sans, Geist, ui-sans-serif, system-ui, sans-serif); border:1px solid oklch(0.918 0.005 264); border-radius:11.2px; background:#fff; color: oklch(0.21 0.012 264); width:420px; } .ds-card-h { display:flex; justify-content:space-between; align-items:baseline; padding:16px 20px 12px; } .ds-card-h h2 { margin:0; font-size:13px; font-weight:600; } .ds-card-h span { font-size:12px; color: oklch(0.5 0.014 264); } .ds-todo { list-style:none; margin:0; padding:0; border-top:1px solid oklch(0.918 0.005 264); } .ds-todo li + li { border-top:1px solid oklch(0.918 0.005 264); } .ds-todo a { display:flex; align-items:center; gap:12px; padding:12px 20px; color:inherit; text-decoration:none; outline:none; transition: background-color .15s; } .ds-todo a:hover, .ds-todo a:focus-visible { background: color-mix(in oklch, oklch(0.966 0.004 264) 60%, transparent); } .ds-todo a:active { background: oklch(0.948 0.005 264); } .ds-todo svg { color: oklch(0.5 0.014 264 / .6); transition: transform .15s; } .ds-todo a:hover svg { transform: translateX(2px); color: oklch(0.21 0.012 264); } .ds-dot { width:8px; height:8px; border-radius:50%; flex:none; } .ds-dot-err { background: oklch(0.55 0.2 27); } .ds-dot-info { background: oklch(0.53 0.205 262); } .ds-todo-t { flex:1; min-width:0; display:flex; flex-direction:column; } .ds-todo-t b { font-size:13px; font-weight:500; } .ds-todo-t small { font-size:12px; color: oklch(0.5 0.014 264); } .ds-fig { font-size:13px; font-weight:500; font-variant-numeric: tabular-nums; } .ds-danger { color: oklch(0.55 0.2 27); }"
+    },
+    {
+      "name": "Sidebar Navigation",
+      "kind": "nav",
+      "refersTo": "sidebar-item-active",
+      "description": "Navigation auf dem Grund; aktiver Eintrag als weißes Blatt.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-i ds-active\" href=\"#\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"9\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"5\"/><rect x=\"14\" y=\"12\" width=\"7\" height=\"9\"/><rect x=\"3\" y=\"16\" width=\"7\" height=\"5\"/></svg>Übersicht</a><a class=\"ds-nav-i\" href=\"#\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z\"/><path d=\"M14 2v6h6\"/></svg>Rechnungen</a></nav>",
+      "css": ".ds-nav { font-family: var(--font-sans, Geist, ui-sans-serif, system-ui, sans-serif); display:flex; flex-direction:column; gap:2px; width:240px; padding:8px; background: oklch(0.972 0.004 264); } .ds-nav-i { display:flex; align-items:center; gap:8px; padding:8px; border-radius:6.4px; font-size:13px; color: oklch(0.21 0.012 264); text-decoration:none; outline:none; } .ds-nav-i svg { color: oklch(0.5 0.014 264); } .ds-nav-i:hover { background: oklch(0.948 0.005 264); color: oklch(0.15 0.012 264); } .ds-nav-i:focus-visible { box-shadow: 0 0 0 2px oklch(0.53 0.205 262); } .ds-nav-i:active { background: oklch(0.948 0.005 264); } .ds-active { background:#fff; font-weight:500; color: oklch(0.15 0.012 264); box-shadow: 0 0 0 1px oklch(0.918 0.005 264), 0 1px 2px 0 oklch(0 0 0 / .04); } .ds-active svg { color: oklch(0.53 0.205 262); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Das aufgeräumte Büro",
+    "overview": "Manduo folgt bewusst dem Kategoriestandard eines klassischen, sehr sauberen SaaS-Produkts. Die Messlatte sind Stripe Dashboard, Linear, Attio und Vercel: keine eigene Themenwelt, kein Kostüm, sondern ruhige Verarbeitung. Ein kühles, fast weißes Grau bildet den Grund, auf dem die Seitenleiste liegt; daneben sitzt die eigentliche Arbeit auf einer weißen, abgesetzten Arbeitsfläche (Inset-Panel). Eine einzige Akzentfarbe, Manduo-Blau, trägt Aktionen, Auswahl und Fokus. Rot, Amber und Grün erscheinen nur, wenn ein Zustand gemeint ist.\n\nDie Oberfläche ist kompakt gesetzt, weil hier täglich in Listen und Detailseiten gearbeitet wird: 13 px als Arbeitsgröße, Hairline-Ränder statt Flächen, Schatten nur dort, wo etwas wirklich schwebt. Zahlen werden tabellarisch gesetzt, damit Beträge in Sekunden lesbar sind und in Spalten fluchten. Abgelehnt sind die grobe Standardoptik mit Kartenwüste und bunten Diagrammen sowie jede Spielerei, die den nächsten Schritt verdeckt.\n\nBeide Modi kommen aus einer Quelle: Jede Farbe der `--m-*`-Palette ist mit `light-dark()` definiert und folgt `color-scheme`, das `next-themes` über die Klasse `.dark` setzt. Im Kundenportal und auf Buchungsseiten tritt Manduo zurück: dort übernimmt die Akzentfarbe des Mandanten die Rolle von `--primary`.",
+    "keyCharacteristics": [
+      "Kühles Grau als Grund, weiße Inset-Arbeitsfläche mit 12-px-Radius und Hairline-Ring",
+      "Eine Akzentfarbe (Manduo-Blau), Zustandsfarben nur für Zustände",
+      "Geist Sans in kompakter Stufung (12/13/14/16 px), tabellarische Ziffern bei allen Beträgen",
+      "Hairlines (`--m-line`) trennen, Flächen werden nicht eingefärbt",
+      "Flach in der Fläche, Schatten nur für schwebende Ebenen"
+    ],
+    "rules": [
+      {
+        "name": "The One Voice Rule",
+        "body": "Manduo-Blau ist die einzige Akzentfarbe der Verwaltung. Es markiert, was man tun kann oder gerade ausgewählt hat, nie Dekoration.",
+        "section": "colors"
+      },
+      {
+        "name": "The State Only Rule",
+        "body": "Rot, Amber und Grün bedeuten immer einen Zustand (überfällig, wartet, erledigt). Wer sie sieht, muss eine Aussage ablesen können.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tenant Leads Rule",
+        "body": "Im Kundenportal und auf Buchungsseiten wird `--primary` mit der Mandantenfarbe überschrieben; Komponenten verwenden dort ausschließlich `primary`, `ring` und `--brand-*`, nie `--m-accent` direkt.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Figures Rule",
+        "body": "Jeder Betrag, jede Anzahl und jede Seitenzahl wird mit `tabular-nums` gesetzt, damit Spalten fluchten und Zahlen beim Aktualisieren nicht springen.",
+        "section": "typography"
+      },
+      {
+        "name": "The Float Only Rule",
+        "body": "Schatten gibt es nur für Ebenen, die über dem Inhalt schweben. Karten, Listen und Tabellen liegen flach mit Hairline.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** Farben ausschließlich über die semantischen Tokens (`primary`, `muted-foreground`, `border`, `success`, `warning-tint` …) oder die `--m-*`-Palette setzen, damit Hell- und Dunkelmodus aus einer Quelle kommen.",
+      "**Do** Beträge, Anzahlen und Seitenzahlen mit `tabular-nums` setzen.",
+      "**Do** Inhalte gruppieren mit Hairlines (`border`, `--m-line`) und `rounded-xl`-Containern statt mit eingefärbten Flächen.",
+      "**Do** Endgültiges (Festsetzen, Versenden, Stornieren, Löschen) mit der Variante `destructive` oder einer klar benannten Hauptaktion auszeichnen.",
+      "**Do** den Fokus sichtbar lassen: globaler 2-px-Umriss in `--ring` mit 2 px Abstand, `scroll-margin-top` 4.5rem unter der festen Kopfzeile.",
+      "**Do** im Portal und auf Buchungsseiten `--primary` mit der Mandantenfarbe überschreiben und den Vordergrund nach Kontrast wählen."
+    ],
+    "donts": [
+      "**Don't** eine zweite Akzentfarbe einführen oder Rot, Amber und Grün dekorativ verwenden.",
+      "**Don't** Kennzahlen als Reihe einzelner Karten bauen; dafür gibt es die Kennzahlenleiste.",
+      "**Don't** Karten, Listen oder Tabellen mit Schatten anheben; Schatten sind schwebenden Ebenen vorbehalten.",
+      "**Don't** Tailwind-Rohfarben (`amber-500`, `emerald-600`, `sky-*`) in neuen Oberflächen verwenden, wo `warning`, `success` oder `info` existieren.",
+      "**Don't** im Kundenportal `--m-accent` direkt verwenden; dort führt die Marke des Mandanten."
+    ]
+  }
+}

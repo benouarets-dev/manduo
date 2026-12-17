@@ -48,9 +48,9 @@ export default async function Page() {
         <div className="flex items-center justify-between gap-4 rounded-xl border bg-card p-6">
           <div className="flex items-center gap-4">
             {ok ? (
-              <CheckCircle2Icon aria-hidden className="size-8 text-emerald-600" />
+              <CheckCircle2Icon aria-hidden className="size-8 text-foreground" />
             ) : (
-              <AlertTriangleIcon aria-hidden className="size-8 text-amber-600" />
+              <AlertTriangleIcon aria-hidden className="size-8 text-foreground" />
             )}
             <div>
               <h1 className="text-2xl font-semibold">

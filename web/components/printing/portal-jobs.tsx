@@ -289,7 +289,7 @@ export function NewPrintJob({ balanceCents }: { balanceCents: number }) {
                   />
                   <span
                     aria-hidden
-                    className="absolute border-2 border-dashed border-sky-500 bg-sky-500/10"
+                    className="absolute border-2 border-dashed border-border bg-muted"
                     style={{
                       left: `${(WINDOW.left / 210) * 100}%`,
                       top: `${(WINDOW.top / 297) * 100}%`,
@@ -301,7 +301,7 @@ export function NewPrintJob({ balanceCents }: { balanceCents: number }) {
                 <div className="min-w-0 space-y-1 text-sm">
                   {inspection.windowLines.length >= 2 ? (
                     <>
-                      <p className="flex items-center gap-1.5 font-medium text-emerald-700 dark:text-emerald-400">
+                      <p className="flex items-center gap-1.5 font-medium text-foreground dark:text-muted-foreground">
                         <CheckCircle2Icon className="size-4" aria-hidden />
                         Anschrift im Fenster erkannt
                       </p>
@@ -311,7 +311,7 @@ export function NewPrintJob({ balanceCents }: { balanceCents: number }) {
                     </>
                   ) : (
                     <>
-                      <p className="flex items-center gap-1.5 font-medium text-amber-700 dark:text-amber-300">
+                      <p className="flex items-center gap-1.5 font-medium text-foreground dark:text-muted-foreground">
                         <TriangleAlertIcon className="size-4" aria-hidden />
                         Keine Anschrift im Fenster gefunden
                       </p>
@@ -392,7 +392,7 @@ export function NewPrintJob({ balanceCents }: { balanceCents: number }) {
                   abgebucht.
                 </p>
                 {tooExpensive && (
-                  <p className="mt-1 text-amber-700 dark:text-amber-300">
+                  <p className="mt-1 text-foreground dark:text-muted-foreground">
                     Dein Guthaben reicht nicht. Lade es auf dem Marktplatz auf.
                   </p>
                 )}

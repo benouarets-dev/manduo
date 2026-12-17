@@ -531,7 +531,7 @@ function ExpenseStudioForm({
       {/* Kopfzeile (wie sevDesk Studio) */}
       <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b bg-background px-5">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="flex size-8 items-center justify-center rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
+          <div className="flex size-8 items-center justify-center rounded-lg bg-muted text-foreground dark:text-muted-foreground">
             <ScanLineIcon className="size-4" />
           </div>
           <h2 className="truncate text-base font-semibold">
@@ -654,7 +654,7 @@ function ExpenseStudioForm({
               ) : (
                 <div className="flex flex-col items-center gap-3 p-6 text-center">
                   {isXml ? (
-                    <FileCode2Icon className="size-12 text-indigo-500" />
+                    <FileCode2Icon className="size-12 text-muted-foreground" />
                   ) : (
                     <FileTextIcon className="size-12 text-muted-foreground" />
                   )}

@@ -744,7 +744,7 @@ function RailItem({
       if (open && session?.status === "waiting_input") {
         return (
           <li className="relative">
-            <Dot className="bg-amber-500" />
+            <Dot className="bg-muted-foreground" />
             <QuestionCard event={event} busy={busy} onAnswer={onAnswer} />
           </li>
         )
@@ -764,7 +764,7 @@ function RailItem({
       if (!open) return <Step event={event} />
       return (
         <li className="relative">
-          <Dot className="bg-amber-500" />
+          <Dot className="bg-muted-foreground" />
           <ApprovalCard
             event={event}
             open={session?.status === "waiting_approval"}
@@ -824,7 +824,7 @@ function Card({
 }) {
   return (
     <section className="space-y-3 rounded-2xl border bg-card p-4 shadow-xs motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1">
-      <p className="text-[12px] font-medium text-amber-700 dark:text-amber-400">
+      <p className="text-[12px] font-medium text-foreground dark:text-muted-foreground">
         {eyebrow}
       </p>
       {children}
@@ -1023,7 +1023,7 @@ function ApprovalCard({
                   >
                     {fieldLabels[key]}
                     {(values[key] ?? "") !== (original[key] ?? "") && (
-                      <span className="size-1.5 rounded-full bg-amber-500" />
+                      <span className="size-1.5 rounded-full bg-muted-foreground" />
                     )}
                   </label>
                   {locked ? (

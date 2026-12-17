@@ -73,31 +73,33 @@
 }
 
 :root {
-  /* Manduo-Palette. Eine Quelle für beide Modi: light-dark() folgt color-scheme (unten, aus der
-     Klasse .dark von next-themes). Kühles Grau als Grund, weiße Arbeitsfläche, Manduo-Blau als
-     einziger Akzent; Rot, Amber und Grün nur für Zustände. */
+  /* Manduo-Palette: schwarz, weiß und Grau ohne Farbstich (Notion als Vorbild). Eine Quelle für
+     beide Modi: light-dark() folgt color-scheme (unten, aus der Klasse .dark von next-themes).
+     Farbe tragen nur Diagramme und Fehler bzw. Überfälliges (Rot). */
   color-scheme: light;
-  --m-ground: light-dark(oklch(0.972 0.004 264), oklch(0.145 0.006 264));
-  --m-surface: light-dark(oklch(1 0 0), oklch(0.185 0.007 264));
-  --m-raised: light-dark(oklch(1 0 0), oklch(0.215 0.008 264));
-  --m-subtle: light-dark(oklch(0.966 0.004 264), oklch(0.235 0.008 264));
-  --m-hover: light-dark(oklch(0.948 0.005 264), oklch(0.265 0.009 264));
-  --m-line: light-dark(oklch(0.918 0.005 264), oklch(0.29 0.008 264));
-  --m-line-strong: light-dark(oklch(0.86 0.007 264), oklch(0.36 0.01 264));
-  --m-text: light-dark(oklch(0.21 0.012 264), oklch(0.955 0.003 264));
-  --m-text-strong: light-dark(oklch(0.15 0.012 264), oklch(0.99 0 0));
-  --m-text-muted: light-dark(oklch(0.5 0.014 264), oklch(0.72 0.01 264));
-  --m-text-faint: light-dark(oklch(0.56 0.012 264), oklch(0.62 0.01 264));
-  --m-accent: oklch(0.53 0.205 262);
-  --m-accent-hover: oklch(0.48 0.2 262);
-  --m-accent-text: light-dark(oklch(0.5 0.2 262), oklch(0.74 0.13 262));
-  --m-accent-tint: light-dark(oklch(0.962 0.022 262), oklch(0.27 0.06 262));
+  --m-ground: light-dark(oklch(0.977 0 0), oklch(0.155 0 0));
+  --m-surface: light-dark(oklch(1 0 0), oklch(0.19 0 0));
+  --m-raised: light-dark(oklch(1 0 0), oklch(0.225 0 0));
+  --m-subtle: light-dark(oklch(0.968 0 0), oklch(0.235 0 0));
+  --m-hover: light-dark(oklch(0.946 0 0), oklch(0.265 0 0));
+  --m-line: light-dark(oklch(0.922 0 0), oklch(0.285 0 0));
+  --m-line-strong: light-dark(oklch(0.87 0 0), oklch(0.35 0 0));
+  --m-text: light-dark(oklch(0.21 0 0), oklch(0.94 0 0));
+  --m-text-strong: light-dark(oklch(0.13 0 0), oklch(0.99 0 0));
+  --m-text-muted: light-dark(oklch(0.5 0 0), oklch(0.7 0 0));
+  --m-text-faint: light-dark(oklch(0.55 0 0), oklch(0.6 0 0));
+  --m-accent: light-dark(oklch(0.205 0 0), oklch(0.95 0 0));
+  --m-accent-hover: light-dark(oklch(0.32 0 0), oklch(0.85 0 0));
+  --m-accent-fg: light-dark(oklch(1 0 0), oklch(0.17 0 0));
+  --m-accent-text: var(--m-text-strong);
+  --m-accent-tint: var(--m-subtle);
+  --m-focus: light-dark(oklch(0.45 0 0), oklch(0.75 0 0));
   --m-danger: light-dark(oklch(0.55 0.2 27), oklch(0.68 0.18 25));
   --m-danger-tint: light-dark(oklch(0.965 0.02 27), oklch(0.27 0.06 27));
-  --m-warning: light-dark(oklch(0.56 0.13 65), oklch(0.8 0.14 75));
-  --m-warning-tint: light-dark(oklch(0.972 0.03 85), oklch(0.28 0.05 75));
-  --m-success: light-dark(oklch(0.5 0.12 155), oklch(0.75 0.14 155));
-  --m-success-tint: light-dark(oklch(0.966 0.03 155), oklch(0.26 0.05 155));
+  --m-warning: var(--m-text-strong);
+  --m-warning-tint: var(--m-subtle);
+  --m-success: var(--m-text-strong);
+  --m-success-tint: var(--m-subtle);
 
   --background: var(--m-surface);
   --foreground: var(--m-text);
@@ -106,7 +108,7 @@
   --popover: var(--m-raised);
   --popover-foreground: var(--m-text);
   --primary: var(--m-accent);
-  --primary-foreground: oklch(1 0 0);
+  --primary-foreground: var(--m-accent-fg);
   --primary-hover: var(--m-accent-hover);
   --destructive-hover: color-mix(in oklch, var(--m-danger), black 8%);
   --secondary: var(--m-subtle);
@@ -118,8 +120,8 @@
   --destructive: var(--m-danger);
   --border: var(--m-line);
   --input: var(--m-line-strong);
-  --ring: var(--m-accent);
-  --chart-1: var(--m-accent);
+  --ring: var(--m-focus);
+  --chart-1: light-dark(oklch(0.55 0.2 262), oklch(0.68 0.16 262));
   --chart-2: light-dark(oklch(0.62 0.12 200), oklch(0.72 0.11 200));
   --chart-3: light-dark(oklch(0.7 0.14 75), oklch(0.8 0.13 75));
   --chart-4: light-dark(oklch(0.58 0.15 300), oklch(0.7 0.13 300));
@@ -128,11 +130,11 @@
   --sidebar: var(--m-ground);
   --sidebar-foreground: var(--m-text);
   --sidebar-primary: var(--m-accent);
-  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-primary-foreground: var(--m-accent-fg);
   --sidebar-accent: var(--m-hover);
   --sidebar-accent-foreground: var(--m-text-strong);
   --sidebar-border: var(--m-line);
-  --sidebar-ring: var(--m-accent);
+  --sidebar-ring: var(--m-focus);
 }
 
 :root.dark,
@@ -165,7 +167,7 @@
   }
   /* WCAG 2.2 AA (2.4.7 Focus Visible & 2.4.11 Focus Not Obscured bei festem Kopfbereich). */
   ::selection {
-    background: color-mix(in oklab, var(--m-accent) 22%, transparent);
+    background: color-mix(in oklab, var(--m-text) 16%, transparent);
   }
   :focus-visible {
     outline: 2px solid var(--ring);

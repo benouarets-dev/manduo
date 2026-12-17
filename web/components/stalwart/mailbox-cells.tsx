@@ -31,7 +31,7 @@ export function UsageBar({ used, total }: { used: number; total: number }) {
       className="h-1 w-full overflow-hidden rounded-full bg-muted"
     >
       <div
-        className={`h-full rounded-full ${used > total ? "bg-rose-500" : percent >= 90 ? "bg-amber-500" : "bg-primary"}`}
+        className={`h-full rounded-full ${used > total ? "bg-destructive" : percent >= 90 ? "bg-muted-foreground" : "bg-primary"}`}
         style={{ width: `${percent}%`, minWidth: used > 0 ? 2 : undefined }}
       />
     </div>

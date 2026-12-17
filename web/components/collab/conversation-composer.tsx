@@ -157,7 +157,7 @@ function ComposerInput({
               variant="ghost"
               aria-busy={pending}
               disabled={pending || !body.trim()}
-              className="size-8 rounded-full bg-blue-700 text-white hover:bg-blue-600 hover:text-white disabled:opacity-50"
+              className="size-8 rounded-full bg-foreground text-white hover:bg-foreground hover:text-white disabled:opacity-50"
             >
               {pending ? <Spinner /> : <ArrowUpIcon aria-hidden />}
             </Button>

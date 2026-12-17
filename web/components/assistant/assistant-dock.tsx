@@ -168,7 +168,7 @@ export function AssistantDock({
         {waiting && (
           <span
             aria-hidden
-            className="absolute inset-0 rounded-full ring-2 ring-amber-500/60 motion-safe:animate-ping"
+            className="absolute inset-0 rounded-full ring-2 ring-ring/60 motion-safe:animate-ping"
           />
         )}
         {attention && (

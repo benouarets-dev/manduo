@@ -59,7 +59,7 @@ export function DashboardStat({
   children?: React.ReactNode
 }) {
   return (
-    <div className="rounded-lg bg-muted/60 px-4 py-3">
+    <div>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="text-xs text-muted-foreground">{label}</div>

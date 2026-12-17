@@ -859,7 +859,7 @@ export function InventoryArticlePicker({
           compact ? (
             <button
               type="button"
-              className="inline-flex items-center gap-1 rounded-md border border-sky-200 bg-white/95 px-2 py-0.5 text-[10.5px] font-medium text-sky-700 shadow-xs hover:bg-sky-50"
+              className="inline-flex items-center gap-1 rounded-md border border-border bg-white/95 px-2 py-0.5 text-[10.5px] font-medium text-foreground shadow-xs hover:bg-muted"
             />
           ) : (
             <Button
@@ -1052,7 +1052,7 @@ export function HeaderSenderControls({
  * Im Ruhezustand komplett unsichtbar (0px Rahmen/Padding), erst bei Hover/Fokus erscheint ein dezenter Ring.
  */
 export const paperInputClass =
-  "w-full border-0 bg-transparent p-0 m-0 outline-none shadow-none rounded-[2px] transition-shadow hover:ring-1 hover:ring-sky-400/50 focus:ring-1 focus:ring-sky-500/80 focus:bg-sky-50/35 placeholder:text-slate-400/80"
+  "w-full border-0 bg-transparent p-0 m-0 outline-none shadow-none rounded-[2px] transition-shadow hover:ring-1 hover:ring-ring/50 focus:ring-1 focus:ring-ring/80 focus:bg-muted/35 placeholder:text-slate-400/80"
 
 type TablePageSlice<T> = {
   rows: { item: T; globalIndex: number }[]
