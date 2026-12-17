@@ -94,6 +94,72 @@ export interface paths {
         patch: operations["updateObjectValues"];
         trace?: never;
     };
+    "/v1/objects/{object}/values": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                object: string;
+            };
+            cookie?: never;
+        };
+        /** Werte eigener Felder vieler Datensätze (für Tabellen und Boards) */
+        get: operations["listObjectValues"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/objects/{object}/views": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                object: string;
+            };
+            cookie?: never;
+        };
+        /** Gespeicherte Ansichten eines Objekts (Tabelle, Board, Kalender) */
+        get: operations["listObjectViews"];
+        put?: never;
+        post: operations["createObjectView"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/objects/{object}/views/{id}": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                object: string;
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateObjectView"];
+        post?: never;
+        delete: operations["deleteObjectView"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/apps": {
         parameters: {
             query?: never;
@@ -11261,6 +11327,45 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description Einstellungen einer Ansicht; unbekannte Schlüssel bleiben erhalten */
+        ObjectViewConfig: {
+            groupBy?: string;
+            dateField?: string;
+            search?: string;
+            hidden?: string[];
+            sorts?: {
+                field: string;
+                /** @enum {string} */
+                dir: "asc" | "desc";
+            }[];
+            filters?: {
+                field: string;
+                /** @enum {string} */
+                op: "is" | "is_not" | "contains" | "empty" | "not_empty";
+                value?: unknown;
+            }[];
+        } & {
+            [key: string]: unknown;
+        };
+        ObjectViewInput: {
+            name: string;
+            /** @enum {string} */
+            layout: "table" | "board" | "calendar";
+            config?: components["schemas"]["ObjectViewConfig"];
+            position?: number;
+        };
+        ObjectView: {
+            /** Format: uuid */
+            id: string;
+            object: string;
+            name: string;
+            /** @enum {string} */
+            layout: "table" | "board" | "calendar";
+            config: components["schemas"]["ObjectViewConfig"];
+            position: number;
+            /** Format: date-time */
+            updatedAt: string;
+        };
         ObjectField: {
             key: string;
             name: string;
@@ -16752,6 +16857,155 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ObjectValues"];
                 };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listObjectValues: {
+        parameters: {
+            query: {
+                /** @description Bis zu 200 IDs, durch Komma getrennt */
+                ids: string;
+            };
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                object: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        values: {
+                            [key: string]: {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listObjectViews: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                object: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["ObjectView"][];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    createObjectView: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                object: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ObjectViewInput"];
+            };
+        };
+        responses: {
+            /** @description Angelegt */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjectView"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateObjectView: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                object: string;
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ObjectViewInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjectView"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    deleteObjectView: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                object: string;
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Gelöscht */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: components["responses"]["Problem"];
         };

@@ -98,3 +98,56 @@ func TestObjectFieldsValuesAndApps(t *testing.T) {
 	status, body = e.do("PUT", "/v1/apps/gibtsnicht", userA, tenantA, `{"enabled":false}`)
 	e.expect(404, status, body)
 }
+
+func TestObjectViewsAndBulkValues(t *testing.T) {
+	e := setup(t)
+	status, body := e.do("POST", "/v1/customers", userA, tenantA, `{"kind":"organization","name":"Ansicht Bau GmbH"}`)
+	e.expect(201, status, body)
+	customer := body["id"].(string)
+	status, body = e.do("POST", "/v1/objects/customers/fields", userA, tenantA, `{"key":"phase","name":"Phase","type":"select","options":["Neu","Aktiv"]}`)
+	e.expect(201, status, body)
+	status, body = e.do("PATCH", "/v1/objects/customers/records/"+customer+"/values", userA, tenantA, `{"values":{"phase":"Aktiv"}}`)
+	e.expect(200, status, body)
+
+	// Sammelabruf: nur vorhandene Werte, fremde Mandanten sehen nichts.
+	status, body = e.do("GET", "/v1/objects/customers/values?ids="+customer, userA, tenantA, "")
+	e.expect(200, status, body)
+	if v := body["values"].(map[string]any)[customer].(map[string]any); v["phase"] != "Aktiv" {
+		t.Fatalf("bulk values: %v", body)
+	}
+	status, body = e.do("GET", "/v1/objects/customers/values?ids="+customer, userB, tenantB, "")
+	e.expect(200, status, body)
+	if len(body["values"].(map[string]any)) != 0 {
+		t.Fatalf("tenant B sees values: %v", body)
+	}
+	status, body = e.do("GET", "/v1/objects/customers/values?ids=nope", userA, tenantA, "")
+	e.expect(400, status, body)
+
+	// Ansichten anlegen, ändern, löschen.
+	status, body = e.do("POST", "/v1/objects/customers/views", userA, tenantA, `{"name":"Nach Phase","layout":"board","config":{"groupBy":"phase"}}`)
+	e.expect(201, status, body)
+	view := body["id"].(string)
+	status, body = e.do("POST", "/v1/objects/customers/views", userA, tenantA, `{"name":"","layout":"board"}`)
+	e.expect(422, status, body)
+	status, body = e.do("POST", "/v1/objects/customers/views", userA, tenantA, `{"name":"X","layout":"gantt"}`)
+	e.expect(422, status, body)
+	status, body = e.do("POST", "/v1/objects/gibtsnicht/views", userA, tenantA, `{"name":"X","layout":"table"}`)
+	e.expect(404, status, body)
+	status, body = e.do("PUT", "/v1/objects/customers/views/"+view, userA, tenantA, `{"name":"Phasen","layout":"table","config":{"sorts":[{"field":"title","dir":"asc"}]}}`)
+	e.expect(200, status, body)
+	if body["name"] != "Phasen" || body["layout"] != "table" {
+		t.Fatalf("updated view: %v", body)
+	}
+	status, body = e.do("GET", "/v1/objects/customers/views", userB, tenantB, "")
+	e.expect(200, status, body)
+	if len(body["items"].([]any)) != 0 {
+		t.Fatalf("tenant B sees views: %v", body)
+	}
+	status, body = e.do("DELETE", "/v1/objects/customers/views/"+view, userA, tenantA, "")
+	e.expect(204, status, body)
+	status, body = e.do("GET", "/v1/objects/customers/views", userA, tenantA, "")
+	e.expect(200, status, body)
+	if len(body["items"].([]any)) != 0 {
+		t.Fatalf("view not deleted: %v", body)
+	}
+}
