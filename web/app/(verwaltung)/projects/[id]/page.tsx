@@ -295,7 +295,7 @@ export default async function Page({
                   </ul>
                   <Link
                     href={`/projects/${id}?tab=board`}
-                    className="text-sm font-medium underline-offset-4 hover:underline"
+                    className="inline-flex min-h-6 w-fit items-center text-sm font-medium underline-offset-4 hover:underline"
                   >
                     Zum Board
                   </Link>

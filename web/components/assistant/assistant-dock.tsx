@@ -35,6 +35,8 @@ import {
   type Detail,
   type Session,
 } from "./actions"
+import { useTyping } from "@/hooks/use-typing"
+
 import { assistantModes, type AssistantMode } from "./mode"
 import { SessionView } from "./session-view"
 import { sessionStatus } from "./status"
@@ -140,6 +142,7 @@ export function AssistantDock({
     )
       ? sessionStatus[current.status].dot
       : null
+  const typing = useTyping()
   const waiting =
     current?.status === "waiting_input" ||
     current?.status === "waiting_approval"
@@ -161,7 +164,8 @@ export function AssistantDock({
         className={cn(
           "no-print fixed right-4 bottom-4 z-40 flex size-12 items-center justify-center rounded-full bg-foreground text-background shadow-lg transition-transform hover:scale-105 focus-visible:ring-4 focus-visible:ring-ring/40 focus-visible:outline-none motion-reduce:transition-none",
           expanded && "hidden",
-          sidebar && "lg:hidden"
+          sidebar && "lg:hidden",
+          typing && "max-lg:hidden"
         )}
       >
         <SparklesIcon aria-hidden className="size-5" />

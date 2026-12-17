@@ -443,7 +443,7 @@ function FolderTreeRow({
             type="button"
             onClick={() => onToggle(node.path, isOpen)}
             aria-label={isOpen ? "Zuklappen" : "Aufklappen"}
-            className="flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="-my-0.5 flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             {isOpen ? (
               <ChevronDownIcon className="size-3.5" />

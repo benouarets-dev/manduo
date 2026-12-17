@@ -11,6 +11,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
+import { useTyping } from "@/hooks/use-typing"
 import { cn } from "@/lib/utils"
 
 const queries = {
@@ -49,6 +50,7 @@ export function DetailSheet({
 }) {
   const compact = useBelow(breakpoint)
   const [open, setOpen] = React.useState(false)
+  const typing = useTyping()
 
   if (!compact) {
     return (
@@ -69,7 +71,10 @@ export function DetailSheet({
         render={
           <Button
             variant="outline"
-            className="fixed bottom-(--floating-bottom) left-4 z-30 h-11 rounded-full bg-background px-4 shadow-lg"
+            className={cn(
+              "fixed bottom-(--floating-bottom) left-4 z-30 h-11 rounded-full bg-background px-4 shadow-lg",
+              typing && "hidden"
+            )}
           />
         }
       >

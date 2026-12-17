@@ -686,7 +686,7 @@ export function CustomerWorkspace({
                     <button
                       type="button"
                       onClick={() => setAddingTag(true)}
-                      className="text-xs text-primary hover:underline"
+                      className="-mx-1 inline-flex min-h-6 items-center rounded px-1 text-xs text-primary hover:underline"
                     >
                       + Tag hinzufügen
                     </button>

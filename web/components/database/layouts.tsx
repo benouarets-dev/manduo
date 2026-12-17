@@ -45,7 +45,7 @@ export function TableLayout({
         <button
           type="button"
           onClick={() => onSort(key)}
-          className="inline-flex items-center gap-1 rounded-sm hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/35 focus-visible:outline-none"
+          className="inline-flex min-h-6 items-center gap-1 rounded-sm hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/35 focus-visible:outline-none"
         >
           {label}
           {sort &&
