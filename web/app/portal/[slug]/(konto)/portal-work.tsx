@@ -1,9 +1,19 @@
-import { ArrowRightIcon } from "lucide-react"
+import {
+  ArrowRightIcon,
+  LayoutDashboardIcon,
+  LifeBuoyIcon,
+  PencilRulerIcon,
+  ReceiptTextIcon,
+} from "lucide-react"
 import Link from "next/link"
 
+import { ListEmpty } from "@/components/data-table"
+import { PageHeader } from "@/components/page-header"
 import { SettingsSection } from "@/components/settings-list"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
+import { SplitButton } from "@/components/ui/split-button"
 import {
   api,
   type ExternalQuotePage,
@@ -136,44 +146,53 @@ export async function PortalWork({ me }: { me: PortalMe }) {
 
   return (
     <>
-      {mayOrder && (
-        <nav aria-label="Neue Vorgänge" className="flex flex-wrap gap-2">
-          {[
-            ["Störung melden", "/tickets?new=bug"],
-            ["Änderung anfragen", "/requests?new=1"],
-            ...(canSeeInvoices(me)
-              ? [["Rechnung klären", "/tickets?new=billing"]]
-              : []),
-          ].map(([label, href]) => (
+      <PageHeader icon={LayoutDashboardIcon} title="Meine Vorgänge">
+        {mayOrder && (
+          <SplitButton
+            label="Neuer Vorgang"
+            menu={
+              <>
+                <DropdownMenuItem render={<Link href="/requests?new=1" />}>
+                  <PencilRulerIcon aria-hidden />
+                  Änderung anfragen
+                </DropdownMenuItem>
+                {canSeeInvoices(me) && (
+                  <DropdownMenuItem
+                    render={<Link href="/tickets?new=billing" />}
+                  >
+                    <ReceiptTextIcon aria-hidden />
+                    Rechnung klären
+                  </DropdownMenuItem>
+                )}
+              </>
+            }
+          >
             <Button
-              key={href}
-              variant="outline"
               nativeButton={false}
-              render={<Link href={href} />}
+              render={<Link href="/tickets?new=bug" />}
             >
-              {label}
+              <LifeBuoyIcon aria-hidden />
+              Störung melden
             </Button>
-          ))}
-        </nav>
-      )}
-      <SettingsSection title="Jetzt zu erledigen">
-        {action.length ? (
-          <WorkList items={action} />
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            Aktuell steht für dich nichts zur Bearbeitung an.
-          </p>
+          </SplitButton>
         )}
-      </SettingsSection>
-      <SettingsSection title="Laufende Vorgänge">
-        {active.length ? (
-          <WorkList items={active} />
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            Keine laufenden Vorgänge.
-          </p>
-        )}
-      </SettingsSection>
+      </PageHeader>
+      <div className="flex flex-col gap-8">
+        <SettingsSection title="Jetzt zu erledigen">
+          {action.length ? (
+            <WorkList items={action} />
+          ) : (
+            <ListEmpty message="Aktuell steht für dich nichts zur Bearbeitung an." />
+          )}
+        </SettingsSection>
+        <SettingsSection title="Laufende Vorgänge">
+          {active.length ? (
+            <WorkList items={active} />
+          ) : (
+            <ListEmpty message="Keine laufenden Vorgänge." />
+          )}
+        </SettingsSection>
+      </div>
     </>
   )
 }
