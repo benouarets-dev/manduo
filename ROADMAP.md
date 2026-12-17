@@ -428,7 +428,8 @@ Die Signaturstufe und die benötigten Funktionen werden für die gewählte Betri
 - [ ] Eigene Felder in Listen (Spalten), Filtern, Suche, Exporten, Automatisierungen und im KI-Assistenten
 - [ ] Eigene Objekte vereinheitlichen: CRM-Tabellen im selben Katalog und mit derselben Feldverwaltung; Relationen in beide Richtungen
 - [ ] Apps als installierbare Pakete (ein Manifest für Objekte, Felder, Ansichten, Automatisierungen)
-- [ ] Ansichten wie Notion: Tabelle, Board, Kalender, Zeitleiste je Objekt mit Filtern, Sortierung und Gruppierung
+- [x] Ansichten wie Notion: Tabelle, Board und Kalender mit Filtern, Sortierung, Suche, Gruppierung und sichtbaren Eigenschaften; gespeicherte Ansichten je Mandant (Migration `00154`, `/v1/objects/{object}/views`), Karten per Ziehen oder Auswahl verschieben bei eigenen Auswahlfeldern; umgesetzt für Projekte, Angebote und Tickets
+- [ ] Ansichten für Rechnungen, Kunden, Aufträge und Artikel; Zeitleiste; Neu-Anlage direkt in einer Board-Spalte; Server-seitiges Filtern bei mehr als 200 Datensätzen
 - [ ] Bereinigung von Werten gelöschter Datensätze
 
 ## Später

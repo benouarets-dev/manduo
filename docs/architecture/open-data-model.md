@@ -1,6 +1,6 @@
 # Offenes Datenmodell, Apps und Ansichten
 
-Stand: 17. Dezember 2026 · Status: Schritt 1 und 2 umgesetzt (Grundlage), Schritte 3 und 4 offen
+Stand: 17. Dezember 2026 · Status: Schritte 1, 2 und 4 umgesetzt (Grundlage), Schritt 3 offen
 
 Manduo wird anpassbar wie Twenty, modular wie Salesforce und bedienbar wie Notion. Jeder Betrieb ergänzt eigene Felder und Objekte, schaltet Funktionsbereiche als Apps zu oder ab und arbeitet in Ansichten. Die rechtssicheren Kernabläufe (Rechnung, Steuer, Archiv) bleiben dabei unverändert.
 
@@ -61,7 +61,8 @@ Manduo wird anpassbar wie Twenty, modular wie Salesforce und bedienbar wie Notio
 
 ## Schritt 4: Ansichten wie Notion
 
-- `object_views (tenant_id, object, key, name, icon, layout, filters, sorts, group_by, columns)`; Layouts: Tabelle, Board, Kalender, Zeitleiste.
+- `object_views (tenant_id, object, id, name, layout, config)` (Migration `00154`); Layouts: Tabelle, Board, Kalender (Zeitleiste folgt). `config` hält Gruppierung, Datumsfeld, Suche, Filter, Sortierung und ausgeblendete Eigenschaften.
+- Web: `components/database/object-database.tsx` (Reiter, Werkzeugleiste, Darstellungen), `load.ts` (eigene Felder und gespeicherte Ansichten). Eingebaute Ansichten kommen von der Seite; die bisherigen Listen mit Zeilenaktionen bleiben als erster Reiter erhalten.
 - Listen bekommen Ansichtsreiter („Nach Status“, „Alle“), eine Werkzeugleiste (Filter, Sortierung, Suche, Ansichtseinstellungen) und „Neu ▾“.
 - Die heutigen gespeicherten Ansichten (`saved_views`) gehen darin auf.
 
