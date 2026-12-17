@@ -46,6 +46,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/objects/{object}/fields/order": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                object: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Reihenfolge der eigenen Felder festlegen (Inhaber und Admins) */
+        put: operations["orderObjectFields"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/objects/{object}/fields/{key}": {
         parameters: {
             query?: never;
@@ -16800,6 +16822,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ObjectField"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    orderObjectFields: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                object: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    keys: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["ObjectField"][];
+                    };
                 };
             };
             default: components["responses"]["Problem"];

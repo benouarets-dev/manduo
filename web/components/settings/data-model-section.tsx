@@ -1,6 +1,12 @@
 "use client"
 
-import { PencilIcon, PlusIcon, Trash2Icon } from "lucide-react"
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  PencilIcon,
+  PlusIcon,
+  Trash2Icon,
+} from "lucide-react"
 import * as React from "react"
 import { toast } from "sonner"
 
@@ -8,6 +14,7 @@ import { ConfirmAction } from "@/components/confirm-action"
 import {
   createField,
   deleteField,
+  orderFields,
   updateField,
   type DataObject,
   type ObjectField,
@@ -53,6 +60,17 @@ export function DataModelSection({ objects }: { objects: DataObject[] }) {
   const object = objects.find((o) => o.key === selected) ?? objects[0]
   if (!object) return null
 
+  function move(index: number, by: -1 | 1) {
+    const keys = object.fields.map((f) => f.key)
+    const target = index + by
+    if (target < 0 || target >= keys.length) return
+    ;[keys[index], keys[target]] = [keys[target], keys[index]]
+    startTransition(async () => {
+      const result = await orderFields(object.key, keys)
+      if (!result.ok) toast.error(result.error)
+    })
+  }
+
   function remove(field: ObjectField) {
     startTransition(async () => {
       const result = await deleteField(object.key, field.key)
@@ -91,7 +109,7 @@ export function DataModelSection({ objects }: { objects: DataObject[] }) {
             <p className="text-sm text-muted-foreground">
               {object.kind === "custom"
                 ? "Eigenes Objekt aus einem CRM-Paket. Felder änderst du über das Paket."
-                : `Eigene Felder für ${object.plural}`}
+                : `Eigene Felder für ${object.plural}. Die Reihenfolge gilt auf allen Detailseiten.`}
             </p>
             {object.editable && (
               <Button size="sm" onClick={() => setEditing("new")}>
@@ -110,7 +128,7 @@ export function DataModelSection({ objects }: { objects: DataObject[] }) {
             </div>
           ) : (
             <ul className="divide-y rounded-xl border">
-              {object.fields.map((field) => {
+              {object.fields.map((field, index) => {
                 const type = fieldType(field.type)
                 return (
                   <li
@@ -143,6 +161,26 @@ export function DataModelSection({ objects }: { objects: DataObject[] }) {
                     </span>
                     {object.editable && (
                       <>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={`${field.name} nach oben`}
+                          disabled={pending || index === 0}
+                          onClick={() => move(index, -1)}
+                        >
+                          <ArrowUpIcon aria-hidden />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={`${field.name} nach unten`}
+                          disabled={
+                            pending || index === object.fields.length - 1
+                          }
+                          onClick={() => move(index, 1)}
+                        >
+                          <ArrowDownIcon aria-hidden />
+                        </Button>
                         <Button
                           variant="ghost"
                           size="icon-sm"

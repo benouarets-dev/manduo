@@ -32,6 +32,7 @@ export function PropertiesPanel({
   fields,
   initial,
   labels,
+  compact = false,
 }: {
   object: string
   id: string
@@ -39,6 +40,8 @@ export function PropertiesPanel({
   initial: ObjectValues
   /** Namen verknüpfter Datensätze, nach Feldschlüssel. */
   labels: Record<string, RecordChoice>
+  /** Schmale Spalte, etwa im Detail-Panel eines Tickets oder Projekts. */
+  compact?: boolean
 }) {
   const [values, setValues] = React.useState(initial)
   const [relations, setRelations] = React.useState(labels)
@@ -81,7 +84,12 @@ export function PropertiesPanel({
         return (
           <div
             key={field.key}
-            className="grid min-h-9 grid-cols-[minmax(0,10rem)_minmax(0,1fr)] items-start gap-2 sm:grid-cols-[12rem_minmax(0,1fr)]"
+            className={cn(
+              "grid min-h-9 items-start gap-2",
+              compact
+                ? "grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)]"
+                : "grid-cols-[minmax(0,10rem)_minmax(0,1fr)] sm:grid-cols-[12rem_minmax(0,1fr)]"
+            )}
           >
             <div
               className="flex h-9 items-center gap-2 px-1.5 text-sm text-muted-foreground"

@@ -19,6 +19,15 @@ paths:
       responses:
         "201": { description: Angelegt, content: { application/json: { schema: { $ref: "#/components/schemas/ObjectField" } } } }
         default: { $ref: "#/components/responses/Problem" }
+  /v1/objects/{object}/fields/order:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }, { name: object, in: path, required: true, schema: { type: string } }]
+    put:
+      operationId: orderObjectFields
+      summary: Reihenfolge der eigenen Felder festlegen (Inhaber und Admins)
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [keys], properties: { keys: { type: array, items: { type: string } } } } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/ObjectField" } } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
   /v1/objects/{object}/fields/{key}:
     parameters: [{ $ref: "#/components/parameters/Tenant" }, { name: object, in: path, required: true, schema: { type: string } }, { name: key, in: path, required: true, schema: { type: string } }]
     put:

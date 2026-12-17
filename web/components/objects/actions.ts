@@ -92,3 +92,14 @@ export async function updateValues(
     return out.values
   })
 }
+
+export async function orderFields(object: string, keys: string[]) {
+  const result = await call(() =>
+    api<{ items: ObjectField[] }>(`/v1/objects/${enc(object)}/fields/order`, {
+      method: "PUT",
+      body: { keys },
+    })
+  )
+  if (result.ok) revalidatePath("/", "layout")
+  return result
+}

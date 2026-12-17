@@ -433,6 +433,8 @@ Die Signaturstufe und die benötigten Funktionen werden für die gewählte Betri
 - [x] Ansichten auch für Rechnungen („Überfällig“, „Nach Status“, „Fälligkeiten“) und Kontakte („Nach Beziehung“, „Neueste“)
 - [x] Ansichten für Aufträge („Nach Status“, „Nach Annahme“) und Artikel („Nach Kategorie“, „Nach Preis“)
 - [ ] Zeitleiste; Neu-Anlage direkt in einer Board-Spalte
+- [x] Feste Detailseiten im Jira-Stil: Ticket mit Detail-Panel (Status, Priorität, Zuständig direkt änderbar) und eigenen Feldern darunter; Projekt mit Reiter „Übersicht“ (Zeiten, Aufgabenfortschritt, festes Detail-Panel mit eigenen Feldern) vor Board, Meilensteinen, Zeiten und Abrechnung
+- [x] Reihenfolge eigener Felder festlegen (`PUT /v1/objects/{object}/fields/order`, Einstellungen → Datenmodell); gilt auf allen Detailseiten
 - [ ] Bereinigung von Werten gelöschter Datensätze
 
 ## Später

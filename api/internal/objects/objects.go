@@ -293,3 +293,36 @@ WHERE tenant_id = $1 AND object = $2 AND values ? $3`, a.TenantID, object, key);
 	}
 	return database.Audit(ctx, tx, a, "object.field_deleted", object, a.TenantID)
 }
+
+// OrderFields legt die Reihenfolge der eigenen Felder fest; nicht genannte Felder folgen danach.
+func OrderFields(ctx context.Context, tx pgx.Tx, a database.Actor, object string, keys []string) ([]Field, error) {
+	if _, ok := StandardObject(object); !ok {
+		return nil, customers.ErrNotFound
+	}
+	if len(keys) > maxFields {
+		return nil, invalid("keys", "Zu viele Felder.")
+	}
+	seen := map[string]bool{}
+	for i, key := range keys {
+		if seen[key] {
+			return nil, invalid("keys", "Ein Feld darf nur einmal vorkommen.")
+		}
+		seen[key] = true
+		tag, err := tx.Exec(ctx, `UPDATE object_fields SET position = $4 WHERE tenant_id = $1 AND object = $2 AND key = $3`,
+			a.TenantID, object, key, i)
+		if err != nil {
+			return nil, err
+		}
+		if tag.RowsAffected() == 0 {
+			return nil, invalid("keys", "Das Feld „%s“ gibt es nicht.", key)
+		}
+	}
+	if _, err := tx.Exec(ctx, `UPDATE object_fields SET position = $3 + position WHERE tenant_id = $1 AND object = $2 AND NOT (key = ANY($4))`,
+		a.TenantID, object, len(keys), keys); err != nil {
+		return nil, err
+	}
+	if err := database.Audit(ctx, tx, a, "object.fields_ordered", object, a.TenantID); err != nil {
+		return nil, err
+	}
+	return Fields(ctx, tx, a, object)
+}

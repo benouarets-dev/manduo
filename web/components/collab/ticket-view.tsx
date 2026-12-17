@@ -1,16 +1,12 @@
 import { MessagesSquareIcon } from "lucide-react"
 
-import { closeTicket, reply, updateTicket } from "./actions"
+import { closeTicket, reply } from "./actions"
 import { Conversation } from "./conversation"
 import { TicketSidebar } from "./ticket-sidebar"
 import { TicketStatusGroup } from "./ticket-status-group"
-import { ticketStatuses } from "./tickets"
 import { ActionForm } from "@/components/action-form"
-import { CreateDialog } from "@/components/create-dialog"
 import { TicketMails } from "@/components/mail/ticket-mails"
-import { SelectField } from "@/components/field"
 import { PageHeader } from "@/components/page-header"
-import { priorities } from "@/components/priority-tag"
 import type {
   DocumentPage,
   MailMessage,
@@ -33,7 +29,7 @@ export function TicketView({
   page: number
   attachments: DocumentPage
   canWrite: boolean
-  /** Eigene Felder des Tickets (offenes Datenmodell), unter dem Seitenkopf. */
+  /** Eigene Felder des Tickets (offenes Datenmodell), im Detail-Panel. */
   properties?: React.ReactNode
   /** Nur in der Verwaltung. */
   staff?: {
@@ -47,53 +43,8 @@ export function TicketView({
       <PageHeader
         icon={MessagesSquareIcon}
         title={ticket.subject}
-        description={ticket.number}
+        description={`${ticket.number} · ${ticket.customer}`}
       >
-        {staff && canWrite && !archived && (
-          <CreateDialog
-            key={ticket.version}
-            outline
-            trigger="Bearbeiten"
-            title={ticket.number}
-            action={updateTicket.bind(null, ticket.id, ticket.version)}
-            submit="Speichern"
-          >
-            <SelectField
-              name="status"
-              label="Status"
-              defaultValue={ticket.status}
-            >
-              {Object.entries(ticketStatuses).map(([value, [label]]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </SelectField>
-            <SelectField
-              name="priority"
-              label="Priorität"
-              defaultValue={ticket.priority}
-            >
-              {Object.entries(priorities).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </SelectField>
-            <SelectField
-              name="assigneeId"
-              label="Zuständig"
-              defaultValue={ticket.assigneeId ?? ""}
-            >
-              <option value="">Niemand</option>
-              {staff.members.map((member) => (
-                <option key={member.id} value={member.id}>
-                  {member.name}
-                </option>
-              ))}
-            </SelectField>
-          </CreateDialog>
-        )}
         {staff && canWrite && (
           <TicketStatusGroup ticket={ticket} archived={archived} />
         )}
@@ -105,7 +56,6 @@ export function TicketView({
           />
         )}
       </PageHeader>
-      {properties}
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(17rem,20rem)]">
         <div className="flex min-w-0 flex-col gap-5">
           <Conversation
@@ -130,6 +80,9 @@ export function TicketView({
           ticket={ticket}
           attachments={attachments}
           staff={!!staff}
+          editable={!!staff && canWrite && !archived}
+          members={staff?.members}
+          properties={properties}
         />
       </div>
     </>

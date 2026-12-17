@@ -22,7 +22,8 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
-import type { DocumentPage, Ticket } from "@/lib/api"
+import { TicketField } from "./ticket-fields"
+import type { DocumentPage, Members, Ticket } from "@/lib/api"
 import { formatDateTime } from "@/lib/dates"
 import { formatSize } from "@/lib/size"
 
@@ -30,10 +31,18 @@ export function TicketSidebar({
   ticket,
   attachments,
   staff,
+  editable = false,
+  members,
+  properties,
 }: {
   ticket: Ticket
   attachments: DocumentPage
   staff: boolean
+  /** Status, Priorität und Zuständig direkt im Panel ändern. */
+  editable?: boolean
+  members?: Members["items"]
+  /** Eigene Felder (offenes Datenmodell) unter den festen Angaben. */
+  properties?: React.ReactNode
 }) {
   return (
     <aside
@@ -43,17 +52,31 @@ export function TicketSidebar({
       <SidebarCard title="Details">
         <dl className="px-4 pb-2">
           <Detail icon={CircleDotIcon} label="Status">
-            <TicketStatus ticket={ticket} staff={staff} />
+            {editable ? (
+              <TicketField ticket={ticket} field="status" />
+            ) : (
+              <TicketStatus ticket={ticket} staff={staff} />
+            )}
           </Detail>
           <Detail icon={TagIcon} label="Art">
             <TicketTypeTag type={ticket.type} />
           </Detail>
           <Detail icon={FlagIcon} label="Priorität">
-            <PriorityTag priority={ticket.priority} />
+            {editable ? (
+              <TicketField ticket={ticket} field="priority" />
+            ) : (
+              <PriorityTag priority={ticket.priority} />
+            )}
           </Detail>
           {staff && (
             <Detail icon={UserRoundCheckIcon} label="Zuständig">
-              {ticket.assignee ? (
+              {editable ? (
+                <TicketField
+                  ticket={ticket}
+                  field="assignee"
+                  members={members}
+                />
+              ) : ticket.assignee ? (
                 ticket.assignee
               ) : (
                 <span className="text-muted-foreground">Nicht zugewiesen</span>
@@ -102,6 +125,14 @@ export function TicketSidebar({
             </time>
           </Detail>
         </dl>
+        {properties && (
+          <div className="border-t px-2.5 pt-2 pb-2">
+            <h3 className="px-1.5 pb-1 text-xs font-medium text-muted-foreground">
+              Weitere Felder
+            </h3>
+            {properties}
+          </div>
+        )}
       </SidebarCard>
       {attachments.total > 0 && (
         <SidebarDocuments title="Anhänge" documents={attachments} />
@@ -163,7 +194,7 @@ export function SidebarCard({
   children: React.ReactNode
 }) {
   return (
-    <section className="overflow-hidden rounded-2xl border bg-card shadow-xs">
+    <section className="overflow-hidden rounded-xl border bg-card">
       <div className="flex items-center gap-2.5 px-4 pt-3 pb-1.5">
         {Icon && (
           <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />

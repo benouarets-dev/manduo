@@ -25,6 +25,16 @@ func (s *server) objectRoutes(mux *http.ServeMux) {
 		out, err := objects.CreateField(c.ctx, c.tx, c.actor, c.req.PathValue("object"), in)
 		return result{status: http.StatusCreated, body: out}, err
 	}))
+	mux.HandleFunc("PUT /v1/objects/{object}/fields/order", s.staff(identity.Role.CanManage, func(c call) (result, error) {
+		var in struct {
+			Keys []string `json:"keys"`
+		}
+		if err := decode(c, &in); err != nil {
+			return result{}, err
+		}
+		out, err := objects.OrderFields(c.ctx, c.tx, c.actor, c.req.PathValue("object"), in.Keys)
+		return result{status: http.StatusOK, body: map[string]any{"items": out}}, err
+	}))
 	mux.HandleFunc("PUT /v1/objects/{object}/fields/{key}", s.staff(identity.Role.CanManage, func(c call) (result, error) {
 		var in objects.Field
 		if err := decode(c, &in); err != nil {

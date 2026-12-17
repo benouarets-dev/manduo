@@ -1,4 +1,14 @@
-import { FolderKanbanIcon, PencilIcon, Trash2Icon } from "lucide-react"
+import {
+  Building2Icon,
+  CalendarDaysIcon,
+  CircleDotIcon,
+  FolderKanbanIcon,
+  HashIcon,
+  PencilIcon,
+  ReceiptTextIcon,
+  Trash2Icon,
+  WalletIcon,
+} from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
 
@@ -8,6 +18,7 @@ import { Conversation } from "@/components/collab/conversation"
 import { ProjectConversationFrame } from "@/components/projects/project-conversation-frame"
 import { DocumentTable, UploadDialog } from "@/components/collab/documents"
 import { ProjectSidebar } from "@/components/collab/project-sidebar"
+import { Detail, SidebarCard } from "@/components/collab/ticket-sidebar"
 import type { SignatureRequestItem } from "@/components/collab/signature-actions"
 import { SignaturesSection } from "@/components/collab/signatures-section"
 import { CreateDialog } from "@/components/create-dialog"
@@ -125,7 +136,8 @@ export default async function Page({
     "settings",
   ]
   if (billing) tabs.push("billing")
-  const tab = tabs.find((name) => name === query.tab) ?? "board"
+  tabs.push("board")
+  const tab = tabs.find((name) => name === query.tab) ?? "overview"
   const archived = project.archivedAt !== null
   const taxSettings =
     !archived &&
@@ -136,6 +148,15 @@ export default async function Page({
       : null
   const open = project.status === "open" && !archived
   const hourly = project.billing === "hourly"
+  const taskStates = [
+    { key: "todo", label: "Offen", tone: "bg-muted-foreground/40" },
+    { key: "doing", label: "In Arbeit", tone: "bg-muted-foreground/70" },
+    { key: "review", label: "Prüfung", tone: "bg-foreground/70" },
+    { key: "done", label: "Erledigt", tone: "bg-foreground" },
+  ].map((state) => ({
+    ...state,
+    count: board.items.filter((t) => t.status === state.key).length,
+  }))
   const work = {
     tasks: board.items.filter((t) => t.status !== "done"),
     hourly,
@@ -149,7 +170,6 @@ export default async function Page({
         description={`${project.number} · ${project.customer}`}
       >
         <ProjectStatus project={project} />
-        <ProjectBillingTag billing={project.billing} />
         {archived && <Badge variant="secondary">Archiviert</Badge>}
         {open && !timer.entry && (
           <CreateDialog
@@ -181,52 +201,9 @@ export default async function Page({
             />
           ))}
       </PageHeader>
-      <ObjectProperties object="projects" id={id} canManage={canManage(me)} />
-      <div className="grid gap-3 sm:grid-cols-3">
-        <MetricCard
-          label="Genaue Zeit (nur intern)"
-          value={formatSeconds(project.seconds ?? 0)}
-        />
-        <MetricCard
-          label={
-            hourly
-              ? "Abrechenbar (sieht der Kunde)"
-              : "Auf 15 Minuten gerundet (nur intern)"
-          }
-          value={
-            project.budgetMinutes
-              ? `${formatMinutes(project.billableMinutes ?? 0)} / ${formatMinutes(project.budgetMinutes)}`
-              : formatMinutes(project.billableMinutes ?? 0)
-          }
-        />
-        {billing && billing.openExtraCount > 0 && (
-          <MetricCard
-            label="Offene Zusatzleistungen"
-            value={
-              billing.openExtraMinutes > 0
-                ? `${formatMinutes(billing.openExtraMinutes)} · ${formatCents(billing.openExtraNetCents)}`
-                : `${billing.openExtraCount} Posten · ${formatCents(billing.openExtraNetCents)}`
-            }
-            href={`/projects/${id}?tab=billing`}
-          />
-        )}
-        {project.externalQuoteId && (
-          <MetricCard
-            label="Angebot"
-            value={project.externalQuote}
-            href={`/quotes/${project.externalQuoteId}`}
-          />
-        )}
-        {project.quoteId && (
-          <MetricCard
-            label="Auftrag"
-            value={project.order}
-            href={`/quotes/${project.quoteId}`}
-          />
-        )}
-      </div>
       <UrlTabs defaultValue={tab}>
         <TabsList>
+          <TabsTrigger value="overview">Übersicht</TabsTrigger>
           <TabsTrigger value="board">Board</TabsTrigger>
           <TabsTrigger value="conversation">Unterhaltung</TabsTrigger>
           <TabsTrigger value="milestones">Meilensteine</TabsTrigger>
@@ -236,6 +213,135 @@ export default async function Page({
           {billing && <TabsTrigger value="billing">Abrechnung</TabsTrigger>}
           <TabsTrigger value="settings">Einstellungen</TabsTrigger>
         </TabsList>
+        <TabsContent value="overview" className="pt-4">
+          {/* Wie die Zusammenfassung eines Jira-Projekts: links Fortschritt, rechts feste Details. */}
+          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,20rem)]">
+            <div className="flex min-w-0 flex-col gap-5">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <MetricCard
+                  label="Genaue Zeit (nur intern)"
+                  value={formatSeconds(project.seconds ?? 0)}
+                />
+                <MetricCard
+                  label={
+                    hourly
+                      ? "Abrechenbar (sieht der Kunde)"
+                      : "Auf 15 Minuten gerundet (nur intern)"
+                  }
+                  value={
+                    project.budgetMinutes
+                      ? `${formatMinutes(project.billableMinutes ?? 0)} / ${formatMinutes(project.budgetMinutes)}`
+                      : formatMinutes(project.billableMinutes ?? 0)
+                  }
+                />
+                {billing && billing.openExtraCount > 0 && (
+                  <MetricCard
+                    label="Offene Zusatzleistungen"
+                    value={
+                      billing.openExtraMinutes > 0
+                        ? `${formatMinutes(billing.openExtraMinutes)} · ${formatCents(billing.openExtraNetCents)}`
+                        : `${billing.openExtraCount} Posten · ${formatCents(billing.openExtraNetCents)}`
+                    }
+                    href={`/projects/${id}?tab=billing`}
+                  />
+                )}
+                {project.externalQuoteId && (
+                  <MetricCard
+                    label="Angebot"
+                    value={project.externalQuote}
+                    href={`/quotes/${project.externalQuoteId}`}
+                  />
+                )}
+                {project.quoteId && (
+                  <MetricCard
+                    label="Auftrag"
+                    value={project.order}
+                    href={`/quotes/${project.quoteId}`}
+                  />
+                )}
+              </div>
+              <SidebarCard title="Aufgaben">
+                <div className="flex flex-col gap-3 px-4 pt-1 pb-4">
+                  <div
+                    className="flex h-2 overflow-hidden rounded-full bg-muted"
+                    aria-hidden
+                  >
+                    {taskStates.map((state) =>
+                      state.count > 0 ? (
+                        <span
+                          key={state.key}
+                          className={state.tone}
+                          style={{
+                            width: `${(state.count / Math.max(1, board.items.length)) * 100}%`,
+                          }}
+                        />
+                      ) : null
+                    )}
+                  </div>
+                  <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    {taskStates.map((state) => (
+                      <li key={state.key} className="flex flex-col">
+                        <span className="text-xs text-muted-foreground">
+                          {state.label}
+                        </span>
+                        <span className="text-xl font-semibold tabular-nums">
+                          {state.count}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <Link
+                    href={`/projects/${id}?tab=board`}
+                    className="text-sm font-medium underline-offset-4 hover:underline"
+                  >
+                    Zum Board
+                  </Link>
+                </div>
+              </SidebarCard>
+            </div>
+            <SidebarCard title="Details">
+              <dl className="px-4 pb-2">
+                <Detail icon={HashIcon} label="Nummer">
+                  {project.number}
+                </Detail>
+                <Detail icon={CircleDotIcon} label="Status">
+                  <ProjectStatus project={project} />
+                </Detail>
+                <Detail icon={Building2Icon} label="Kunde">
+                  <Link
+                    href={`/customers/${project.customerId}`}
+                    className="underline-offset-4 hover:underline"
+                  >
+                    {project.customer}
+                  </Link>
+                </Detail>
+                <Detail icon={ReceiptTextIcon} label="Abrechnung">
+                  <ProjectBillingTag billing={project.billing} />
+                </Detail>
+                {project.budgetCents !== null &&
+                  project.budgetCents !== undefined && (
+                    <Detail icon={WalletIcon} label="Budget">
+                      {formatCents(project.budgetCents)}
+                    </Detail>
+                  )}
+                <Detail icon={CalendarDaysIcon} label="Angelegt">
+                  {formatDateTime(project.createdAt)}
+                </Detail>
+              </dl>
+              <div className="border-t px-2.5 pt-2 pb-2">
+                <h3 className="px-1.5 pb-1 text-xs font-medium text-muted-foreground">
+                  Weitere Felder
+                </h3>
+                <ObjectProperties
+                  object="projects"
+                  id={id}
+                  canManage={canManage(me)}
+                  compact
+                />
+              </div>
+            </SidebarCard>
+          </div>
+        </TabsContent>
         <TabsContent value="board" className="pt-4">
           <Board
             project={id}

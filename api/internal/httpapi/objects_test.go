@@ -58,6 +58,21 @@ func TestObjectFieldsValuesAndApps(t *testing.T) {
 		}
 	}
 
+	// Reihenfolge festlegen: angelegt branche, angebot, web.
+	status, body = e.do("PUT", "/v1/objects/customers/fields/order", userA, tenantA, `{"keys":["web","branche"]}`)
+	e.expect(200, status, body)
+	order := []string{}
+	for _, raw := range body["items"].([]any) {
+		order = append(order, raw.(map[string]any)["key"].(string))
+	}
+	if len(order) != 3 || order[0] != "web" || order[1] != "branche" || order[2] != "angebot" {
+		t.Fatalf("order: %v", order)
+	}
+	status, body = e.do("PUT", "/v1/objects/customers/fields/order", userA, tenantA, `{"keys":["web","web"]}`)
+	e.expect(422, status, body)
+	status, body = e.do("PUT", "/v1/objects/customers/fields/order", userA, tenantA, `{"keys":["nichtda"]}`)
+	e.expect(422, status, body)
+
 	// Feld löschen entfernt den Wert.
 	status, body = e.do("DELETE", "/v1/objects/customers/fields/branche", userA, tenantA, "")
 	e.expect(204, status, body)

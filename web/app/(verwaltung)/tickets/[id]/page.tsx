@@ -51,7 +51,12 @@ export default async function Page({
       attachments={attachments}
       canWrite={canTrack(me)}
       properties={
-        <ObjectProperties object="tickets" id={id} canManage={canManage(me)} />
+        <ObjectProperties
+          object="tickets"
+          id={id}
+          canManage={canManage(me)}
+          compact
+        />
       }
       staff={{
         members: members.items,

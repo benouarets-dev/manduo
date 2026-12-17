@@ -14,10 +14,13 @@ export async function ObjectProperties({
   object,
   id,
   canManage = false,
+  compact = false,
 }: {
   object: string
   id: string
   canManage?: boolean
+  /** Für schmale Detail-Panels (Ticket, Projekt). */
+  compact?: boolean
 }) {
   const [objects, values] = await Promise.all([
     api<{ items: DataObject[] }>("/v1/objects").catch(() => null),
@@ -57,6 +60,7 @@ export async function ObjectProperties({
       fields={fields}
       initial={values.values}
       labels={labels}
+      compact={compact}
     />
   )
 }
