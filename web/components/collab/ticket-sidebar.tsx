@@ -11,21 +11,18 @@ import {
   TagIcon,
   UserRoundIcon,
   UserRoundCheckIcon,
-  type LucideIcon,
 } from "lucide-react"
 import Link from "next/link"
 
 import { TicketStatus, TicketTypeTag } from "./tickets"
 import { PriorityTag } from "@/components/priority-tag"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
 import { TicketField } from "./ticket-fields"
 import type { DocumentPage, Members, Ticket } from "@/lib/api"
 import { formatDateTime } from "@/lib/dates"
 import { formatSize } from "@/lib/size"
+import { Detail, SidebarCard } from "@/components/detail-panel"
+
+export { Detail, SidebarCard }
 
 export function TicketSidebar({
   ticket,
@@ -179,76 +176,5 @@ export function SidebarDocuments({
         ))}
       </ul>
     </SidebarCard>
-  )
-}
-
-export function SidebarCard({
-  icon: Icon,
-  title,
-  count,
-  children,
-}: {
-  icon?: LucideIcon
-  title: string
-  count?: number
-  children: React.ReactNode
-}) {
-  return (
-    <section className="overflow-hidden rounded-xl border bg-card">
-      <div className="flex items-center gap-2.5 px-4 pt-3 pb-1.5">
-        {Icon && (
-          <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-        )}
-        <h2 className="text-sm font-semibold">{title}</h2>
-        {count !== undefined && (
-          <span className="ml-auto rounded-full border bg-card px-2 py-0.5 text-xs text-muted-foreground tabular-nums">
-            {count}
-          </span>
-        )}
-      </div>
-      {children}
-    </section>
-  )
-}
-
-export function Detail({
-  icon: Icon,
-  label,
-  tooltip,
-  children,
-}: {
-  icon: LucideIcon
-  label: string
-  tooltip?: string
-  children: React.ReactNode
-}) {
-  const layout =
-    "grid min-h-10 grid-cols-[minmax(6.5rem,auto)_minmax(0,1fr)] items-center gap-2 py-1.5"
-  const content = (
-    <>
-      <dt className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
-        <Icon aria-hidden className="size-4 shrink-0" />
-        {label}
-      </dt>
-      <dd className="min-w-0 justify-self-end text-right text-sm font-medium wrap-anywhere">
-        {children}
-      </dd>
-    </>
-  )
-  if (!tooltip) return <div className={layout}>{content}</div>
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <div
-            tabIndex={0}
-            className={`${layout} cursor-help rounded-md focus-visible:outline-2 focus-visible:outline-ring`}
-          />
-        }
-      >
-        {content}
-      </TooltipTrigger>
-      <TooltipContent align="end">{tooltip}</TooltipContent>
-    </Tooltip>
   )
 }

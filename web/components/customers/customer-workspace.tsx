@@ -1,21 +1,30 @@
 "use client"
 
 import { DetailSheet } from "@/components/detail-sheet"
+import { Detail, SidebarCard } from "@/components/detail-panel"
 import {
   AlertCircleIcon,
+  BadgePercentIcon,
   BarChart3Icon,
+  CalendarClockIcon,
   CreditCardIcon,
   FileTextIcon,
   GlobeIcon,
+  HashIcon,
+  LandmarkIcon,
   MailIcon,
   MapPinIcon,
   PencilIcon,
+  PercentIcon,
   PhoneIcon,
   PlusIcon,
   TagIcon,
+  TextIcon,
   Trash2Icon,
   TrendingUpIcon,
+  UserRoundIcon,
   XIcon,
+  type LucideIcon,
 } from "lucide-react"
 import { useRouter } from "next/navigation"
 import * as React from "react"
@@ -650,18 +659,10 @@ export function CustomerWorkspace({
           aria-label="Kundendetails"
           className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-4"
         >
-          <section
-            aria-labelledby="customer-details-heading"
-            className="rounded-xl border bg-card p-4"
-          >
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <h2
-                id="customer-details-heading"
-                className="text-sm font-semibold"
-              >
-                Details
-              </h2>
-              {!readOnly && (
+          <SidebarCard
+            title="Details"
+            action={
+              !readOnly && (
                 <Button
                   type="button"
                   variant="ghost"
@@ -671,33 +672,83 @@ export function CustomerWorkspace({
                   <PencilIcon className="size-3.5" />
                   Bearbeiten
                 </Button>
+              )
+            }
+          >
+            <dl aria-label="Stammdaten" className="px-4 pb-2">
+              <Detail icon={UserRoundIcon} label="Typ">
+                {CUSTOMER_TYPE_LABEL[profile.customerType]}
+              </Detail>
+              {customer.number && (
+                <Detail icon={HashIcon} label="Kunden-Nr.">
+                  <span className="font-mono">{customer.number}</span>
+                </Detail>
               )}
-            </div>
+              {profile.debtorNumber && (
+                <Detail icon={HashIcon} label="Debitoren-Nr.">
+                  <span className="font-mono">{profile.debtorNumber}</span>
+                </Detail>
+              )}
+              {profile.creditorNumber && (
+                <Detail icon={HashIcon} label="Kreditoren-Nr.">
+                  <span className="font-mono">{profile.creditorNumber}</span>
+                </Detail>
+              )}
+              {profile.eInvoiceDefault && (
+                <Detail icon={FileTextIcon} label="E-Rechnung">
+                  <Badge variant="secondary">Standard</Badge>
+                </Detail>
+              )}
+              {profile.emails.length > 0 && (
+                <Detail icon={MailIcon} label="E-Mail">
+                  <ContactList
+                    items={profile.emails.map((em) => ({
+                      href: `mailto:${em.value}`,
+                      value: em.value,
+                      note: CHANNEL_LABEL[em.label] ?? em.label,
+                    }))}
+                  />
+                </Detail>
+              )}
+              {profile.phones.length > 0 && (
+                <Detail icon={PhoneIcon} label="Telefon">
+                  <ContactList
+                    items={profile.phones.map((ph) => ({
+                      href: `tel:${ph.value}`,
+                      value: ph.value,
+                      note: CHANNEL_LABEL[ph.label] ?? ph.label,
+                    }))}
+                  />
+                </Detail>
+              )}
+              {profile.websites.length > 0 && (
+                <Detail icon={GlobeIcon} label="Webseite">
+                  <ContactList
+                    external
+                    items={profile.websites.map((w) => ({
+                      href: /^https?:\/\//i.test(w.value)
+                        ? w.value
+                        : `https://${w.value}`,
+                      value: w.value,
+                    }))}
+                  />
+                </Detail>
+              )}
+            </dl>
 
-            <div className="space-y-4 text-sm">
-              {/* Tags */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs text-muted-foreground">
-                  <span className="flex items-center gap-1 font-medium">
-                    <TagIcon className="size-3.5" />
-                    Tags
-                  </span>
-                  {!readOnly && !addingTag && (
-                    <button
-                      type="button"
-                      onClick={() => setAddingTag(true)}
-                      className="-mx-1 inline-flex min-h-6 items-center rounded px-1 text-xs text-primary hover:underline"
-                    >
-                      + Tag hinzufügen
-                    </button>
-                  )}
-                </div>
+            <PanelBlock icon={TagIcon} title="Tags">
+              {!readOnly && !addingTag && (
+                <button
+                  type="button"
+                  onClick={() => setAddingTag(true)}
+                  className="-mt-0.5 mb-1.5 inline-flex min-h-6 w-fit items-center gap-1 rounded text-xs text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  <PlusIcon aria-hidden className="size-3.5" />
+                  Tag hinzufügen
+                </button>
+              )}
+              {(profile.tags.length > 0 || addingTag) && (
                 <div className="flex flex-wrap gap-1.5">
-                  {profile.tags.length === 0 && !addingTag && (
-                    <span className="text-xs text-muted-foreground">
-                      Keine Tags
-                    </span>
-                  )}
                   {profile.tags.map((tag) => (
                     <Badge key={tag} variant="secondary" className="gap-1 pr-1">
                       {tag}
@@ -716,257 +767,115 @@ export function CustomerWorkspace({
                     </Badge>
                   ))}
                 </div>
-                {addingTag && (
-                  <form onSubmit={handleAddTag} className="flex gap-1.5 pt-1">
-                    <Input
-                      autoFocus
-                      value={newTag}
-                      onChange={(e) => setNewTag(e.target.value)}
-                      placeholder="Tag eingeben…"
-                    />
-                    <Button type="submit">OK</Button>
-                  </form>
-                )}
-              </div>
-
-              {/* Stammdaten-Kurzinfos */}
-              <div className="space-y-2 pt-1 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Typ</span>
-                  <span className="font-medium">
-                    {CUSTOMER_TYPE_LABEL[profile.customerType]}
-                  </span>
-                </div>
-                {customer.number && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground">Kunden-Nr.</span>
-                    <span className="font-mono font-medium">
-                      {customer.number}
-                    </span>
-                  </div>
-                )}
-                {profile.debtorNumber && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground">Debitoren-Nr.</span>
-                    <span className="font-mono font-medium">
-                      {profile.debtorNumber}
-                    </span>
-                  </div>
-                )}
-                {profile.creditorNumber && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground">
-                      Kreditoren-Nr.
-                    </span>
-                    <span className="font-mono font-medium">
-                      {profile.creditorNumber}
-                    </span>
-                  </div>
-                )}
-                {profile.eInvoiceDefault && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground">E-Rechnung</span>
-                    <Badge variant="secondary">Standard</Badge>
-                  </div>
-                )}
-              </div>
-
-              {/* E-Mail / Telefon / Webseiten / Adressen */}
-              {(profile.emails.length > 0 ||
-                profile.phones.length > 0 ||
-                profile.websites.length > 0 ||
-                profile.addresses.length > 0) && (
-                <div className="space-y-3 pt-1 text-xs">
-                  {profile.emails.length > 0 && (
-                    <div className="flex items-start gap-2.5">
-                      <MailIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                      <div className="min-w-0 space-y-1">
-                        <div className="font-medium text-muted-foreground">
-                          E-Mail-Adresse
-                        </div>
-                        {profile.emails.map((em, i) => (
-                          <div key={i} className="truncate">
-                            <a
-                              href={`mailto:${em.value}`}
-                              className="text-primary hover:underline"
-                            >
-                              {em.value}
-                            </a>{" "}
-                            <span className="text-muted-foreground">
-                              {CHANNEL_LABEL[em.label] ?? em.label}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {profile.phones.length > 0 && (
-                    <div className="flex items-start gap-2.5">
-                      <PhoneIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                      <div className="min-w-0 space-y-1">
-                        <div className="font-medium text-muted-foreground">
-                          Telefon
-                        </div>
-                        {profile.phones.map((ph, i) => (
-                          <div key={i}>
-                            <a
-                              href={`tel:${ph.value}`}
-                              className="hover:underline"
-                            >
-                              {ph.value}
-                            </a>{" "}
-                            <span className="text-muted-foreground">
-                              {CHANNEL_LABEL[ph.label] ?? ph.label}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {profile.websites.length > 0 && (
-                    <div className="flex items-start gap-2.5">
-                      <GlobeIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                      <div className="min-w-0 space-y-1">
-                        <div className="font-medium text-muted-foreground">
-                          Webseite
-                        </div>
-                        {profile.websites.map((w, i) => (
-                          <div key={i} className="truncate">
-                            <a
-                              href={
-                                /^https?:\/\//i.test(w.value)
-                                  ? w.value
-                                  : `https://${w.value}`
-                              }
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-primary hover:underline"
-                            >
-                              {w.value}
-                            </a>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {profile.addresses.length > 0 && (
-                    <div className="flex items-start gap-2.5">
-                      <MapPinIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                      <div className="min-w-0 space-y-2">
-                        <div className="font-medium text-muted-foreground">
-                          Adressen
-                        </div>
-                        {profile.addresses.map((a, i) => (
-                          <div key={i} className="leading-snug">
-                            <div className="text-[11px] font-medium text-muted-foreground">
-                              {ADDRESS_KIND_LABEL[a.kind]}
-                            </div>
-                            <div>{a.street}</div>
-                            <div>
-                              {[a.postalCode, a.city].filter(Boolean).join(" ")}{" "}
-                              {a.country}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
               )}
-
-              {/* Konditionen & Zahlungsinfos */}
-              {(profile.paymentTermDays > 0 ||
-                profile.skontoDays > 0 ||
-                profile.discountValue > 0 ||
-                profile.iban ||
-                customer.vatId ||
-                profile.taxNumber) && (
-                <div className="space-y-1.5 pt-1 text-xs">
-                  <div className="font-medium text-muted-foreground">
-                    Konditionen &amp; Zahlung
-                  </div>
-                  {profile.paymentTermDays > 0 && (
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">
-                        Zahlungsziel
-                      </span>
-                      <span>{profile.paymentTermDays} Tage</span>
-                    </div>
-                  )}
-                  {profile.skontoDays > 0 && (
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Skonto</span>
-                      <span>
-                        {profile.skontoPercent} % bei {profile.skontoDays} Tagen
-                      </span>
-                    </div>
-                  )}
-                  {profile.discountValue > 0 && (
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">
-                        Kundenrabatt
-                      </span>
-                      <span>
-                        {profile.discountValue}{" "}
-                        {profile.discountUnit === "euro" ? "€" : "%"}
-                      </span>
-                    </div>
-                  )}
-                  {customer.vatId && (
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">USt-IdNr.</span>
-                      <span className="font-mono">{customer.vatId}</span>
-                    </div>
-                  )}
-                  {profile.taxNumber && (
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">
-                        Steuernummer
-                      </span>
-                      <span className="font-mono">{profile.taxNumber}</span>
-                    </div>
-                  )}
-                  {profile.iban && (
-                    <div className="flex justify-between gap-2">
-                      <span className="text-muted-foreground">IBAN</span>
-                      <span className="truncate font-mono">{profile.iban}</span>
-                    </div>
-                  )}
-                </div>
+              {profile.tags.length === 0 && (readOnly || addingTag) && (
+                <span className="text-sm text-muted-foreground">
+                  Keine Tags
+                </span>
               )}
+              {addingTag && (
+                <form onSubmit={handleAddTag} className="flex gap-1.5 pt-2">
+                  <Input
+                    autoFocus
+                    value={newTag}
+                    onChange={(e) => setNewTag(e.target.value)}
+                    placeholder="Tag eingeben…"
+                  />
+                  <Button type="submit">OK</Button>
+                </form>
+              )}
+            </PanelBlock>
 
-              {/* Eigene Felder */}
-              {profile.customFields.length > 0 && (
-                <div className="space-y-1.5 pt-1 text-xs">
-                  <div className="font-medium text-muted-foreground">
-                    Eigene Felder
-                  </div>
-                  {profile.customFields.map((f, i) => (
-                    <div key={i} className="flex justify-between gap-2">
-                      <span className="text-muted-foreground">{f.key}</span>
-                      <span className="font-medium">{f.value}</span>
-                    </div>
+            {profile.addresses.length > 0 && (
+              <PanelBlock icon={MapPinIcon} title="Adressen">
+                <div className="flex flex-col gap-2.5 text-sm">
+                  {profile.addresses.map((a, i) => (
+                    <address key={i} className="leading-snug not-italic">
+                      <div className="text-xs text-muted-foreground">
+                        {ADDRESS_KIND_LABEL[a.kind]}
+                      </div>
+                      <div>{a.street}</div>
+                      <div>
+                        {[a.postalCode, a.city].filter(Boolean).join(" ")}{" "}
+                        {a.country}
+                      </div>
+                    </address>
                   ))}
                 </div>
-              )}
+              </PanelBlock>
+            )}
 
-              {/* Beschreibung */}
-              {profile.description && (
-                <div className="space-y-1 pt-1 text-xs">
-                  <div className="font-medium text-muted-foreground">
-                    Beschreibung
-                  </div>
-                  <p className="leading-relaxed whitespace-pre-wrap text-foreground">
-                    {profile.description}
-                  </p>
-                </div>
-              )}
-            </div>
-          </section>
-          {propertiesSlot}
+            {profile.description && (
+              <PanelBlock icon={TextIcon} title="Beschreibung">
+                <p className="text-sm leading-relaxed whitespace-pre-wrap">
+                  {profile.description}
+                </p>
+              </PanelBlock>
+            )}
+            {propertiesSlot && (
+              <div className="border-t px-2.5 pt-2 pb-2">
+                <h3 className="px-1.5 pb-1 text-xs font-medium text-muted-foreground">
+                  Weitere Felder
+                </h3>
+                {propertiesSlot}
+              </div>
+            )}
+          </SidebarCard>
+
+          {(profile.paymentTermDays > 0 ||
+            profile.skontoDays > 0 ||
+            profile.discountValue > 0 ||
+            profile.iban ||
+            customer.vatId ||
+            profile.taxNumber) && (
+            <SidebarCard title="Konditionen & Zahlung">
+              <dl className="px-4 pb-2">
+                {profile.paymentTermDays > 0 && (
+                  <Detail icon={CalendarClockIcon} label="Zahlungsziel">
+                    {profile.paymentTermDays} Tage
+                  </Detail>
+                )}
+                {profile.skontoDays > 0 && (
+                  <Detail icon={PercentIcon} label="Skonto">
+                    {profile.skontoPercent} % bei {profile.skontoDays} Tagen
+                  </Detail>
+                )}
+                {profile.discountValue > 0 && (
+                  <Detail icon={BadgePercentIcon} label="Kundenrabatt">
+                    {profile.discountValue}{" "}
+                    {profile.discountUnit === "euro" ? "€" : "%"}
+                  </Detail>
+                )}
+                {customer.vatId && (
+                  <Detail icon={HashIcon} label="USt-IdNr.">
+                    <span className="font-mono">{customer.vatId}</span>
+                  </Detail>
+                )}
+                {profile.taxNumber && (
+                  <Detail icon={HashIcon} label="Steuernummer">
+                    <span className="font-mono">{profile.taxNumber}</span>
+                  </Detail>
+                )}
+                {profile.iban && (
+                  <Detail icon={LandmarkIcon} label="IBAN">
+                    <span className="font-mono">{profile.iban}</span>
+                  </Detail>
+                )}
+              </dl>
+            </SidebarCard>
+          )}
+
+          {profile.customFields.length > 0 && (
+            <SidebarCard title="Eigene Angaben">
+              <dl className="px-4 pb-2">
+                {profile.customFields.map((f, i) => (
+                  <Detail key={i} icon={TextIcon} label={f.key}>
+                    {f.value}
+                  </Detail>
+                ))}
+              </dl>
+            </SidebarCard>
+          )}
           {linkedRecordsSlot}
         </aside>
       </DetailSheet>
@@ -1040,5 +949,56 @@ export function CustomerWorkspace({
         </DialogContent>
       </Dialog>
     </div>
+  )
+}
+
+/** Abschnitt im Detail-Panel unter den Zeilen, etwa Tags oder Adressen. */
+function PanelBlock({
+  icon: Icon,
+  title,
+  children,
+}: {
+  icon: LucideIcon
+  title: string
+  children: React.ReactNode
+}) {
+  return (
+    <div className="flex flex-col border-t px-4 pt-2.5 pb-3">
+      <h3 className="mb-1.5 flex items-center gap-2 text-xs text-muted-foreground">
+        <Icon aria-hidden className="size-4 shrink-0" />
+        {title}
+      </h3>
+      {children}
+    </div>
+  )
+}
+
+/** Mehrere Kontaktwege rechtsbündig untereinander, mit Art des Kanals. */
+function ContactList({
+  items,
+  external = false,
+}: {
+  items: { href: string; value: string; note?: string }[]
+  external?: boolean
+}) {
+  return (
+    <span className="flex flex-col items-end gap-0.5">
+      {items.map((item, i) => (
+        <span key={i} className="max-w-full truncate">
+          <a
+            href={item.href}
+            {...(external ? { target: "_blank", rel: "noreferrer" } : {})}
+            className="underline-offset-4 hover:underline"
+          >
+            {item.value}
+          </a>
+          {item.note && (
+            <span className="ml-1 text-xs font-normal text-muted-foreground">
+              {item.note}
+            </span>
+          )}
+        </span>
+      ))}
+    </span>
   )
 }

@@ -1,4 +1,19 @@
+import {
+  BanknoteIcon,
+  Building2Icon,
+  CalendarDaysIcon,
+  CircleAlertIcon,
+  CircleDotIcon,
+  FileTextIcon,
+  HashIcon,
+  LayersIcon,
+  ReceiptTextIcon,
+  WalletIcon,
+  type LucideIcon,
+} from "lucide-react"
 import { Fragment, type ReactNode } from "react"
+
+import { Detail, SidebarCard } from "@/components/detail-panel"
 
 import { Badge } from "@/components/ui/badge"
 import type { Position, Total } from "@/components/positions-list"
@@ -11,7 +26,7 @@ export function DocumentFactsCard({
   footer,
 }: {
   label: string
-  facts: { label: string; value: ReactNode }[]
+  facts: { label: string; value: ReactNode; icon?: LucideIcon }[]
   /** Sichtbare Überschrift, z. B. „Details“ im Detail-Panel. */
   title?: string
   /** Zusatz unter den Fakten, z. B. eigene Felder. */
@@ -19,25 +34,16 @@ export function DocumentFactsCard({
 }) {
   if (title) {
     return (
-      <section className="overflow-hidden rounded-xl border bg-card">
-        <h2 className="px-4 pt-3 pb-1.5 text-sm font-semibold">{title}</h2>
-        <dl aria-label={label} className="space-y-2 px-4 pt-1 pb-3.5 text-sm">
-          {facts.map(({ label, value }) => (
-            <div
-              key={label}
-              className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] items-baseline gap-3"
-            >
-              <dt className="text-xs wrap-anywhere text-muted-foreground">
-                {label}
-              </dt>
-              <dd className="text-right font-medium wrap-anywhere tabular-nums">
-                {value}
-              </dd>
-            </div>
+      <SidebarCard title={title}>
+        <dl aria-label={label} className="px-4 pb-2">
+          {facts.map(({ label, value, icon }) => (
+            <Detail key={label} icon={icon ?? factIcon(label)} label={label}>
+              <span className="tabular-nums">{value}</span>
+            </Detail>
           ))}
         </dl>
         {footer && <div className="border-t px-2.5 pt-2 pb-2">{footer}</div>}
-      </section>
+      </SidebarCard>
     )
   }
   return (
@@ -222,4 +228,26 @@ export function DocumentPositionsCard({
       </div>
     </section>
   )
+}
+
+/** Symbol einer Beleg-Zeile nach ihrer Bezeichnung, damit alle Panels gleich aussehen. */
+function factIcon(label: string): LucideIcon {
+  const l = label.toLowerCase()
+  if (l === "kunde") return Building2Icon
+  if (l === "betrag" || l.includes("summe")) return WalletIcon
+  if (l === "offen") return CircleAlertIcon
+  if (l === "status") return CircleDotIcon
+  if (l.includes("nummer") || l.includes("nr.")) return HashIcon
+  if (l === "version") return LayersIcon
+  if (l === "abrechnung" || l.includes("zahlung")) return BanknoteIcon
+  if (l.includes("art")) return ReceiptTextIcon
+  if (
+    l.includes("datum") ||
+    l.includes("bis") ||
+    l.includes("am") ||
+    l.includes("fällig") ||
+    l.includes("zeitraum")
+  )
+    return CalendarDaysIcon
+  return FileTextIcon
 }

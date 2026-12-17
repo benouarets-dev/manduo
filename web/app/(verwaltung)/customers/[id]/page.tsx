@@ -10,7 +10,7 @@ import type { Metadata } from "next"
 import { setArchived } from "../actions"
 import { ActionForm } from "@/components/action-form"
 import { deleteItem } from "@/components/collab/actions"
-import { SidebarCard } from "@/components/collab/ticket-sidebar"
+import { SidebarCard } from "@/components/detail-panel"
 import { ContactsSection } from "@/components/contacts/contacts-section"
 import type { CustomerAddress } from "@/components/customers/address-actions"
 import { CustomerAddressesSection } from "@/components/customers/addresses-section"
@@ -215,16 +215,12 @@ export default async function Page({
         canWriteNotes={!archived && canTrack(me)}
         contacts={contacts}
         propertiesSlot={
-          <SidebarCard title="Weitere Felder">
-            <div className="px-2.5 pb-2">
-              <ObjectProperties
-                object="customers"
-                id={id}
-                canManage={canManage(me)}
-                compact
-              />
-            </div>
-          </SidebarCard>
+          <ObjectProperties
+            object="customers"
+            id={id}
+            canManage={canManage(me)}
+            compact
+          />
         }
         linkedRecordsSlot={
           linkedRecords &&
