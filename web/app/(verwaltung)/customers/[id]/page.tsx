@@ -10,6 +10,7 @@ import type { Metadata } from "next"
 import { setArchived } from "../actions"
 import { ActionForm } from "@/components/action-form"
 import { deleteItem } from "@/components/collab/actions"
+import { SidebarCard } from "@/components/collab/ticket-sidebar"
 import { ContactsSection } from "@/components/contacts/contacts-section"
 import type { CustomerAddress } from "@/components/customers/address-actions"
 import { CustomerAddressesSection } from "@/components/customers/addresses-section"
@@ -201,7 +202,6 @@ export default async function Page({
           />
         )}
       </PageHeader>
-      <ObjectProperties object="customers" id={id} canManage={canManage(me)} />
 
       <CustomerWorkspace
         customer={customer}
@@ -214,32 +214,43 @@ export default async function Page({
         canWriteSales={canWriteSales(me)}
         canWriteNotes={!archived && canTrack(me)}
         contacts={contacts}
+        propertiesSlot={
+          <SidebarCard title="Weitere Felder">
+            <div className="px-2.5 pb-2">
+              <ObjectProperties
+                object="customers"
+                id={id}
+                canManage={canManage(me)}
+                compact
+              />
+            </div>
+          </SidebarCard>
+        }
         linkedRecordsSlot={
           linkedRecords &&
           linkedRecords.length > 0 && (
-            <section
-              aria-labelledby="linked-customer-crm"
-              className="space-y-2 border-b pb-4"
+            <SidebarCard
+              title="Verknüpfte Datensätze"
+              count={linkedRecords.length}
             >
-              <h2 id="linked-customer-crm" className="text-sm font-semibold">
-                Verknüpfte CRM-Datensätze
-              </h2>
-              <ul className="grid gap-1 sm:grid-cols-2">
+              <ul className="flex flex-col px-2 pb-2">
                 {linkedRecords.map((record) => (
                   <li key={`${record.tableKey}-${record.id}`}>
                     <Link
                       href={`/crm/${record.tableKey}?q=${record.id}`}
-                      className="block rounded-md px-2 py-1 text-sm hover:bg-muted"
+                      className="flex min-w-0 items-baseline gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent"
                     >
-                      <span className="mr-2 font-medium">{record.name}</span>
-                      <span className="text-muted-foreground">
+                      <span className="truncate font-medium">
+                        {record.name}
+                      </span>
+                      <span className="ml-auto shrink-0 text-xs text-muted-foreground">
                         {record.tableName}
                       </span>
                     </Link>
                   </li>
                 ))}
               </ul>
-            </section>
+            </SidebarCard>
           )
         }
         documentsSlot={<CustomerDocuments page={documents} />}

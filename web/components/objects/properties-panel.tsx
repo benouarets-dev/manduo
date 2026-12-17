@@ -87,7 +87,7 @@ export function PropertiesPanel({
             className={cn(
               "grid min-h-9 items-start gap-2",
               compact
-                ? "grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)]"
+                ? "grid-cols-[minmax(0,9.5rem)_minmax(0,1fr)]"
                 : "grid-cols-[minmax(0,10rem)_minmax(0,1fr)] sm:grid-cols-[12rem_minmax(0,1fr)]"
             )}
           >
