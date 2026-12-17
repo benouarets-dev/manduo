@@ -58,6 +58,15 @@ paths:
       responses:
         "200": { description: OK, content: { application/json: { schema: { type: object, required: [values], properties: { values: { type: object, additionalProperties: { type: object, additionalProperties: true } } } } } } }
         default: { $ref: "#/components/responses/Problem" }
+  /v1/objects/{object}/records/query:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }, { name: object, in: path, required: true, schema: { type: string } }]
+    post:
+      operationId: queryObjectRecords
+      summary: Datensätze suchen, filtern und sortieren, auch über eigene Felder (für Datenbank-Ansichten)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/RecordQuery" } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/RecordQueryPage" } } } }
+        default: { $ref: "#/components/responses/Problem" }
   /v1/objects/{object}/views:
     parameters: [{ $ref: "#/components/parameters/Tenant" }, { name: object, in: path, required: true, schema: { type: string } }]
     get:
@@ -6029,6 +6038,29 @@ components:
   responses:
     Problem: { description: Fehler nach RFC 9457, content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } } }
   schemas:
+    RecordQuery:
+      type: object
+      properties:
+        search: { type: string, maxLength: 200 }
+        filters: { type: array, maxItems: 20, items: { type: object, required: [field, op], properties: { field: { type: string, description: "title, Systemeigenschaft oder custom.<schlüssel>" }, op: { type: string, enum: [is, is_not, contains, empty, not_empty] }, value: { type: string } } } }
+        sorts: { type: array, maxItems: 5, items: { type: object, required: [field, dir], properties: { field: { type: string }, dir: { type: string, enum: [asc, desc] } } } }
+        limit: { type: integer, minimum: 1, maximum: 500 }
+        offset: { type: integer, minimum: 0, maximum: 10000 }
+    RecordQueryPage:
+      type: object
+      required: [items, total]
+      properties:
+        total: { type: integer }
+        items:
+          type: array
+          items:
+            type: object
+            required: [id, title, href, props]
+            properties:
+              id: { type: string, format: uuid }
+              title: { type: string }
+              href: { type: string }
+              props: { type: object, additionalProperties: true, description: "Systemeigenschaften und eigene Felder (custom.<schlüssel>)" }
     ObjectViewConfig:
       type: object
       description: "Einstellungen einer Ansicht; unbekannte Schlüssel bleiben erhalten"
@@ -6070,9 +6102,10 @@ components:
         required: { type: boolean }
         options: { type: array, items: { type: string, maxLength: 120 }, maxItems: 100 }
         target: { type: string, description: "Zielobjekt einer Relation (Standardobjekt oder eigenes Objekt)" }
+        labels: { type: object, additionalProperties: { type: string }, description: "Lesbare Namen von Optionswerten (nur Systemeigenschaften)" }
     DataObject:
       type: object
-      required: [key, name, plural, kind, fields, editable]
+      required: [key, name, plural, kind, fields, system, editable]
       properties:
         key: { type: string }
         name: { type: string }
@@ -6080,6 +6113,7 @@ components:
         kind: { type: string, enum: [standard, custom] }
         app: { type: string }
         fields: { type: array, items: { $ref: "#/components/schemas/ObjectField" } }
+        system: { type: array, items: { $ref: "#/components/schemas/ObjectField" }, description: "Feste Eigenschaften des Objekts" }
         editable: { type: boolean, description: "Eigene Felder lassen sich hier verwalten" }
     ObjectValues:
       type: object

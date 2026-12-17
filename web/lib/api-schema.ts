@@ -116,6 +116,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/objects/{object}/records/query": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                object: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Datensätze suchen, filtern und sortieren, auch über eigene Felder (für Datenbank-Ansichten) */
+        post: operations["queryObjectRecords"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/objects/{object}/views": {
         parameters: {
             query?: never;
@@ -11327,6 +11349,36 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        RecordQuery: {
+            search?: string;
+            filters?: {
+                /** @description title, Systemeigenschaft oder custom.<schlüssel> */
+                field: string;
+                /** @enum {string} */
+                op: "is" | "is_not" | "contains" | "empty" | "not_empty";
+                value?: string;
+            }[];
+            sorts?: {
+                field: string;
+                /** @enum {string} */
+                dir: "asc" | "desc";
+            }[];
+            limit?: number;
+            offset?: number;
+        };
+        RecordQueryPage: {
+            total: number;
+            items: {
+                /** Format: uuid */
+                id: string;
+                title: string;
+                href: string;
+                /** @description Systemeigenschaften und eigene Felder (custom.<schlüssel>) */
+                props: {
+                    [key: string]: unknown;
+                };
+            }[];
+        };
         /** @description Einstellungen einer Ansicht; unbekannte Schlüssel bleiben erhalten */
         ObjectViewConfig: {
             groupBy?: string;
@@ -11376,6 +11428,10 @@ export interface components {
             options?: string[];
             /** @description Zielobjekt einer Relation (Standardobjekt oder eigenes Objekt) */
             target?: string;
+            /** @description Lesbare Namen von Optionswerten (nur Systemeigenschaften) */
+            labels?: {
+                [key: string]: string;
+            };
         };
         DataObject: {
             key: string;
@@ -11385,6 +11441,8 @@ export interface components {
             kind: "standard" | "custom";
             app?: string;
             fields: components["schemas"]["ObjectField"][];
+            /** @description Feste Eigenschaften des Objekts */
+            system: components["schemas"]["ObjectField"][];
             /** @description Eigene Felder lassen sich hier verwalten */
             editable: boolean;
         };
@@ -16891,6 +16949,36 @@ export interface operations {
                             };
                         };
                     };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    queryObjectRecords: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                object: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordQuery"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordQueryPage"];
                 };
             };
             default: components["responses"]["Problem"];

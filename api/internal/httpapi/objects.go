@@ -98,6 +98,22 @@ func (s *server) objectRoutes(mux *http.ServeMux) {
 		out, err := objects.ValuesFor(c.ctx, c.tx, c.actor, std.Key, ids)
 		return result{status: http.StatusOK, body: map[string]any{"values": out}}, err
 	}))
+	mux.HandleFunc("POST /v1/objects/{object}/records/query", s.staff(func(identity.Role) bool { return true }, func(c call) (result, error) {
+		// Lesende Abfrage: per POST, weil Filter und Sortierung strukturiert sind.
+		std, ok := objects.StandardObject(c.req.PathValue("object"))
+		if !ok || !objects.Queryable(std.Key) {
+			return result{}, fail(http.StatusNotFound, "not_found")
+		}
+		if !std.Read(c.actor.Role) {
+			return result{}, fail(http.StatusForbidden, "forbidden")
+		}
+		var in objects.Query
+		if err := decode(c, &in); err != nil {
+			return result{}, err
+		}
+		out, err := objects.QueryRecords(c.ctx, c.tx, c.actor, std.Key, in)
+		return result{status: http.StatusOK, body: out}, err
+	}))
 	mux.HandleFunc("GET /v1/objects/{object}/views", s.staff(identity.Role.CanTrack, func(c call) (result, error) {
 		out, err := objects.Views(c.ctx, c.tx, c.actor, c.req.PathValue("object"))
 		return result{status: http.StatusOK, body: map[string]any{"items": out}}, err

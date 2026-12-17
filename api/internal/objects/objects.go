@@ -59,6 +59,8 @@ type Field struct {
 	Required    bool     `json:"required,omitempty"`
 	Options     []string `json:"options,omitempty"`
 	Target      string   `json:"target,omitempty"`
+	// Labels: lesbare Namen von Optionswerten, nur bei Systemeigenschaften (etwa „open“ → „Offen“).
+	Labels map[string]string `json:"labels,omitempty"`
 }
 
 // Object ist ein Eintrag im Katalog.
@@ -69,6 +71,8 @@ type Object struct {
 	Kind   string  `json:"kind"` // standard oder custom
 	App    string  `json:"app,omitempty"`
 	Fields []Field `json:"fields"`
+	// System sind die festen Eigenschaften eines Standardobjekts (für Ansichten und Filter).
+	System []Field `json:"system"`
 	// Editable: Felder lassen sich hier verwalten (eigene Objekte heute über CRM-Pakete).
 	Editable bool `json:"editable"`
 }
@@ -89,6 +93,7 @@ func validLabel(s string, max int) bool {
 }
 
 func normalize(f *Field) {
+	f.Labels = nil
 	f.Name = strings.TrimSpace(f.Name)
 	f.Description = strings.TrimSpace(f.Description)
 	opts := make([]string, 0, len(f.Options))
@@ -184,7 +189,8 @@ func List(ctx context.Context, tx pgx.Tx, a database.Actor) ([]Object, error) {
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, Object{Key: s.Key, Name: s.Name, Plural: s.Plural, Kind: "standard", App: s.App, Fields: fields, Editable: true})
+		out = append(out, Object{Key: s.Key, Name: s.Name, Plural: s.Plural, Kind: "standard", App: s.App, Fields: fields,
+			System: SystemFields(s.Key), Editable: true})
 	}
 	rows, err := tx.Query(ctx, `SELECT definition FROM crm_tables WHERE tenant_id = $1 ORDER BY key`, a.TenantID)
 	if err != nil {
@@ -203,7 +209,7 @@ func List(ctx context.Context, tx pgx.Tx, a database.Actor) ([]Object, error) {
 		if t.Fields == nil {
 			t.Fields = []Field{}
 		}
-		out = append(out, Object{Key: t.Key, Name: t.Name, Plural: t.Name, Kind: "custom", App: "crm", Fields: t.Fields})
+		out = append(out, Object{Key: t.Key, Name: t.Name, Plural: t.Name, Kind: "custom", App: "crm", Fields: t.Fields, System: []Field{}})
 	}
 	return out, nil
 }
