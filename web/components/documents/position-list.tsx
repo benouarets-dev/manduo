@@ -396,7 +396,7 @@ export function PaperPositionRow({
           onRemove(idx)
         }}
         aria-label={`Position ${idx + 1} entfernen`}
-        className="no-print absolute top-1.5 -right-7 grid size-6 place-items-center rounded text-slate-500 opacity-0 transition-opacity group-hover/row:opacity-100 hover:bg-destructive-tint hover:text-destructive focus-visible:opacity-100"
+        className="no-print absolute top-1.5 -right-7 grid size-6 place-items-center rounded text-slate-500 opacity-0 transition-opacity group-hover/row:opacity-100 hover:bg-destructive-tint hover:text-destructive focus-visible:opacity-100 pointer-coarse:opacity-100"
       >
         <Trash2Icon className="size-3.5" />
       </button>

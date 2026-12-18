@@ -200,7 +200,7 @@ export function BoardLayout({
                     aria-label={`${groupBy.name} von „${r.title}“ ändern`}
                     value={String(r.props[groupBy.key] ?? "")}
                     onChange={(e) => onMove(r, e.target.value || null)}
-                    className="relative z-10 h-6 w-fit max-w-full rounded-sm border border-input bg-background px-1 text-xs text-muted-foreground opacity-0 transition-opacity group-focus-within/card:opacity-100 group-hover/card:opacity-100 focus:opacity-100"
+                    className="relative z-10 h-6 w-fit max-w-full rounded-sm border border-input bg-background px-1 text-xs text-muted-foreground opacity-0 transition-opacity group-focus-within/card:opacity-100 group-hover/card:opacity-100 focus:opacity-100 pointer-coarse:opacity-100"
                   >
                     {columns.map((c) => (
                       <option key={c.value ?? ""} value={c.value ?? ""}>

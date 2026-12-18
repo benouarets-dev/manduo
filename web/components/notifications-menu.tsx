@@ -237,7 +237,7 @@ export function NotificationsMenu({
                         {formatDateTime(item.createdAt)}
                       </span>
                     </DropdownMenuItem>
-                    <div className="absolute top-1.5 right-1.5 flex opacity-0 group-focus-within/notification:opacity-100 group-hover/notification:opacity-100">
+                    <div className="absolute top-1.5 right-1.5 flex opacity-0 group-focus-within/notification:opacity-100 group-hover/notification:opacity-100 pointer-coarse:opacity-100">
                       {!isRead(item) && (
                         <IconAction
                           label="Als gelesen markieren"
