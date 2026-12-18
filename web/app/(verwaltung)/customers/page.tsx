@@ -136,6 +136,7 @@ export default async function Page({ searchParams }: PageProps<"/customers">) {
         properties={db.properties}
         defaults={customerViews}
         views={db.views}
+        bulk={me.managed ? undefined : { noun: ["Kontakt", "Kontakte"] }}
         lead={{
           id: "list",
           name: "Liste",

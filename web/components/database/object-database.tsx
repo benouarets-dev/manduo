@@ -18,6 +18,7 @@ import { usePathname, useSearchParams } from "next/navigation"
 import * as React from "react"
 import { toast } from "sonner"
 
+import { BulkSelection } from "@/components/bulk-selection"
 import { updateValues } from "@/components/objects/actions"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -30,6 +31,7 @@ import {
 import { cn } from "@/lib/utils"
 
 import { createView, deleteView, saveView } from "./actions"
+import { DatabaseBulkBar } from "./bulk-bar"
 import { queryRecords } from "./query"
 import { BoardLayout, CalendarLayout, TableLayout } from "./layouts"
 import { apply, valueText } from "./logic"
@@ -41,6 +43,7 @@ import type {
   ViewConfig,
   ViewDef,
 } from "./types"
+import { isArchivable } from "./types"
 
 const layoutMeta: Record<
   ViewDef["layout"],
@@ -68,6 +71,7 @@ export function ObjectDatabase({
   newAction,
   lead,
   extra,
+  bulk,
 }: {
   object: string
   records: DbRecord[]
@@ -83,6 +87,11 @@ export function ObjectDatabase({
   lead?: ExtraTab
   /** Zusätzliche Reiter mit eigenem Inhalt, etwa das Aufgaben-Board. */
   extra?: ExtraTab[]
+  /**
+   * Mehrfachauswahl mit „Archivieren“ in der Tabelle. Nur setzen, wenn der Nutzer das Objekt
+   * archivieren darf; Objekte ohne Archiv bekommen ohnehin keine Checkboxen.
+   */
+  bulk?: { noun: [string, string] }
 }) {
   const pathname = usePathname()
   const [views, setViews] = React.useState<ViewDef[]>([
@@ -260,6 +269,7 @@ export function ObjectDatabase({
   }
 
   const filtered = view ? apply(rows, properties, view.config) : rows
+  const selectable = !!bulk && isArchivable(object)
   const groupBy = view?.config.groupBy
     ? byKey.get(view.config.groupBy)
     : undefined
@@ -396,22 +406,29 @@ export function ObjectDatabase({
             : "Nichts passt zu Suche und Filtern."}
         </p>
       ) : (
-        <TableLayout
-          records={filtered}
-          properties={visible}
-          sorts={view.config.sorts ?? []}
-          onSort={(field) => {
-            const current = view.config.sorts?.[0]
-            config({
-              sorts:
-                current?.field === field
-                  ? current.dir === "asc"
-                    ? [{ field, dir: "desc" }]
-                    : []
-                  : [{ field, dir: "asc" }],
-            })
-          }}
-        />
+        // Auswahl gilt je Ansicht und Abfrage; ändern sich Suche oder Filter, beginnt sie neu.
+        <BulkSelection key={selectable ? `${view.id}:${queryKey}` : "off"}>
+          {selectable && bulk && (
+            <DatabaseBulkBar object={object} noun={bulk.noun} />
+          )}
+          <TableLayout
+            records={filtered}
+            properties={visible}
+            selectable={selectable}
+            sorts={view.config.sorts ?? []}
+            onSort={(field) => {
+              const current = view.config.sorts?.[0]
+              config({
+                sorts:
+                  current?.field === field
+                    ? current.dir === "asc"
+                      ? [{ field, dir: "desc" }]
+                      : []
+                    : [{ field, dir: "asc" }],
+              })
+            }}
+          />
+        </BulkSelection>
       )}
 
       {!extraTab && (

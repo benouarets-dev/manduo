@@ -67,6 +67,7 @@ export default async function Page({ searchParams }: PageProps<"/tickets">) {
       </PageHeader>
       <ObjectDatabase
         object="tickets"
+        bulk={canTrack(me) ? { noun: ["Ticket", "Tickets"] } : undefined}
         records={db.records}
         total={db.total}
         properties={db.properties}

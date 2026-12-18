@@ -14,9 +14,10 @@ import {
   api,
   type CustomerPage,
   type ExternalQuotePage,
+  type Me,
   type Members,
 } from "@/lib/api"
-import { optionalFeature } from "@/lib/roles"
+import { canWriteSales, optionalFeature } from "@/lib/roles"
 import { berlinParts } from "@/lib/time"
 
 export const metadata: Metadata = { title: "Projekte" }
@@ -32,7 +33,8 @@ const defaults: ViewDef[] = [
 ]
 
 export default async function Page() {
-  const [customers, quotes, board, members] = await Promise.all([
+  const [me, customers, quotes, board, members] = await Promise.all([
+    api<Me>("/v1/me"),
     api<CustomerPage>("/v1/customers?limit=200"),
     api<ExternalQuotePage>("/v1/external-quotes?limit=200"),
     optionalFeature(api<{ items: GlobalTask[] }>("/v1/board")),
@@ -61,6 +63,7 @@ export default async function Page() {
         properties={db.properties}
         defaults={defaults}
         views={db.views}
+        bulk={canWriteSales(me) ? { noun: ["Projekt", "Projekte"] } : undefined}
         extra={[
           {
             id: "tasks",

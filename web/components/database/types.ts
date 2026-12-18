@@ -53,3 +53,18 @@ export type ViewDef = {
   layout: "table" | "board" | "calendar"
   config: ViewConfig
 }
+
+/**
+ * Objekte, deren Datensätze sich archivieren und wiederherstellen lassen
+ * (`/v1/<objekt>/{id}/archive` und `/restore`). Nur diese bekommen in der Tabelle Checkboxen.
+ */
+export const archivableObjects = [
+  "customers",
+  "articles",
+  "projects",
+  "tickets",
+] as const
+export type ArchivableObject = (typeof archivableObjects)[number]
+
+export const isArchivable = (object: string): object is ArchivableObject =>
+  (archivableObjects as readonly string[]).includes(object)

@@ -148,6 +148,7 @@ export default async function Page({ searchParams }: PageProps<"/articles">) {
 
       <ObjectDatabase
         object="articles"
+        bulk={canEdit ? { noun: ["Artikel", "Artikel"] } : undefined}
         records={db.records}
         total={db.total}
         properties={db.properties}

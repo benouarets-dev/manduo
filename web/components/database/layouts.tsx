@@ -9,6 +9,7 @@ import {
 import Link from "next/link"
 import * as React from "react"
 
+import { RowCheckbox, SelectAllCheckbox } from "@/components/bulk-selection"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
@@ -16,17 +17,22 @@ import { groups } from "./logic"
 import type { DbRecord, Property, Sort } from "./types"
 import { Tag, Value } from "./value"
 
-/** Tabelle: Titel vorn, Kopfzeilen sortieren mit einem Klick. */
+/**
+ * Tabelle: Titel vorn, Kopfzeilen sortieren mit einem Klick. Mit `selectable` steht davor eine
+ * Checkbox-Spalte für Sammelaktionen (braucht einen umgebenden `BulkSelection`-Rahmen).
+ */
 export function TableLayout({
   records,
   properties,
   sorts,
   onSort,
+  selectable = false,
 }: {
   records: DbRecord[]
   properties: Property[]
   sorts: Sort[]
   onSort: (field: string) => void
+  selectable?: boolean
 }) {
   const head = (key: string, label: string, numeric = false) => {
     const sort = sorts[0]?.field === key ? sorts[0] : undefined
@@ -63,6 +69,11 @@ export function TableLayout({
       <table className="w-full border-collapse text-sm">
         <thead>
           <tr>
+            {selectable && (
+              <th scope="col" className="h-9 w-px border-b pr-0 pl-3">
+                <SelectAllCheckbox ids={records.map((r) => r.id)} />
+              </th>
+            )}
             {head("title", "Name")}
             {properties.map((p) =>
               head(p.key, p.name, p.type === "number" || p.type === "currency")
@@ -72,6 +83,11 @@ export function TableLayout({
         <tbody>
           {records.map((r) => (
             <tr key={r.id} className="group border-b hover:bg-muted/50">
+              {selectable && (
+                <td className="w-px py-2 pr-0 pl-3 align-middle">
+                  <RowCheckbox id={r.id} label={r.title} />
+                </td>
+              )}
               <td className="max-w-80 px-3 py-2">
                 <Link
                   href={r.href}
