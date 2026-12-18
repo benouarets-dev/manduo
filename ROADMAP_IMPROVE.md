@@ -8,7 +8,7 @@
 
 | Phase | Ziel | Status | Abhängigkeit |
 |---|---|---|---|
-| [I0 – Live-Abnahme](#i0--live-abnahme) | Alles statisch Geprüfte einmal im Browser bestätigen | 🟡 in Arbeit | devcmd (NB-UNIX001) |
+| [I0 – Live-Abnahme](#i0--live-abnahme) | Alles statisch Geprüfte einmal im Browser bestätigen | 🟢 fertig | devcmd (NB-UNIX001) |
 | [I1 – Automatische Wächter](#i1--automatische-wächter) | Rückfälle verhindern, ohne dass jemand daran denken muss | 🟡 in Arbeit | – (Teile brauchen I0-Umgebung) |
 | [I2 – Einheitliche Bausteine](#i2--einheitliche-bausteine) | Weniger Sonderwege, gleiches Verhalten überall | 🟢 fertig | – |
 | [I3 – Abläufe und Rückmeldungen](#i3--abläufe-und-rückmeldungen) | Häufige Wege schneller und klarer | 🟡 in Arbeit | I0 für Messungen |
@@ -43,8 +43,8 @@ Testumgebung seit 2026-12-18: Postgres per `devcmd compose` auf NB-UNIX001 (Port
 
 - [x] axe (WCAG 2.2 AA) über 32 Verwaltungsseiten, Dunkelmodus und Detailseiten mit Daten – 0 Befunde; Best Practices auf fünf Kernseiten – 0 Befunde
 - [x] Fokus-Probe Verwaltung – 0 Befunde
-- [ ] Administration und öffentliche Seiten (Buchung, Hilfe, Status) mit axe
-- [ ] Portal mit echtem Kundenzugang (die frische Datenbank hat noch keinen Portalnutzer)
+- [x] Administration (8 Seiten) und öffentliche Seiten (Buchung, Hilfe, Status, Registrierung, Rechtliches) mit axe, hell und dunkel – 0 Befunde
+- [x] Portal mit echtem Kundenzugang (Portalnutzer per Einladung angelegt): 19 Seiten axe, Dunkelmodus und Fokus – 0 Befunde
 - Gezielte Prüfung (Chrome, Playwright):
   - [x] Kalender mit deutscher Sprache (Dezember, Mo–So)
   - [x] Artikel-Dialog: Pflichtfeld, ⌘S prüft und fokussiert das leere Feld, Meldung nur einmal
@@ -55,14 +55,14 @@ Testumgebung seit 2026-12-18: Postgres per `devcmd compose` auf NB-UNIX001 (Port
   - [x] Kundenseite: Umsatzdiagramm lädt im Reiter „Analysen“ nach
   - [x] iPhone: Suchfeld 16 px (kein Zoom); 404-Seite deutsch; keine Laufzeitfehler
   - Gefunden und behoben: Zeilen-Checkboxen hießen nur „Auswählen“ (jetzt mit Zeilenname); ⌥⇧N fand auf sechs Seiten keine Hauptaktion
-  - [ ] Dunkelmodus: Senden-Knopf, Studio-Chip (Sichtprüfung)
+  - [x] Dunkelmodus: Angebots-Studio und Schalter sauber (Senden-Knopf des Assistenten nicht prüfbar, kein KI-Dienst angebunden)
   - [ ] Signatur-Editor: Link/Bild-Feld behält die Textauswahl (braucht verbundenes Postfach; Safari, Firefox)
-  - [ ] Fehlerseiten (Verwaltung, Portal, global) gezielt auslösen
-  - [ ] Ladeplatzhalter flackert nicht bei schnellen Seiten
-  - [ ] Schmale Felder am iPhone (Board-Karten, Automationen)
+  - [x] Fehlerseiten bei ausgefallener API: Verwaltung, Portal und Buchung zeigen „Etwas ist schiefgelaufen“ mit „Erneut versuchen“; Statusseite meldet „Eingeschränkter Betrieb“
+  - [x] Ladeplatzhalter: blitzte bei ~0,5 s Ladezeit kurz halb sichtbar auf; Verzögerung auf 0,3 s erhöht
+  - [x] Schmale Felder am iPhone passen (Board-Karten, Automationen); dabei gefunden: Spaltenwahl auf Board-Karten war auf Touch unsichtbar – behoben, ebenso Aktionen in Benachrichtigungen
   - [ ] Passwortmanager bietet in Schlüsselfeldern nichts an (manuell)
   - [ ] Klickflächen: X auf Signaturfeldern, Ziehgriff der Auswertungskacheln
-- [ ] **Ergebnis:** Prüfprotokoll mit Datum, Browsern und Befunden aktualisiert
+- [x] **Ergebnis:** [Prüfprotokoll](docs/compliance/barrierefreiheit-wcag.md) mit Datum, Browsern und Befunden aktualisiert. Manuelle Restpunkte (Signatur-Editor, Passwortmanager, Klickflächen ohne Testdaten, Safari/Firefox) wandern nach I6
 
 ## I1 – Automatische Wächter
 
@@ -127,6 +127,7 @@ Ziel: Gefühlt sofortige Seitenwechsel.
 Ziel: Barrierefreiheit belegbar, bevor B2C-Kunden produktiv zahlen.
 
 - [ ] Manuelle Screenreader-Durchläufe: VoiceOver (macOS, iOS), NVDA (Windows) über den B2C-Kernprozess
+- [ ] Manuelle Restpunkte aus I0: Safari und Firefox, Passwortmanager in Schlüsselfeldern, Signatur-Editor mit verbundenem Postfach (Textauswahl beim Link), Klickflächen auf Signaturfeldern und Auswertungskacheln
 - [x] [Prüfprotokoll](docs/compliance/barrierefreiheit-wcag.md) auf den Stand Dezember 2026 gebracht (mit Kennzeichnung live/statisch)
 - [ ] Juristische Klärung der BFSG-Anwendbarkeit (Portal mit Online-Zahlung für Verbraucher)
 - [ ] Erklärung zur Barrierefreiheit auf der Produktivdomain mit Feedback-Weg
