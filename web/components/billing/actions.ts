@@ -433,13 +433,32 @@ export async function matchInstallment(
 
 export async function recordInvoicePayment(
   invoiceId: string,
-  amountCents: number
+  amountCents: number,
+  _?: FormState,
+  form?: FormData
 ) {
-  return submit({}, () =>
+  // Tag des Zahlungseingangs (Zuflussprinzip der EÜR); leer heißt heute.
+  const paidOn = String(form?.get("paidOn") ?? "").trim()
+  return submit({ paidOn }, () =>
     api(`/v1/invoices/${encodeURIComponent(invoiceId)}/payment`, {
       method: "POST",
-      body: { amountCents },
+      body: { amountCents, ...(paidOn && { paidOn }) },
     })
+  )
+}
+
+export async function setInvoicePaymentDate(
+  invoiceId: string,
+  paymentId: string,
+  _: FormState,
+  form: FormData
+) {
+  const values = read(form, ["paidOn"])
+  return submit(values, () =>
+    api(
+      `/v1/invoices/${encodeURIComponent(invoiceId)}/payments/${encodeURIComponent(paymentId)}`,
+      { method: "PATCH", body: { paidOn: values.paidOn } }
+    )
   )
 }
 

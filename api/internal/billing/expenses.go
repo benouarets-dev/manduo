@@ -41,20 +41,24 @@ type Expense struct {
 	CostCenterName   string     `json:"costCenterName,omitempty"`
 	PaymentAccountID *uuid.UUID `json:"paymentAccountId"`
 	// PaidPrivately: aus privatem Geld bezahlt (Privateinlage), ohne betriebliches Konto.
-	PaidPrivately   bool          `json:"paidPrivately"`
-	Tags            []string      `json:"tags"`
-	Items           []ExpenseItem `json:"items"`
-	NetCents        int64         `json:"netCents"`
-	TaxRate         int64         `json:"taxRate"`
-	TaxCents        int64         `json:"taxCents"`
-	GrossCents      int64         `json:"grossCents"`
-	Status          string        `json:"status"` // draft | open | paid
-	Reference       string        `json:"reference"`
-	Note            string        `json:"note"`
-	HasReceipt      bool          `json:"hasReceipt"`
-	ReceiptFilename string        `json:"receiptFilename,omitempty"`
-	ReceiptMime     string        `json:"receiptMime,omitempty"`
-	CreatedAt       time.Time     `json:"createdAt"`
+	PaidPrivately bool          `json:"paidPrivately"`
+	Tags          []string      `json:"tags"`
+	Items         []ExpenseItem `json:"items"`
+	NetCents      int64         `json:"netCents"`
+	TaxRate       int64         `json:"taxRate"`
+	TaxCents      int64         `json:"taxCents"`
+	GrossCents    int64         `json:"grossCents"`
+	Status        string        `json:"status"` // draft | open | paid
+	// PaidOn: Tag der Bezahlung (Abfluss bzw. Zufluss für die EÜR), nur bei Status paid.
+	PaidOn *string `json:"paidOn"`
+	// PaidOnEstimated: Datum nachträglich geschätzt (Altbestand); sollte geprüft werden.
+	PaidOnEstimated bool      `json:"paidOnEstimated"`
+	Reference       string    `json:"reference"`
+	Note            string    `json:"note"`
+	HasReceipt      bool      `json:"hasReceipt"`
+	ReceiptFilename string    `json:"receiptFilename,omitempty"`
+	ReceiptMime     string    `json:"receiptMime,omitempty"`
+	CreatedAt       time.Time `json:"createdAt"`
 }
 
 // ExpenseInput legt einen neuen Beleg an oder aktualisiert ihn.
@@ -74,8 +78,10 @@ type ExpenseInput struct {
 	NetCents         int64         `json:"netCents"`
 	TaxRate          int64         `json:"taxRate"`
 	Status           string        `json:"status"`
-	Reference        string        `json:"reference"`
-	Note             string        `json:"note"`
+	// PaidOn: Tag der Bezahlung (YYYY-MM-DD); leer heißt Belegdatum bzw. bisheriges Datum.
+	PaidOn    string `json:"paidOn,omitempty"`
+	Reference string `json:"reference"`
+	Note      string `json:"note"`
 }
 
 const selectExpense = `
@@ -85,7 +91,7 @@ SELECT e.id, e.voucher_type, e.title, e.vendor, e.category,
        to_char(e.due_date, 'YYYY-MM-DD'),
        e.cost_center_id, coalesce(cc.name, ''), e.payment_account_id, e.paid_privately,
        e.tags, e.items, e.net_cents, e.tax_rate, e.tax_cents, e.gross_cents,
-       e.status, e.reference, e.note,
+       e.status, to_char(e.paid_on, 'YYYY-MM-DD'), e.paid_on_estimated, e.reference, e.note,
        (e.receipt_key IS NOT NULL OR (e.receipt_data IS NOT NULL AND octet_length(e.receipt_data) > 0)),
        e.receipt_filename, e.receipt_mime, e.created_at
 FROM expenses e
@@ -99,7 +105,7 @@ func scanExpense(row pgx.CollectableRow) (e Expense, err error) {
 		&e.ExpenseDate, &e.DeliveryDate, &e.DueDate,
 		&e.CostCenterID, &e.CostCenterName, &e.PaymentAccountID, &e.PaidPrivately,
 		&e.Tags, &itemsRaw, &e.NetCents, &e.TaxRate, &e.TaxCents, &e.GrossCents,
-		&e.Status, &e.Reference, &e.Note,
+		&e.Status, &e.PaidOn, &e.PaidOnEstimated, &e.Reference, &e.Note,
 		&e.HasReceipt, &e.ReceiptFilename, &e.ReceiptMime, &e.CreatedAt,
 	)
 	if err != nil {
@@ -314,6 +320,10 @@ func CreateExpense(ctx context.Context, tx pgx.Tx, a database.Actor, in ExpenseI
 	if err != nil {
 		return Expense{}, err
 	}
+	paidOn, err := parsePaidOn(in.PaidOn, "paidOn")
+	if err != nil {
+		return Expense{}, err
+	}
 	itemsJSON, err := json.Marshal(items)
 	if err != nil {
 		return Expense{}, err
@@ -329,15 +339,16 @@ func CreateExpense(ctx context.Context, tx pgx.Tx, a database.Actor, in ExpenseI
 INSERT INTO expenses (
   tenant_id, voucher_type, title, vendor, category, expense_date, delivery_date, due_date,
   cost_center_id, payment_account_id, tags, items,
-  net_cents, tax_rate, tax_cents, gross_cents, status, reference, note, created_by, paid_privately
+  net_cents, tax_rate, tax_cents, gross_cents, status, reference, note, created_by, paid_privately, paid_on
 ) VALUES (
   $1, $2, $3, $4, $5, $6::date, $7::text::date, $8::text::date,
   $9, $10, $11, $12,
-  $13, $14, $15, $16, $17, $18, $19, $20, $21
+  $13, $14, $15, $16, $17, $18, $19, $20, $21,
+  CASE WHEN $17 = 'paid' THEN coalesce($22::text::date, $6::date) END
 ) RETURNING id`,
 		a.TenantID, in.VoucherType, in.Title, in.Vendor, in.Category, in.ExpenseDate, in.DeliveryDate, in.DueDate,
 		in.CostCenterID, in.PaymentAccountID, in.Tags, itemsJSON,
-		netCents, in.TaxRate, taxCents, grossCents, in.Status, in.Reference, in.Note, createdBy, in.PaidPrivately,
+		netCents, in.TaxRate, taxCents, grossCents, in.Status, in.Reference, in.Note, createdBy, in.PaidPrivately, paidOn,
 	).Scan(&id)
 	if err != nil {
 		return Expense{}, err
@@ -366,6 +377,10 @@ func UpdateExpense(ctx context.Context, tx pgx.Tx, a database.Actor, id uuid.UUI
 	if err != nil {
 		return Expense{}, err
 	}
+	paidOn, err := parsePaidOn(in.PaidOn, "paidOn")
+	if err != nil {
+		return Expense{}, err
+	}
 	itemsJSON, err := json.Marshal(items)
 	if err != nil {
 		return Expense{}, err
@@ -376,12 +391,14 @@ SET voucher_type = $3, title = $4, vendor = $5, category = $6,
     expense_date = $7::date, delivery_date = $8::text::date, due_date = $9::text::date,
     cost_center_id = $10, payment_account_id = $11, tags = $12, items = $13,
     net_cents = $14, tax_rate = $15, tax_cents = $16, gross_cents = $17,
-    status = $18, reference = $19, note = $20, paid_privately = $21
+    status = $18, reference = $19, note = $20, paid_privately = $21,
+    paid_on = CASE WHEN $18 = 'paid' THEN coalesce($22::text::date, paid_on, $7::date) END,
+    paid_on_estimated = $18 = 'paid' AND $22::text IS NULL AND paid_on_estimated
 WHERE tenant_id = $1 AND id = $2`,
 		a.TenantID, id, in.VoucherType, in.Title, in.Vendor, in.Category,
 		in.ExpenseDate, in.DeliveryDate, in.DueDate,
 		in.CostCenterID, in.PaymentAccountID, in.Tags, itemsJSON,
-		netCents, in.TaxRate, taxCents, grossCents, in.Status, in.Reference, in.Note, in.PaidPrivately)
+		netCents, in.TaxRate, taxCents, grossCents, in.Status, in.Reference, in.Note, in.PaidPrivately, paidOn)
 	if err != nil {
 		return Expense{}, err
 	}

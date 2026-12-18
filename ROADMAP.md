@@ -35,6 +35,7 @@
 | [M23 – KI-Assistent (Add-on)](#m23--ki-assistent-add-on) | 🟡 in Arbeit | M11, opngw M30 |
 | [M24 – Mac-App (SwiftUI)](#m24--mac-app-swiftui) | ⚪ offen | Web-Oberfläche im Notion-Stil |
 | [M25 – Offenes Datenmodell und Apps](#m25--offenes-datenmodell-und-apps) | 🟡 in Arbeit | M8, CRM-Pakete |
+| [M26 – EÜR in Manduo](#m26--eür-in-manduo) | 🟡 in Arbeit | M5, M14 |
 | [Später](#später) | ⚪ offen | – |
 
 Legende: ⚪ offen · 🟡 in Arbeit · 🟢 fertig · ⏸️ zurückgestellt
@@ -436,6 +437,21 @@ Die Signaturstufe und die benötigten Funktionen werden für die gewählte Betri
 - [x] Feste Detailseiten im Jira-Stil: Ticket mit Detail-Panel (Status, Priorität, Zuständig direkt änderbar) und eigenen Feldern darunter; Projekt mit Reiter „Übersicht“ (Zeiten, Aufgabenfortschritt, festes Detail-Panel mit eigenen Feldern) vor Board, Meilensteinen, Zeiten und Abrechnung
 - [x] Reihenfolge eigener Felder festlegen (`PUT /v1/objects/{object}/fields/order`, Einstellungen → Datenmodell); gilt auf allen Detailseiten
 - [ ] Bereinigung von Werten gelöschter Datensätze
+
+## M26 – EÜR in Manduo
+
+Einnahmen-Überschuss-Rechnung direkt in Manduo (Zuflussprinzip, § 11 EStG), beschlossen am
+2026-12-18. Bisher stand die EÜR unter „Nicht im Umfang“.
+
+- [x] Zahlungsbuch: jeder Zahlungseingang einer Rechnung mit Datum und Herkunft (manuell, Bankabgleich, Online-, Kartenzahlung, Erstattung); Datenbank-Trigger gleicht Wege ohne Buchung (etwa sevDesk) geschätzt aus; Ausgaben mit Bezahldatum; Altbestand geschätzt und gekennzeichnet, Datum korrigierbar
+- [ ] EÜR-Auswertung je Jahr: Betriebseinnahmen und -ausgaben nach Zahlungsdatum, USt und Vorsteuer getrennt, Gewinn; Regel „10 Tage“ für regelmäßig wiederkehrende Zahlungen; Umbuchungen, Privatentnahmen und -einlagen außen vor; Kleinunternehmer ohne USt
+- [ ] Startseite rechnet Gewinn nach Zufluss statt nach Rechnungsdatum
+- [ ] Anlage EÜR: SKR03/04-Konten den Zeilen zuordnen, Übersicht je Zeile mit Belegen, Ausgabe als PDF und CSV
+- [ ] DATEV-Export um Ausgaben ergänzen
+- [ ] Anlagenverzeichnis: Anlagen ab 800 € netto mit linearer AfA, GWG-Sofortabschreibung, Sammelposten optional
+- [ ] Steuer-Testkatalog um EÜR-Fälle erweitern, Abnahme durch Steuerberatung
+- [ ] **Ergebnis:** Anlage EÜR eines Jahres vollständig aus Manduo, abgestimmt mit der Steuerberatung
+- Später: direkte Übermittlung an ELSTER (ERiC)
 
 ## Später
 

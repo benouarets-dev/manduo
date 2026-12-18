@@ -518,6 +518,9 @@ FOR UPDATE`, a.TenantID, out.InvoiceID).Scan(&grossCents, &paidCents); err != ni
 	} else if nextPaid > 0 {
 		nextInvStatus = "partially_paid"
 	}
+	if err := bookInvoicePayment(ctx, tx, a, out.InvoiceID, nextPaid-paidCents, nil, "refund", nil, &out.ID); err != nil {
+		return OnlinePayment{}, err
+	}
 	if _, err := tx.Exec(ctx, `UPDATE invoices SET paid_cents = $3, status = $4 WHERE tenant_id = $1 AND id = $2`,
 		a.TenantID, out.InvoiceID, nextPaid, nextInvStatus); err != nil {
 		return OnlinePayment{}, err
@@ -573,6 +576,14 @@ FOR UPDATE`, actor.TenantID, out.InvoiceID).Scan(&issuer, &grossCents, &paidCent
 	}
 	if invStatus == "cancelled" {
 		nextInvStatus = invStatus
+	}
+	var paidOn *string
+	if paidAt != nil {
+		day := paidAt.In(berlin()).Format(time.DateOnly)
+		paidOn = &day
+	}
+	if err := bookInvoicePayment(ctx, tx, actor, out.InvoiceID, nextPaid-paidCents, paidOn, "online", nil, &out.ID); err != nil {
+		return err
 	}
 	if _, err := tx.Exec(ctx, `
 UPDATE invoices SET paid_cents = $3, status = $4 WHERE tenant_id = $1 AND id = $2`,

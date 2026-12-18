@@ -317,6 +317,9 @@ ON CONFLICT (tenant_id,provider,external_id) DO NOTHING RETURNING id`,
 		if next >= gross {
 			nextStatus = "paid"
 		}
+		if err := bookInvoicePayment(ctx, tx, a, invoice, next-paid, nil, "card", nil, &paymentID); err != nil {
+			return err
+		}
 		if _, err := tx.Exec(ctx, `UPDATE invoices SET paid_cents=$3,status=$4 WHERE tenant_id=$1 AND id=$2`,
 			a.TenantID, invoice, next, nextStatus); err != nil {
 			return err

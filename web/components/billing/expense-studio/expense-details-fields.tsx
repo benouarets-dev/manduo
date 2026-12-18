@@ -32,6 +32,9 @@ export function ExpenseDetailsFields({
   onTitleChange,
   dueDate,
   onDueDateChange,
+  paidOn,
+  onPaidOnChange,
+  paidOnEstimated,
   costCenters,
   costCenterId,
   onCostCenterIdChange,
@@ -61,6 +64,10 @@ export function ExpenseDetailsFields({
   onTitleChange: (value: string) => void
   dueDate: string
   onDueDateChange: (value: string) => void
+  /** Tag der Bezahlung (Abfluss für die EÜR); leer heißt Belegdatum. */
+  paidOn: string
+  onPaidOnChange: (value: string) => void
+  paidOnEstimated: boolean
   costCenters: CostCenter[]
   costCenterId: string
   onCostCenterIdChange: (value: string) => void
@@ -145,6 +152,26 @@ export function ExpenseDetailsFields({
             value={dueDate}
             onValueChange={onDueDateChange}
           />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor="studio-paid-on">
+            {voucherType === "income" ? "Eingegangen am" : "Bezahlt am"}
+          </Label>
+          <DateInput
+            id="studio-paid-on"
+            value={paidOn}
+            onValueChange={onPaidOnChange}
+            aria-describedby="studio-paid-on-hint"
+          />
+          <p id="studio-paid-on-hint" className="text-xs text-muted-foreground">
+            {paidOnEstimated
+              ? "Geschätzt aus dem Belegdatum – bitte prüfen. "
+              : ""}
+            Zählt beim Fertigstellen für die EÜR; leer heißt Belegdatum.
+          </p>
         </div>
       </div>
 

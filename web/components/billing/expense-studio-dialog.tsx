@@ -118,6 +118,7 @@ function ExpenseStudioForm({
     expense?.deliveryDate ?? ""
   )
   const [dueDate, setDueDate] = React.useState(expense?.dueDate ?? "")
+  const [paidOn, setPaidOn] = React.useState(expense?.paidOn ?? "")
   const [vendor, setVendor] = React.useState(expense?.vendor ?? "")
   const [costCenterId, setCostCenterId] = React.useState(
     expense?.costCenterId ?? ""
@@ -329,6 +330,7 @@ function ExpenseStudioForm({
             netCents: computed.totalNet,
             taxRate: primaryTaxRate,
             status: targetStatus,
+            ...(targetStatus === "paid" && paidOn && { paidOn }),
             reference: reference.trim(),
             note: note.trim(),
           },
@@ -492,6 +494,9 @@ function ExpenseStudioForm({
             onReferenceChange={setReference}
             expenseDate={expenseDate}
             onExpenseDateChange={setExpenseDate}
+            paidOn={paidOn}
+            onPaidOnChange={setPaidOn}
+            paidOnEstimated={Boolean(expense?.paidOnEstimated)}
             vendor={vendor}
             onVendorChange={setVendor}
             vendorSuggestions={vendorSuggestions}

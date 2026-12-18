@@ -6616,6 +6616,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/invoices/{id}/payments": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        /** @description Zahlungsbuch der Rechnung (Grundlage der EÜR nach dem Zuflussprinzip). */
+        get: operations["listInvoicePayments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/invoices/{id}/payments/{payment}": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+                payment: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Korrigiert das Datum eines Zahlungseingangs; danach gilt es nicht mehr als geschätzt. */
+        patch: operations["setInvoicePaymentDate"];
+        trace?: never;
+    };
     "/v1/invoices/{id}/xrechnung": {
         parameters: {
             query?: never;
@@ -15446,6 +15491,20 @@ export interface components {
             taxCents: number;
             grossCents: number;
         };
+        InvoicePayment: {
+            /** Format: uuid */
+            id: string;
+            /** @description Negativ bei Erstattungen */
+            amountCents: number;
+            /** Format: date */
+            paidOn: string;
+            /** @enum {string} */
+            source: "manual" | "bank" | "online" | "card" | "refund" | "adjustment" | "backfill";
+            /** @description Datum nachträglich geschätzt; sollte geprüft werden */
+            estimated: boolean;
+            /** Format: date-time */
+            createdAt: string;
+        };
         Expense: {
             /** Format: uuid */
             id: string;
@@ -15475,6 +15534,13 @@ export interface components {
             grossCents: number;
             /** @enum {string} */
             status: "draft" | "open" | "paid";
+            /**
+             * Format: date
+             * @description Tag der Bezahlung (nur bei Status paid)
+             */
+            paidOn: string | null;
+            /** @description Datum nachträglich geschätzt */
+            paidOnEstimated: boolean;
             reference: string;
             note: string;
             hasReceipt: boolean;
@@ -15506,6 +15572,11 @@ export interface components {
             taxRate?: number;
             /** @enum {string} */
             status?: "draft" | "open" | "paid";
+            /**
+             * Format: date
+             * @description Tag der Bezahlung; leer heißt Belegdatum bzw. bisheriges Datum
+             */
+            paidOn?: string;
             reference?: string;
             note?: string;
         };
@@ -28749,6 +28820,11 @@ export interface operations {
             content: {
                 "application/json": {
                     amountCents: number;
+                    /**
+                     * Format: date
+                     * @description Tag des Zahlungseingangs; leer heißt heute
+                     */
+                    paidOn?: string;
                 };
             };
         };
@@ -28760,6 +28836,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Invoice"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listInvoicePayments: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["InvoicePayment"][];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    setInvoicePaymentDate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+                payment: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date */
+                    paidOn: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoicePayment"];
                 };
             };
             default: components["responses"]["Problem"];

@@ -3525,9 +3525,26 @@ paths:
     parameters: [{ $ref: "#/components/parameters/Tenant" }, { $ref: "#/components/parameters/ID" }]
     post:
       operationId: recordInvoicePayment
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [amountCents], properties: { amountCents: { type: integer } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [amountCents], properties: { amountCents: { type: integer }, paidOn: { type: string, format: date, description: "Tag des Zahlungseingangs; leer heißt heute" } } } } } }
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Invoice" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/invoices/{id}/payments:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }, { $ref: "#/components/parameters/ID" }]
+    get:
+      operationId: listInvoicePayments
+      description: Zahlungsbuch der Rechnung (Grundlage der EÜR nach dem Zuflussprinzip).
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/InvoicePayment" } } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/invoices/{id}/payments/{payment}:
+    parameters: [{ $ref: "#/components/parameters/Tenant" }, { $ref: "#/components/parameters/ID" }, { name: payment, in: path, required: true, schema: { type: string, format: uuid } }]
+    patch:
+      operationId: setInvoicePaymentDate
+      description: Korrigiert das Datum eines Zahlungseingangs; danach gilt es nicht mehr als geschätzt.
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [paidOn], properties: { paidOn: { type: string, format: date } } } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/InvoicePayment" } } } }
         default: { $ref: "#/components/responses/Problem" }
   /v1/invoices/{id}/xrechnung:
     parameters: [{ $ref: "#/components/parameters/Tenant" }, { $ref: "#/components/parameters/ID" }]
@@ -9920,9 +9937,19 @@ components:
         taxRate: { type: integer }
         taxCents: { type: integer }
         grossCents: { type: integer }
+    InvoicePayment:
+      type: object
+      required: [id, amountCents, paidOn, source, estimated, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        amountCents: { type: integer, description: Negativ bei Erstattungen }
+        paidOn: { type: string, format: date }
+        source: { type: string, enum: [manual, bank, online, card, refund, adjustment, backfill] }
+        estimated: { type: boolean, description: Datum nachträglich geschätzt; sollte geprüft werden }
+        createdAt: { type: string, format: date-time }
     Expense:
       type: object
-      required: [id, voucherType, title, vendor, category, expenseDate, deliveryDate, dueDate, costCenterId, paymentAccountId, tags, items, netCents, taxRate, taxCents, grossCents, status, reference, note, hasReceipt, createdAt]
+      required: [id, voucherType, title, vendor, category, expenseDate, deliveryDate, dueDate, costCenterId, paymentAccountId, tags, items, netCents, taxRate, taxCents, grossCents, status, paidOn, paidOnEstimated, reference, note, hasReceipt, createdAt]
       properties:
         id: { type: string, format: uuid }
         voucherType: { type: string, enum: [expense, income] }
@@ -9943,6 +9970,8 @@ components:
         taxCents: { type: integer }
         grossCents: { type: integer }
         status: { type: string, enum: [draft, open, paid] }
+        paidOn: { type: [string, "null"], format: date, description: Tag der Bezahlung (nur bei Status paid) }
+        paidOnEstimated: { type: boolean, description: Datum nachträglich geschätzt }
         reference: { type: string }
         note: { type: string }
         hasReceipt: { type: boolean }
@@ -9967,6 +9996,7 @@ components:
         netCents: { type: integer }
         taxRate: { type: integer }
         status: { type: string, enum: [draft, open, paid] }
+        paidOn: { type: string, format: date, description: "Tag der Bezahlung; leer heißt Belegdatum bzw. bisheriges Datum" }
         reference: { type: string }
         note: { type: string }
     ReceiptScanResult:

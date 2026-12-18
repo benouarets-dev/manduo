@@ -1,3 +1,4 @@
+import { InvoicePayments } from "@/components/billing/invoice-payments"
 import { DownloadIcon, PencilIcon, ReceiptTextIcon } from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
@@ -30,6 +31,7 @@ import {
   load,
   type Customer,
   type Invoice,
+  type InvoicePayment,
   type InvoiceReminder,
   type Me,
 } from "@/lib/api"
@@ -59,6 +61,15 @@ export default async function Page({ params }: PageProps<"/invoices/[id]">) {
         )
       )
   const reminders = reminderList?.items ?? []
+  // Zahlungsbuch (EÜR): nur mit Abrechnungsrecht sichtbar.
+  const paymentList =
+    draft || !canBill(me)
+      ? null
+      : await optionalFeature(
+          api<{ items: InvoicePayment[] }>(
+            `/v1/invoices/${encodeURIComponent(id)}/payments`
+          )
+        )
   const nextLevel = (reminders.at(-1)?.level ?? 0) + 1
   const nextLabel = reminderLabels[nextLevel - 1]
   const canCreateReminder = Boolean(canRemind && reminderList && nextLabel)
@@ -197,6 +208,12 @@ export default async function Page({ params }: PageProps<"/invoices/[id]">) {
           positions={positions}
           totals={totals}
           taxNote={taxNote}
+        />
+        <InvoicePayments
+          invoiceId={id}
+          currency={invoice.currency}
+          payments={paymentList?.items ?? []}
+          canEdit={!me.managed && canBill(me)}
         />
         {(canCreateReminder || reminders.length > 0) && (
           <section

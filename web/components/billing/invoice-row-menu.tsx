@@ -1,5 +1,7 @@
 "use client"
 
+import { DateField } from "@/components/field"
+import { todayISO } from "@/lib/dates"
 import {
   AlertTriangleIcon,
   BanIcon,
@@ -120,9 +122,7 @@ export function InvoiceRowMenu({
           </DropdownMenuLinkItem>
           {canIssue && (
             <DropdownMenuLinkItem
-              render={
-                <Link href={`/invoices?${editParams}`} scroll={false} />
-              }
+              render={<Link href={`/invoices?${editParams}`} scroll={false} />}
             >
               <PencilIcon aria-hidden /> Entwurf bearbeiten
             </DropdownMenuLinkItem>
@@ -195,7 +195,17 @@ export function InvoiceRowMenu({
                   </SubmitButton>
                 </DialogFooter>
               }
-            />
+            >
+              {/* Zahlungstag zählt für die EÜR (Zuflussprinzip). */}
+              {selected === "pay" && (
+                <DateField
+                  name="paidOn"
+                  label="Zahlungseingang am"
+                  defaultValue={todayISO()}
+                  required
+                />
+              )}
+            </ActionForm>
           </DialogContent>
         )}
       </Dialog>

@@ -30,7 +30,7 @@ Anfrage → Angebot → Freigabe → Annahme/Unterschrift → Auftrag → Rechnu
 
 ### Nicht im Umfang (vorerst)
 
-- UStVA/ELSTER, EÜR, Anlagenverzeichnis und Kassenbuch
+- UStVA, ELSTER-Übermittlung und Kassenbuch (die EÜR samt Anlagenverzeichnis ist seit 2026-12-18 im Umfang, siehe ROADMAP M26)
 - Lohnabrechnung
 - Eigener Vertrauensdienst für qualifizierte Signaturen
 - Eigene Zahlungsabwicklung (kein Halten von Kundengeldern)
@@ -168,7 +168,7 @@ stateDiagram-v2
 | 1 | Angebote, Aufträge, Rechnungen, Storno, Gutschriften, Artikel, Nummernkreise, Vorlagen, E-Rechnung, offene Posten |
 | 2 | Mahnungen, wiederkehrende, Abschlags- und Schlussrechnungen, Lieferscheine, SEPA, DATEV-Export |
 | 3 | Eingangsbelege mit OCR, E-Rechnungsempfang, Banking und Zahlungsabgleich, Auswertungen |
-| Nein | UStVA/ELSTER, EÜR, Anlagen, Kassenbuch |
+| Nein | UStVA/ELSTER, Kassenbuch (EÜR und Anlagen baut Manduo selbst, M26) |
 
 ### 4.5 sevDesk-Spike
 

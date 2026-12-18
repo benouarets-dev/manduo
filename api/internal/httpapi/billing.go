@@ -437,6 +437,33 @@ func (s *server) billingRoutes(mux *http.ServeMux) {
 		inv, err := billing.RecordPayment(c.ctx, c.tx, c.actor, id, in)
 		return result{status: http.StatusOK, body: inv}, err
 	}))
+	// Zahlungsbuch einer Rechnung (Grundlage der EÜR) und Korrektur eines Zahlungsdatums.
+	mux.HandleFunc("GET /v1/invoices/{id}/payments", s.staff(identity.Role.CanBill, func(c call) (result, error) {
+		id, err := pathID(c, "id")
+		if err != nil {
+			return result{}, err
+		}
+		items, err := billing.ListInvoicePayments(c.ctx, c.tx, c.actor, id)
+		return result{status: http.StatusOK, body: map[string]any{"items": items}}, err
+	}))
+	mux.HandleFunc("PATCH /v1/invoices/{id}/payments/{payment}", s.staff(identity.Role.CanBill, func(c call) (result, error) {
+		id, err := pathID(c, "id")
+		if err != nil {
+			return result{}, err
+		}
+		payment, err := pathID(c, "payment")
+		if err != nil {
+			return result{}, err
+		}
+		var in struct {
+			PaidOn string `json:"paidOn"`
+		}
+		if err := decode(c, &in); err != nil {
+			return result{}, err
+		}
+		p, err := billing.SetInvoicePaymentDate(c.ctx, c.tx, c.actor, id, payment, in.PaidOn)
+		return result{status: http.StatusOK, body: p}, err
+	}))
 	mux.HandleFunc("GET /v1/invoices/{id}/pdf", s.staff(nobody, readable(documentPDF("invoice"))))
 	mux.HandleFunc("GET /v1/invoices/{id}/xrechnung", s.staff(nobody, readable(invoiceXRechnung)))
 	mux.HandleFunc("GET /v1/invoices/{id}/zugferd", s.staff(nobody, readable(invoiceZUGFeRD)))

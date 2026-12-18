@@ -89,6 +89,8 @@ type CreditNoteInput struct {
 
 type PaymentInput struct {
 	AmountCents int64 `json:"amountCents"`
+	// PaidOn: Tag des Zahlungseingangs (YYYY-MM-DD); leer heißt heute. Grundlage der EÜR.
+	PaidOn string `json:"paidOn,omitempty"`
 }
 
 // CalculateTotals berechnet Positionsnettos und rundet die Steuer je Steuersatz.
@@ -1042,6 +1044,15 @@ INSERT INTO invoices (
 
 // RecordPayment bucht eine Teil- oder Vollzahlung auf eine offene native Rechnung.
 func RecordPayment(ctx context.Context, tx pgx.Tx, a database.Actor, id uuid.UUID, in PaymentInput) (Invoice, error) {
+	return recordPayment(ctx, tx, a, id, in, "manual", nil)
+}
+
+// recordPayment verbucht einen Zahlungseingang mit Herkunft (manuell oder Bankabgleich).
+func recordPayment(ctx context.Context, tx pgx.Tx, a database.Actor, id uuid.UUID, in PaymentInput, source string, bankTransaction *uuid.UUID) (Invoice, error) {
+	paidOn, err := parsePaidOn(in.PaidOn, "paidOn")
+	if err != nil {
+		return Invoice{}, err
+	}
 	managed, err := database.Managed(ctx, tx, a)
 	if err != nil {
 		return Invoice{}, err
@@ -1072,6 +1083,9 @@ func RecordPayment(ctx context.Context, tx pgx.Tx, a database.Actor, id uuid.UUI
 	nextStatus := "partially_paid"
 	if nextPaid == inv.GrossCents {
 		nextStatus = "paid"
+	}
+	if err := bookInvoicePayment(ctx, tx, a, inv.ID, in.AmountCents, paidOn, source, bankTransaction, nil); err != nil {
+		return Invoice{}, err
 	}
 	if _, err := tx.Exec(ctx, `UPDATE invoices SET paid_cents = $3, status = $4 WHERE tenant_id = $1 AND id = $2`,
 		a.TenantID, inv.ID, nextPaid, nextStatus); err != nil {

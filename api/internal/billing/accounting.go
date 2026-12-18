@@ -672,8 +672,8 @@ RETURNING id`, a.TenantID, in.PaymentAccountID, in.BookingDate, in.Counterparty,
 
 func MatchBankTransaction(ctx context.Context, tx pgx.Tx, a database.Actor, id uuid.UUID, in BankTransactionMatchInput) (BankTransaction, error) {
 	var amt int64
-	var kind string
-	if err := tx.QueryRow(ctx, `SELECT amount_cents, kind FROM bank_transactions WHERE tenant_id = $1 AND id = $2`, a.TenantID, id).Scan(&amt, &kind); err != nil {
+	var kind, booked string
+	if err := tx.QueryRow(ctx, `SELECT amount_cents, kind, to_char(booking_date, 'YYYY-MM-DD') FROM bank_transactions WHERE tenant_id = $1 AND id = $2`, a.TenantID, id).Scan(&amt, &kind, &booked); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return BankTransaction{}, customers.ErrNotFound
 		}
@@ -693,13 +693,16 @@ func MatchBankTransaction(ctx context.Context, tx pgx.Tx, a database.Actor, id u
 			return BankTransaction{}, ErrSubscriptionOnlineOnly
 		}
 		if amt > 0 && inv.Issuer == "manduo" && (inv.Status == "open" || inv.Status == "partially_paid") && inv.GrossCents > inv.PaidCents {
-			if _, err := RecordPayment(ctx, tx, a, *invID, PaymentInput{AmountCents: min(amt, inv.GrossCents-inv.PaidCents)}); err != nil {
+			if _, err := recordPayment(ctx, tx, a, *invID, PaymentInput{AmountCents: min(amt, inv.GrossCents-inv.PaidCents), PaidOn: booked}, "bank", &id); err != nil {
 				return BankTransaction{}, err
 			}
 		}
 	} else if in.ExpenseID != nil && *in.ExpenseID != uuid.Nil {
 		expID = in.ExpenseID
-		_, _ = tx.Exec(ctx, `UPDATE expenses SET status = 'paid' WHERE tenant_id = $1 AND id = $2 AND status = 'open'`, a.TenantID, *expID)
+		// Bezahlt am Buchungstag (Abfluss für die EÜR); ersetzt auch ein geschätztes Datum.
+		_, _ = tx.Exec(ctx, `
+UPDATE expenses SET status = 'paid', paid_on = $3::date, paid_on_estimated = false
+WHERE tenant_id = $1 AND id = $2 AND (status = 'open' OR paid_on IS NULL OR paid_on_estimated)`, a.TenantID, *expID, booked)
 	}
 	_, err := tx.Exec(ctx, `
 UPDATE bank_transactions
