@@ -11,7 +11,7 @@
 | [I0 – Live-Abnahme](#i0--live-abnahme) | Alles statisch Geprüfte einmal im Browser bestätigen | ⚪ offen | devcmd-Testfeature |
 | [I1 – Automatische Wächter](#i1--automatische-wächter) | Rückfälle verhindern, ohne dass jemand daran denken muss | 🟡 in Arbeit | – (Teile brauchen I0-Umgebung) |
 | [I2 – Einheitliche Bausteine](#i2--einheitliche-bausteine) | Weniger Sonderwege, gleiches Verhalten überall | 🟢 fertig | – |
-| [I3 – Abläufe und Rückmeldungen](#i3--abläufe-und-rückmeldungen) | Häufige Wege schneller und klarer | ⚪ offen | I0 für Messungen |
+| [I3 – Abläufe und Rückmeldungen](#i3--abläufe-und-rückmeldungen) | Häufige Wege schneller und klarer | 🟡 in Arbeit | I0 für Messungen |
 | [I4 – Mobil](#i4--mobil) | Handy als vollwertiger Arbeitsplatz | ⚪ offen | I0 |
 | [I5 – Leistung](#i5--leistung) | Spürbar schnellere Seiten | ⚪ offen | I0 |
 | [I6 – Nachweis und Recht](#i6--nachweis-und-recht) | Barrierefreiheit belegbar machen (BFSG) | 🟡 in Arbeit | I0, I1 |
@@ -84,12 +84,12 @@ Ziel: Gleiche Aufgabe, gleicher Baustein. Heute gibt es viele Eigenbauten mit ei
 
 Ziel: Weniger Klicks und Unsicherheit in den häufigsten Wegen.
 
-- [ ] Suchergebnisse ansagen („12 Treffer“) und sichtbar zählen
-- [ ] Speichern-Knöpfe: Fokus bleibt nach dem Absenden erhalten, ohne Doppel-Absenden zu riskieren
-- [ ] Ungespeicherte Änderungen: Warnung beim Schließen von Dialogen und Verlassen von Editoren
-- [ ] Leere Zustände einheitlich: Was ist das, erster Schritt, Hilfe-Link
-- [ ] Tastenkürzel-Übersicht (`?`) und Kürzel für Neu, Suche, Speichern
-- [ ] Mehrfachauswahl und Sammelaktionen in Listen (Rechnungen, Tickets, Kontakte)
+- [x] Suchergebnisse ansagen: nach Suche oder Filter „12 Treffer“ für Screenreader, sichtbar „1–25 von 120“; leere Treffer zeigen „Keine Treffer“ mit „Suche und Filter zurücksetzen“
+- [x] Speichern-Knöpfe: Fokus bleibt beim Absenden erhalten; ein zweites Absenden per Enter wird abgefangen
+- [x] Ungespeicherte Änderungen: Rückfrage „Änderungen verwerfen?“ beim Schließen von Angebot, Rechnung, Brief, Vertrag, Beleg, Kunde und allen `CreateDialog`s (Escape, Klick daneben, X, Abbrechen); offen: eigenständige Editorseiten (CMS, Dokumente) beim Verlassen
+- [x] Leere Zustände: Tabellen nutzen einheitlich `ListEmpty`; durch Suche oder Filter leere Listen sagen „Keine Treffer“ statt „Noch keine … angelegt“
+- [x] Tastenkürzel-Übersicht auf ⌘/ bzw. Strg+/ (nicht `?`, WCAG 2.1.4); Thema-Wechsel von Einzeltaste D auf ⌥⇧D verlegt. Offen: Kürzel für Neu und Speichern
+- [ ] Mehrfachauswahl und Sammelaktionen: Archivieren gab es für Kontakte, Tickets, Dokumente; jetzt auch Artikel, Auswahl wird angesagt. Offen: Rechnungen (Versand, Export) und Projekte – braucht neue Server-Aktionen
 - [ ] Ladeplatzhalter je Seitentyp (Liste, Detail, Editor) statt einem gemeinsamen
 - [ ] **Ergebnis:** Kernabläufe Anfrage → Angebot → Rechnung → Zahlung ohne Sackgasse durchgespielt
 

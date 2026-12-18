@@ -1,3 +1,4 @@
+import { BulkBar, BulkSelection } from "@/components/bulk-selection"
 import {
   ListIcon,
   PackageIcon,
@@ -158,128 +159,142 @@ export default async function Page({ searchParams }: PageProps<"/articles">) {
           icon: <ListIcon />,
           content: (
             <div className="flex flex-col gap-4">
-              <ListView>
-                <ListToolbar
-                  list="articles"
-                  extraFilters={
-                    categories.length > 0
-                      ? [
-                          {
-                            name: "category",
-                            label: "Kategorie",
-                            options: categories.map((cat): [string, string] => [
-                              cat.id,
-                              `${cat.name} (${cat.articleCount})`,
-                            ]),
-                          },
-                        ]
-                      : []
-                  }
-                />
-                <DataTable
-                  columns={[
-                    "Nummer",
-                    "Artikel",
-                    "Kategorie",
-                    "Einheit & Varianten",
-                    "Bestand",
-                    "Preis netto",
-                    "Status",
-                    ...(canEdit || canManageInventory ? [""] : []),
-                  ]}
-                  empty="Keine Artikel gefunden."
-                  rows={page.items.map((article) => [
-                    <span
-                      key="number"
-                      className="font-mono text-xs text-muted-foreground"
-                    >
-                      {article.number}
-                    </span>,
-                    <span key="name" className="font-medium">
-                      {article.name}
-                    </span>,
-                    article.categoryName ? (
-                      <Badge key="cat" variant="outline">
-                        {article.categoryName}
-                      </Badge>
-                    ) : (
-                      <span key="cat" className="text-muted-foreground">
-                        –
-                      </span>
-                    ),
-                    <span key="units" className="flex items-center gap-1.5">
-                      {article.unit || "–"}
-                      {article.unitVariants &&
-                        article.unitVariants.length > 0 && (
-                          <Tooltip>
-                            <TooltipTrigger
-                              render={
-                                <Badge
-                                  variant="secondary"
-                                  className="cursor-default text-xs font-normal tabular-nums"
-                                />
-                              }
-                            >
-                              {`+${article.unitVariants.length} ${
-                                article.unitVariants.length === 1
-                                  ? "Variante"
-                                  : "Varianten"
-                              }`}
-                            </TooltipTrigger>
-                            <TooltipContent className="flex flex-col gap-0.5 tabular-nums">
-                              {article.unitVariants.map((v, i) => (
-                                <span key={`${v.unit}-${i}`}>
-                                  {v.label ? `${v.label}: ` : ""}
-                                  {v.unit} ({formatQuantity(v.multiplierMilli)}
-                                  ×) · {formatCents(v.priceCents ?? 0)}
-                                </span>
-                              ))}
-                            </TooltipContent>
-                          </Tooltip>
-                        )}
-                    </span>,
-                    <span
-                      key="stock"
-                      className="font-mono text-xs whitespace-nowrap tabular-nums"
-                    >
-                      {article.totalStockMilli > 0 ? (
-                        <Badge variant="outline" className="font-mono">
-                          {formatQuantity(article.totalStockMilli)}{" "}
-                          {article.unit || "Stk"}
+              <BulkSelection>
+                <ListView>
+                  <ListToolbar
+                    list="articles"
+                    extraFilters={
+                      categories.length > 0
+                        ? [
+                            {
+                              name: "category",
+                              label: "Kategorie",
+                              options: categories.map(
+                                (cat): [string, string] => [
+                                  cat.id,
+                                  `${cat.name} (${cat.articleCount})`,
+                                ]
+                              ),
+                            },
+                          ]
+                        : []
+                    }
+                  />
+                  {canEdit && (
+                    <BulkBar
+                      entity="articles"
+                      noun={["Artikel", "Artikel"]}
+                      archived={params.archived === "true"}
+                    />
+                  )}
+                  <DataTable
+                    selectable={canEdit}
+                    rowKeys={page.items.map((article) => article.id)}
+                    columns={[
+                      "Nummer",
+                      "Artikel",
+                      "Kategorie",
+                      "Einheit & Varianten",
+                      "Bestand",
+                      "Preis netto",
+                      "Status",
+                      ...(canEdit || canManageInventory ? [""] : []),
+                    ]}
+                    empty="Keine Artikel gefunden."
+                    rows={page.items.map((article) => [
+                      <span
+                        key="number"
+                        className="font-mono text-xs text-muted-foreground"
+                      >
+                        {article.number}
+                      </span>,
+                      <span key="name" className="font-medium">
+                        {article.name}
+                      </span>,
+                      article.categoryName ? (
+                        <Badge key="cat" variant="outline">
+                          {article.categoryName}
                         </Badge>
                       ) : (
-                        <span className="text-muted-foreground">0</span>
-                      )}
-                    </span>,
-                    <span
-                      key="price"
-                      className="whitespace-nowrap tabular-nums"
-                    >
-                      {formatCents(article.priceCents)}
-                    </span>,
-                    <Badge
-                      key="status"
-                      variant={article.archivedAt ? "secondary" : "success"}
-                    >
-                      {article.archivedAt ? "Archiviert" : "Aktiv"}
-                    </Badge>,
-                    ...(canEdit || canManageInventory
-                      ? [
-                          <ArticleRowMenu
-                            key={article.id}
-                            article={article}
-                            allArticles={allArticles}
-                            categories={categories}
-                            warehouses={warehouses}
-                            canEdit={canEdit}
-                            canBookStock={canManageInventory}
-                          />,
-                        ]
-                      : []),
-                  ])}
-                />
-                <Pager total={page.total} />
-              </ListView>
+                        <span key="cat" className="text-muted-foreground">
+                          –
+                        </span>
+                      ),
+                      <span key="units" className="flex items-center gap-1.5">
+                        {article.unit || "–"}
+                        {article.unitVariants &&
+                          article.unitVariants.length > 0 && (
+                            <Tooltip>
+                              <TooltipTrigger
+                                render={
+                                  <Badge
+                                    variant="secondary"
+                                    className="cursor-default text-xs font-normal tabular-nums"
+                                  />
+                                }
+                              >
+                                {`+${article.unitVariants.length} ${
+                                  article.unitVariants.length === 1
+                                    ? "Variante"
+                                    : "Varianten"
+                                }`}
+                              </TooltipTrigger>
+                              <TooltipContent className="flex flex-col gap-0.5 tabular-nums">
+                                {article.unitVariants.map((v, i) => (
+                                  <span key={`${v.unit}-${i}`}>
+                                    {v.label ? `${v.label}: ` : ""}
+                                    {v.unit} (
+                                    {formatQuantity(v.multiplierMilli)}
+                                    ×) · {formatCents(v.priceCents ?? 0)}
+                                  </span>
+                                ))}
+                              </TooltipContent>
+                            </Tooltip>
+                          )}
+                      </span>,
+                      <span
+                        key="stock"
+                        className="font-mono text-xs whitespace-nowrap tabular-nums"
+                      >
+                        {article.totalStockMilli > 0 ? (
+                          <Badge variant="outline" className="font-mono">
+                            {formatQuantity(article.totalStockMilli)}{" "}
+                            {article.unit || "Stk"}
+                          </Badge>
+                        ) : (
+                          <span className="text-muted-foreground">0</span>
+                        )}
+                      </span>,
+                      <span
+                        key="price"
+                        className="whitespace-nowrap tabular-nums"
+                      >
+                        {formatCents(article.priceCents)}
+                      </span>,
+                      <Badge
+                        key="status"
+                        variant={article.archivedAt ? "secondary" : "success"}
+                      >
+                        {article.archivedAt ? "Archiviert" : "Aktiv"}
+                      </Badge>,
+                      ...(canEdit || canManageInventory
+                        ? [
+                            <ArticleRowMenu
+                              key={article.id}
+                              article={article}
+                              allArticles={allArticles}
+                              categories={categories}
+                              warehouses={warehouses}
+                              canEdit={canEdit}
+                              canBookStock={canManageInventory}
+                            />,
+                          ]
+                        : []),
+                    ])}
+                  />
+                  <Pager total={page.total} />
+                </ListView>
+              </BulkSelection>
             </div>
           ),
         }}

@@ -92,10 +92,17 @@ export function BulkBar({
   const bulk = React.useContext(BulkContext)
   const router = useRouter()
   const [busy, setBusy] = React.useState(false)
-  if (!bulk || bulk.selected.size === 0) return null
+  if (!bulk) return null
   const ids = [...bulk.selected]
   const n = ids.length
   const name = n === 1 ? noun[0] : noun[1]
+  // Die Ansage bleibt immer eingehängt, damit Screenreader jede Änderung hören.
+  const status = (
+    <span role="status" className="sr-only">
+      {n > 0 ? `${n} ${name} ausgewählt` : ""}
+    </span>
+  )
+  if (n === 0) return <>{status}</>
 
   async function run(archive: boolean, undo = false) {
     setBusy(true)
@@ -122,30 +129,33 @@ export function BulkBar({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-sm">
-      <span className="font-medium tabular-nums">
-        {n} {name} ausgewählt
-      </span>
-      <div className="ml-auto flex items-center gap-2">
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={busy}
-          onClick={() => run(!archived)}
-        >
-          {busy ? (
-            <Spinner />
-          ) : archived ? (
-            <ArchiveRestoreIcon aria-hidden />
-          ) : (
-            <ArchiveIcon aria-hidden />
-          )}
-          {archived ? "Wiederherstellen" : "Archivieren"}
-        </Button>
-        <Button size="sm" variant="ghost" onClick={bulk.clear}>
-          <XIcon aria-hidden /> Auswahl aufheben
-        </Button>
+    <>
+      {status}
+      <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-sm">
+        <span aria-hidden className="font-medium tabular-nums">
+          {n} {name} ausgewählt
+        </span>
+        <div className="ml-auto flex items-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={busy}
+            onClick={() => run(!archived)}
+          >
+            {busy ? (
+              <Spinner />
+            ) : archived ? (
+              <ArchiveRestoreIcon aria-hidden />
+            ) : (
+              <ArchiveIcon aria-hidden />
+            )}
+            {archived ? "Wiederherstellen" : "Archivieren"}
+          </Button>
+          <Button size="sm" variant="ghost" onClick={bulk.clear}>
+            <XIcon aria-hidden /> Auswahl aufheben
+          </Button>
+        </div>
       </div>
-    </div>
+    </>
   )
 }
