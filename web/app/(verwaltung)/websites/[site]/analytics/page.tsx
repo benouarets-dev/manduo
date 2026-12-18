@@ -394,13 +394,13 @@ analytics.trackEvent("cta_click", { location: "hero" })`}
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                               <div className="flex items-center gap-2">
-                                <span className="flex size-5 items-center justify-center rounded-full bg-muted font-mono text-[11px] font-semibold">
+                                <span className="flex size-5 items-center justify-center rounded-full bg-muted font-mono text-xs font-semibold">
                                   {idx + 1}
                                 </span>
                                 <span className="font-medium">
                                   {step.label}
                                 </span>
-                                <code className="rounded bg-muted/60 px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
+                                <code className="rounded bg-muted/60 px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
                                   {step.matchType}: {step.matchValue}
                                 </code>
                               </div>

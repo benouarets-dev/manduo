@@ -477,7 +477,7 @@ export function SessionView({
           )}
         </div>
         {footnote && (
-          <div className="px-2 pt-2 text-[11px] text-muted-foreground">
+          <div className="px-2 pt-2 text-xs text-muted-foreground">
             {footnote}
           </div>
         )}
@@ -1114,7 +1114,7 @@ function ApprovalCard({
               Rohdaten ausblenden
             </span>
           </summary>
-          <pre className="mt-2 max-h-48 overflow-auto rounded-lg bg-muted/60 p-3 font-mono text-[11px] break-all whitespace-pre-wrap">
+          <pre className="mt-2 max-h-48 overflow-auto rounded-lg bg-muted/60 p-3 font-mono text-xs break-all whitespace-pre-wrap">
             {JSON.stringify(event.data.arguments ?? {}, null, 2)}
           </pre>
         </details>

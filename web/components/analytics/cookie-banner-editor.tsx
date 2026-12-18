@@ -257,19 +257,19 @@ export function CookieBannerEditor({
               </div>
 
               <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                <span className="inline-flex rounded-md bg-primary px-2.5 py-1.5 text-[11px] font-medium text-primary-foreground">
+                <span className="inline-flex rounded-md bg-primary px-2.5 py-1.5 text-xs font-medium text-primary-foreground">
                   {acceptAllLabel || "Alle akzeptieren"}
                 </span>
-                <span className="inline-flex rounded-md border bg-background px-2.5 py-1.5 text-[11px] font-medium">
+                <span className="inline-flex rounded-md border bg-background px-2.5 py-1.5 text-xs font-medium">
                   {rejectAllLabel || "Nur notwendige"}
                 </span>
-                <span className="inline-flex rounded-md border bg-muted px-2.5 py-1.5 text-[11px] font-medium">
+                <span className="inline-flex rounded-md border bg-muted px-2.5 py-1.5 text-xs font-medium">
                   {saveLabel || "Auswahl speichern"}
                 </span>
               </div>
 
               {privacyUrl && (
-                <p className="mt-2 text-[11px] text-muted-foreground underline">
+                <p className="mt-2 text-xs text-muted-foreground underline">
                   Datenschutzerklärung ({privacyUrl})
                 </p>
               )}

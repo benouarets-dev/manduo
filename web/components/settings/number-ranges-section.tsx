@@ -176,7 +176,7 @@ export function NumberRangesSection({ ranges }: { ranges: NumberRange[] }) {
             <div key="l" className="flex items-center gap-2 font-medium">
               <span>{range.label}</span>
               {range.configured && (
-                <Badge variant="secondary" className="text-[11px]">
+                <Badge variant="secondary" className="text-xs">
                   Angepasst
                 </Badge>
               )}

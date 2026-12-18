@@ -468,7 +468,7 @@ function FolderTreeRow({
           )}
           <span className="truncate">{node.name}</span>
           {node.documentCount > 0 && (
-            <span className="ml-auto font-mono text-[11px] text-muted-foreground tabular-nums">
+            <span className="ml-auto font-mono text-xs text-muted-foreground tabular-nums">
               {node.documentCount}
             </span>
           )}
@@ -592,7 +592,7 @@ export function DocumentExplorerSidebar({
   return (
     <aside className="flex flex-col gap-3 rounded-xl border bg-card p-3">
       <div className="flex items-center justify-between px-1">
-        <span className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+        <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
           Explorer
         </span>
         {canWrite && (
@@ -665,7 +665,7 @@ export function DocumentExplorerSidebar({
       </nav>
 
       <div className="-mx-3 border-t px-3 pt-2.5">
-        <div className="mb-1.5 px-2 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+        <div className="mb-1.5 px-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
           Ordner ({folders.length})
         </div>
         {tree.length === 0 ? (
@@ -755,7 +755,7 @@ export function DocumentExplorerHeader({
               </span>
               <Badge
                 variant="secondary"
-                className="shrink-0 font-mono text-[11px]"
+                className="shrink-0 font-mono text-xs"
               >
                 {f.documentCount}
               </Badge>

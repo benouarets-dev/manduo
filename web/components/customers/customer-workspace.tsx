@@ -472,7 +472,7 @@ export function CustomerWorkspace({
                   </h4>
                   <div className="mt-3 grid grid-cols-3 gap-2 text-center">
                     <div className="rounded-lg bg-destructive/10 p-2.5">
-                      <div className="text-[11px] text-destructive dark:text-destructive">
+                      <div className="text-xs text-destructive dark:text-destructive">
                         Fällig ({analytics.overdueCount})
                       </div>
                       <div className="mt-0.5 text-sm font-bold tabular-nums">
@@ -480,7 +480,7 @@ export function CustomerWorkspace({
                       </div>
                     </div>
                     <div className="rounded-lg bg-muted p-2.5">
-                      <div className="text-[11px] text-foreground dark:text-muted-foreground">
+                      <div className="text-xs text-foreground dark:text-muted-foreground">
                         Offen ({analytics.openOnlyCount})
                       </div>
                       <div className="mt-0.5 text-sm font-bold tabular-nums">
@@ -488,7 +488,7 @@ export function CustomerWorkspace({
                       </div>
                     </div>
                     <div className="rounded-lg bg-muted/60 p-2.5">
-                      <div className="text-[11px] text-muted-foreground">
+                      <div className="text-xs text-muted-foreground">
                         Teilbezahlt ({analytics.partialCount})
                       </div>
                       <div className="mt-0.5 text-sm font-bold tabular-nums">

@@ -74,7 +74,7 @@ Ziel: Gleiche Aufgabe, gleicher Baustein. Heute gibt es viele Eigenbauten mit ei
 - [x] Rohe `<input>` gesichtet: 211 Stellen, davon 142 versteckte Felder und 42 Texteingaben. Studio-Felder (36 Verwendungen), Artikel-Dialog, Buchungszeiten und Ordnerpfad nutzen jetzt den Stil von `Input`; bewusst eigen bleiben Papierfelder und die Eingaben im Assistenten
 - [ ] `RequiredMark` in `TextField`, `SelectField`, `TextAreaField` eingebaut statt je Seite
 - [ ] Hover-Aktionen als gemeinsames Muster (`RowActions`): Maus beim Überfahren, Tastatur beim Fokus, Touch immer
-- [ ] Schriftgrößen unter 12 px (121 Stellen) prüfen: Metadaten auf 12 px anheben, wo es nicht Papier ist
+- [ ] Schriftgrößen unter 12 px (121 Stellen) prüfen: 46 × 11 px in 22 App-Dateien auf 12 px angehoben; offen sind 10-px-Zähler/Kürzel und die Seitenleisten von Angebot, Rechnung und Brief (gemischt mit Papier)
 - [ ] Positionslisten von Angebot und Rechnung zusammenführen (heute zwei Kopien mit gleichem Code)
 - [ ] Sehr große Dateien (10 Komponenten über 1000 Zeilen) entlang ihrer Bereiche aufteilen
 - [ ] **Ergebnis:** DESIGN.md beschreibt jeden Baustein; neue Seiten brauchen keine Eigenbauten

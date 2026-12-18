@@ -720,7 +720,7 @@ export function SignatureBuilder({ readOnly }: { readOnly?: boolean }) {
                           >
                             <span
                               className={cn(
-                                "flex size-full items-center justify-center gap-1 overflow-hidden text-[11px] leading-none font-medium",
+                                "flex size-full items-center justify-center gap-1 overflow-hidden text-xs leading-none font-medium",
                                 option === null && "px-1"
                               )}
                             >

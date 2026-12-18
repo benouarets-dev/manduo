@@ -406,7 +406,7 @@ export function SetupDialogLayout({
                     <span
                       aria-hidden
                       className={cn(
-                        "flex size-5 shrink-0 items-center justify-center rounded-full border text-[11px] tabular-nums",
+                        "flex size-5 shrink-0 items-center justify-center rounded-full border text-xs tabular-nums",
                         index < page &&
                           "border-foreground bg-foreground text-background",
                         index === page && "border-foreground text-foreground"

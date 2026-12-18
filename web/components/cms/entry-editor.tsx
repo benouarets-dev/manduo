@@ -249,7 +249,7 @@ export function CMSEntryEditor({
                     <span>{field.label}</span>
                     <code
                       aria-hidden
-                      className="ml-auto font-mono text-[11px] text-muted-foreground"
+                      className="ml-auto font-mono text-xs text-muted-foreground"
                     >
                       {field.key}
                     </code>
@@ -331,7 +331,7 @@ export function CMSEntryEditor({
                       </span>
                       <code
                         aria-hidden
-                        className="font-mono text-[11px] font-normal text-muted-foreground"
+                        className="font-mono text-xs font-normal text-muted-foreground"
                       >
                         {field.key}
                       </code>
@@ -369,7 +369,7 @@ export function CMSEntryEditor({
                     </span>
                     <code
                       aria-hidden
-                      className="font-mono text-[11px] font-normal text-muted-foreground"
+                      className="font-mono text-xs font-normal text-muted-foreground"
                     >
                       {field.key}
                     </code>
@@ -542,7 +542,7 @@ export function CMSEntryEditor({
           />
           {mode !== "edit" && (
             <div className="min-h-[340px] rounded-md border bg-muted/20 p-4">
-              <div className="mb-2 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+              <div className="mb-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">
                 Live-Vorschau
               </div>
               <MarkdownPreview source={body} />

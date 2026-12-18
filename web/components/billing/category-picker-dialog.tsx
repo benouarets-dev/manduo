@@ -217,7 +217,7 @@ export function CategoryPickerDialog({
           {/* Hauptbereich: Linke Navigation + Rechte 2-Spalten-Karten */}
           <div className="grid min-h-0 flex-1 grid-cols-1 border-t md:grid-cols-[235px_1fr]">
             <aside className="hidden overflow-y-auto border-r bg-muted/20 p-3 md:block">
-              <div className="px-2.5 pb-1.5 text-[11px] font-medium text-muted-foreground">
+              <div className="px-2.5 pb-1.5 text-xs font-medium text-muted-foreground">
                 Übersicht
               </div>
               <div className="flex flex-col gap-0.5">
@@ -257,7 +257,7 @@ export function CategoryPickerDialog({
                 })}
               </div>
 
-              <div className="mt-5 px-2.5 pb-1.5 text-[11px] font-medium text-muted-foreground">
+              <div className="mt-5 px-2.5 pb-1.5 text-xs font-medium text-muted-foreground">
                 {voucherType === "income" ? "Einnahmen" : "Ausgaben"}
               </div>
               <div className="flex flex-col gap-0.5">

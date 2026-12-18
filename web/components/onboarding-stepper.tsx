@@ -71,7 +71,7 @@ export function OnboardingStepper({
                 <span
                   aria-hidden
                   className={cn(
-                    "flex size-5 shrink-0 items-center justify-center rounded-full border text-[11px] tabular-nums",
+                    "flex size-5 shrink-0 items-center justify-center rounded-full border text-xs tabular-nums",
                     step.done &&
                       "border-foreground bg-foreground text-background",
                     index === current && "border-foreground"

@@ -405,7 +405,7 @@ const nav  = await manduo.getCMSMenu("main")`}
                       <Badge
                         key={f.key}
                         variant="outline"
-                        className="font-mono text-[11px]"
+                        className="font-mono text-xs"
                       >
                         {f.key}:{f.type}
                       </Badge>

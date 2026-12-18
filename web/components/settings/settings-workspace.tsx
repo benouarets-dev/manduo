@@ -146,7 +146,7 @@ export function SettingsWorkspace({
             <nav className="flex-1 overflow-y-auto px-3 py-4">
               {groups.map((group, gi) => (
                 <div key={group.label} className={gi > 0 ? "mt-5" : ""}>
-                  <div className="px-2.5 pb-1.5 text-[11px] font-medium text-muted-foreground">
+                  <div className="px-2.5 pb-1.5 text-xs font-medium text-muted-foreground">
                     {group.label}
                   </div>
                   <ul className="flex flex-col gap-0.5">
@@ -194,7 +194,7 @@ export function SettingsWorkspace({
                   <div className="truncate text-xs leading-tight font-semibold">
                     {tenantName}
                   </div>
-                  <div className="truncate text-[11px] text-muted-foreground">
+                  <div className="truncate text-xs text-muted-foreground">
                     {userEmail}
                   </div>
                 </div>

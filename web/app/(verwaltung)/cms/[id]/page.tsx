@@ -89,7 +89,7 @@ export default async function Page({ params }: PageProps<"/cms/[id]">) {
                     </Badge>
                   </div>
                   <div className="mt-1 font-medium">{rev.title}</div>
-                  <div className="mt-0.5 text-[11px] text-muted-foreground">
+                  <div className="mt-0.5 text-xs text-muted-foreground">
                     {formatDateTime(rev.createdAt)}
                   </div>
                   {writable && !isCurrent && (

@@ -177,7 +177,7 @@ export function StudioField({
       {htmlFor ? (
         <label
           htmlFor={htmlFor}
-          className="flex items-center justify-between text-[11px] font-medium text-muted-foreground"
+          className="flex items-center justify-between text-xs font-medium text-muted-foreground"
         >
           <span>{label}</span>
           {optional && (
@@ -187,7 +187,7 @@ export function StudioField({
           )}
         </label>
       ) : (
-        <span className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">
+        <span className="flex items-center justify-between text-xs font-medium text-muted-foreground">
           <span>{label}</span>
           {optional && (
             <span className="text-[10px] font-normal text-muted-foreground">
@@ -313,7 +313,7 @@ export function SearchableCombobox({
                       <div className="min-w-0 flex-1">
                         <div className="truncate">{opt.label}</div>
                         {opt.sublabel && (
-                          <div className="truncate text-[11px] text-muted-foreground">
+                          <div className="truncate text-xs text-muted-foreground">
                             {opt.sublabel}
                           </div>
                         )}
@@ -390,7 +390,7 @@ export function SwitchRow({
       <div className="min-w-0">
         <div className="text-xs leading-tight font-medium">{label}</div>
         {description && (
-          <div className="text-[11px] text-muted-foreground">{description}</div>
+          <div className="text-xs text-muted-foreground">{description}</div>
         )}
       </div>
       <Switch
@@ -768,7 +768,7 @@ export function StudioSection({
   return (
     <section className="flex flex-col gap-2">
       <div className="flex items-center justify-between px-0.5">
-        <h3 className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+        <h3 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
           {title}
         </h3>
         {action}
@@ -831,7 +831,7 @@ export function InventoryArticlePicker({
         <p className="font-medium text-foreground">
           Noch keine Artikel im Inventar
         </p>
-        <p className="mt-0.5 text-[11px]">
+        <p className="mt-0.5 text-xs">
           Positionen können nur aus dem Inventar gewählt werden. Lege zuerst
           mindestens einen Artikel an.
         </p>
@@ -925,7 +925,7 @@ export function InventoryArticlePicker({
                     >
                       {art.name}
                     </span>
-                    <span className="shrink-0 text-right font-mono text-[11px] font-medium tabular-nums">
+                    <span className="shrink-0 text-right font-mono text-xs font-medium tabular-nums">
                       {formatCents(art.priceCents)}
                     </span>
                   </button>
@@ -989,7 +989,7 @@ export function HeaderSenderControls({
     <StudioSection title="Kopfzeile &amp; Absender">
       {members.length > 0 && (
         <div className="flex flex-col gap-1">
-          <span className="text-[11px] font-medium text-muted-foreground">
+          <span className="text-xs font-medium text-muted-foreground">
             Absender / Bearbeiter
           </span>
           <SearchableCombobox
@@ -1008,7 +1008,7 @@ export function HeaderSenderControls({
 
       {senderLinePresets.length > 0 && (
         <div className="flex flex-col gap-1">
-          <span className="text-[11px] font-medium text-muted-foreground">
+          <span className="text-xs font-medium text-muted-foreground">
             Kopfzeile / Absenderzeile
           </span>
           <SearchableCombobox

@@ -666,7 +666,7 @@ export function FinanceDashboardView({
                   </span>
                 ))}
                 {dashboard.bankAccounts.length > 2 && (
-                  <span className="flex size-7 items-center justify-center rounded-full border bg-muted text-[11px] font-semibold text-foreground">
+                  <span className="flex size-7 items-center justify-center rounded-full border bg-muted text-xs font-semibold text-foreground">
                     +{dashboard.bankAccounts.length - 2}
                     <span className="sr-only"> weitere Bankkonten</span>
                   </span>
@@ -1046,7 +1046,7 @@ export function FinanceDashboardView({
                       <Icon className="size-3.5" />
                     </span>
                     <div className="min-w-0">
-                      <div className="text-[11px] font-medium tracking-wide text-muted-foreground">
+                      <div className="text-xs font-medium tracking-wide text-muted-foreground">
                         {formatActivityDate(act.createdAt)}
                       </div>
                       <p className="mt-0.5 text-sm leading-snug">

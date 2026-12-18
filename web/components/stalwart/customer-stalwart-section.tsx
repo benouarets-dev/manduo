@@ -316,7 +316,7 @@ export function CustomerStalwartSection({
                 className="inline-flex items-center gap-2 rounded-lg border bg-card px-3 py-1.5 text-sm"
               >
                 <span className="font-mono font-medium">{dom.name}</span>
-                <Badge variant="secondary" className="text-[11px] tabular-nums">
+                <Badge variant="secondary" className="text-xs tabular-nums">
                   {dom.mailboxCount}{" "}
                   {dom.mailboxCount === 1 ? "Postfach" : "Postfächer"}
                 </Badge>

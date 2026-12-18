@@ -233,7 +233,7 @@ export function NotificationsMenu({
                           {item.body}
                         </span>
                       )}
-                      <span className="text-[11px] text-muted-foreground tabular-nums">
+                      <span className="text-xs text-muted-foreground tabular-nums">
                         {formatDateTime(item.createdAt)}
                       </span>
                     </DropdownMenuItem>

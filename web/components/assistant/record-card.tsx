@@ -100,7 +100,7 @@ export function RecordCard({ record }: { record: DraftRecord }) {
       )}
     >
       <header className="space-y-0.5 px-3.5 pt-3 pb-2">
-        <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+        <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
           {typeLabel[record.type]}
           {record.number ? ` · ${record.number}` : ""}
         </p>

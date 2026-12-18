@@ -558,7 +558,7 @@ export function VisualFormBuilder({
                           </Badge>
                         )}
                       </div>
-                      <div className="font-mono text-[11px] text-muted-foreground">
+                      <div className="font-mono text-xs text-muted-foreground">
                         {field.key} · {field.type}
                       </div>
                     </div>

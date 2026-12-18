@@ -116,7 +116,7 @@ export function SignaturesSection({
                       {formatDateTime(item.signedAt)}
                     </span>
                     {item.signatureHash && (
-                      <code className="font-mono text-[11px]">
+                      <code className="font-mono text-xs">
                         SHA-256: {item.signatureHash.slice(0, 16)}…
                       </code>
                     )}

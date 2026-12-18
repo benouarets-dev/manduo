@@ -216,7 +216,7 @@ export default async function Page({ searchParams }: PageProps<"/articles">) {
                               render={
                                 <Badge
                                   variant="secondary"
-                                  className="cursor-default text-[11px] font-normal tabular-nums"
+                                  className="cursor-default text-xs font-normal tabular-nums"
                                 />
                               }
                             >
