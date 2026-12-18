@@ -10,7 +10,7 @@
 |---|---|---|---|
 | [I0 – Live-Abnahme](#i0--live-abnahme) | Alles statisch Geprüfte einmal im Browser bestätigen | ⚪ offen | devcmd-Testfeature |
 | [I1 – Automatische Wächter](#i1--automatische-wächter) | Rückfälle verhindern, ohne dass jemand daran denken muss | 🟡 in Arbeit | – (Teile brauchen I0-Umgebung) |
-| [I2 – Einheitliche Bausteine](#i2--einheitliche-bausteine) | Weniger Sonderwege, gleiches Verhalten überall | 🟡 in Arbeit | – |
+| [I2 – Einheitliche Bausteine](#i2--einheitliche-bausteine) | Weniger Sonderwege, gleiches Verhalten überall | 🟢 fertig | – |
 | [I3 – Abläufe und Rückmeldungen](#i3--abläufe-und-rückmeldungen) | Häufige Wege schneller und klarer | ⚪ offen | I0 für Messungen |
 | [I4 – Mobil](#i4--mobil) | Handy als vollwertiger Arbeitsplatz | ⚪ offen | I0 |
 | [I5 – Leistung](#i5--leistung) | Spürbar schnellere Seiten | ⚪ offen | I0 |
@@ -78,7 +78,7 @@ Ziel: Gleiche Aufgabe, gleicher Baustein. Heute gibt es viele Eigenbauten mit ei
 - [x] Positionslisten von Angebot und Rechnung zusammengeführt (`components/documents/position-list.tsx`, `divRound` nur noch in `lib/money.ts`); rund 400 Zeilen weniger. Zeilen- und Steuerberechnung bleiben bewusst getrennt, sie rechnen inhaltlich verschieden
 - [x] Sehr große Dateien aufgeteilt: zehn Komponenten über 1000 Zeilen in Abschnittsmodule zerlegt (z. B. `billing/invoice-create/`, `sales/quote-create/`), keine Datei mehr über 1000 Zeilen; Exporte und Importpfade unverändert
 - [x] Angebot an Rechnung angeglichen (beim Aufteilen gefunden): Positionsrabatt begrenzt und beim Speichern verständlich gemeldet, stabile Zeilenschlüssel, Rabatt in der Seitenleiste sichtbar
-- [ ] **Ergebnis:** DESIGN.md beschreibt jeden Baustein; neue Seiten brauchen keine Eigenbauten
+- [x] **Ergebnis:** DESIGN.md beschreibt jeden Baustein; neue Seiten brauchen keine Eigenbauten
 
 ## I3 – Abläufe und Rückmeldungen
 

@@ -201,6 +201,8 @@ Die Tailwind-Stufen sind in `@theme` bewusst verkleinert: `text-xs` 12 px, `text
 - **Label** (500, 12 px): Tabellenköpfe, Badges, Hilfs- und Zeitangaben in `text-muted-foreground`.
 
 ### Named Rules
+**The 12 px Floor Rule.** In der App ist 12 px (`text-xs`) die kleinste Schrift. Kleiner nur auf Dokumentpapier und in Vorschauen, die ein fremdes Medium nachbilden (PDF, E-Mail), in Zählern auf Symbolen und in dichten Kalender- und Wiedergabeansichten.
+
 **The Tabular Figures Rule.** Jeder Betrag, jede Anzahl und jede Seitenzahl wird mit `tabular-nums` gesetzt, damit Spalten fluchten und Zahlen beim Aktualisieren nicht springen.
 
 ## Layout
@@ -246,7 +248,12 @@ Ruhige, flache Knöpfe auf Base UI (`render` für Links und Auslöser), ohne Sch
 Lose Reihen aus drei und mehr Einzelknöpfen gibt es nicht.
 
 ### Inputs
-Feld, Textbereich, Auswahl und Kalender teilen `inputVariants`: Fläche, Rand `--input`, ohne Schatten, 36 px hoch, 14 px Text. Fokus färbt den Rand in `--ring` mit `ring-3` in `ring/20`; Fehler über `aria-invalid` mit `--destructive`. Platzhalter in `--muted-foreground`.
+Feld, Textbereich, Auswahl und Kalender teilen `inputVariants`: Fläche, Rand `--input`, ohne Schatten, 36 px hoch, 14 px Text. Fokus färbt den Rand in `--ring` mit `ring-3` in `ring/20`; Fehler über `aria-invalid` mit `--destructive`. Platzhalter in `--muted-foreground`. Auf Touch-Handys haben Eingaben mindestens 16 px, damit iOS beim Antippen nicht zoomt.
+- **Bausteine:** `Input`, `Textarea`, `NativeSelect` (Liste des Betriebssystems, für Filter, Gruppen und kurze Listen), `OptionSelect` (gestaltete Auswahl), `DateInput`. Im Dokument-Studio `studioInputClass` (gleicher Stil, 12 px). Eigene `<input>`, `<select>` oder `<textarea>` nur auf Dokumentpapier und in Eingaben, die selbst einen Rahmen haben (Assistent, Chat).
+- **Formularfelder:** `TextField`, `SelectField`, `TextAreaField`, `DateField` bringen Beschriftung, Hinweis (i), Fehlermeldung und Pflicht-Sternchen mit. Freie Paare aus `Label` und Feld stehen in `FieldScope`, das beide per ID verknüpft.
+- **Pflichtfelder:** rotes Sternchen über `RequiredMark`; Screenreader hören „(Pflichtfeld)“. Das Feld selbst trägt `required`.
+- **Fehler:** `ActionForm` prüft im Browser, fokussiert das erste ungültige Feld, verknüpft Meldungen neben dem Feld automatisch und nennt im Kasten oben nur Fehler, die nirgends am Feld stehen.
+- **Schlüssel und Fremdpasswörter:** `type="password"` in `TextField` (oder `secretField`) hält Passwortmanager fern.
 
 ### Badges
 Graue Fläche mit starkem Text, 12 px, 500, `rounded-md`, 2 × 6 px Innenabstand. Nur `destructive` ist rot getönt; `default`, `success`, `warning`, `secondary` sind neutral, `outline` hat einen Rand.
@@ -266,6 +273,27 @@ Suchfeld in der Seitenleiste (32 px, `rounded-md`, Hairline, Tastenhinweis „�
 ### Empty States
 Zentriert, 48 px vertikaler Innenabstand: optional Symbol, Titel 13 px 500, Erklärung in `--muted-foreground` (maximal `max-w-sm`), darunter optional die nächste Aktion.
 
+### Detail-Panel
+Rechte Spalte auf Detailseiten aus `SidebarCard` (Kopf mit Symbol, Titel, optional Anzahl und Aktion) und `Detail`-Zeilen (Label links, Wert rechtsbündig, mindestens 40 px hoch). Unter `lg` öffnet es als `DetailSheet` von unten.
+
+### Zeilenaktionen
+Aktionen, die erst beim Überfahren einer Zeile erscheinen, stehen in `RowActions`; die Zeile trägt `group/row`. Sie werden auch bei Tastaturfokus und auf Touch-Geräten immer sichtbar. Die Lint-Regel `manduo/hover-reveal-focus` erzwingt das.
+
+### Positionslisten
+Angebot und Rechnung teilen `components/documents/position-list.tsx`: Karten in der Seitenleiste (Ziehen, Bearbeiten, Hoch/Runter, Entfernen, je 24 px) und Zeilen auf dem Papier. Jede Position hat einen festen `rowKey`.
+
+### Rückfragen
+Endgültiges fragt über `AlertDialog` nach: in Formularen über `ActionForm` mit `confirm`, sonst über `ConfirmAction`. Browser-Dialoge (`prompt`, `confirm`, `alert`) gibt es nicht; Eingaben wie eine Link-Adresse fragt ein Popover ab.
+
+### Meldungen
+Bestätigungen und Fehler als `toast` in ganzen Sätzen mit Punkt („Angebot versendet.“). Stille Zustandswechsel, etwa „Kopiert“ an einem Knopf, sagt zusätzlich eine `role="status"`-Region an.
+
+### Links in neuem Tab
+Immer mit `rel="noreferrer"` und `<NewTabHint />` im Linktext (Screenreader hören „öffnet in neuem Tab“); bei reinen Symbolknöpfen steht „(neuer Tab)“ in der Beschriftung. Ein Pfeil-Symbol allein reicht nicht.
+
+### Laden und Fehler
+Seitenwechsel zeigen nach 0,2 s `PageLoading` (Kopf, Werkzeugleiste, Liste) im Inhaltsbereich; Seitenleiste und Kopfzeile bleiben stehen. Fehler zeigen in Verwaltung und Portal eine Meldung mit „Erneut versuchen“ im Inhaltsbereich, auf öffentlichen Seiten eine `PortalCard`.
+
 ### Signature: Kennzahlenleiste
 Eine einzige durchgehende Leiste (`rounded-xl`, Hairline) mit vier Zellen und Hairline-Trennern statt vier Karten, zweispaltig auf schmalen Bildschirmen. Jede Zelle ist ein Link zu ihrer Liste: Label 13 px gedämpft, Wert 24 px 600 tabellarisch, Notiz 12 px. Überfälliges steht in `--destructive`. Hover und Fokus hinterlegen die Zelle mit `bg-muted/60`.
 
@@ -282,6 +310,8 @@ Liste in einer Karte, dringendstes zuerst. Jede Zeile: 8-px-Zustandspunkt (Rot f
 - **Do** Endgültiges (Festsetzen, Versenden, Stornieren, Löschen) mit der Variante `destructive` oder einer klar benannten Hauptaktion auszeichnen.
 - **Do** den Fokus sichtbar lassen: globaler 2-px-Umriss in `--ring` mit 2 px Abstand, `scroll-margin-top` 4.5rem unter der festen Kopfzeile.
 - **Do** im Portal und auf Buchungsseiten `--primary` mit der Mandantenfarbe überschreiben und den Vordergrund nach Kontrast wählen.
+- **Do** Klickflächen mindestens 24 × 24 px groß machen (WCAG 2.5.8), auch für Symbolknöpfe in dichten Listen.
+- **Do** vor dem Commit `pnpm lint` laufen lassen: Es prüft Barrierefreiheit (jsx-a11y) und die Projektregeln in `web/eslint-rules/manduo.mjs`.
 
 ### Don't:
 - **Don't** Farbe außerhalb von Diagrammen und Rot-für-Fehler einführen.
@@ -290,3 +320,4 @@ Liste in einer Karte, dringendstes zuerst. Jede Zeile: 8-px-Zustandspunkt (Rot f
 - **Don't** Tailwind-Rohfarben (`amber-500`, `emerald-600`, `sky-*`) verwenden; außer in Dokumentvorschauen gibt es sie nicht.
 - **Don't** Schatten auf Knöpfe, Felder oder Karten legen.
 - **Don't** im Kundenportal `--m-accent` direkt verwenden; dort führt die Marke des Mandanten.
+- **Don't** Text oder Symbole mit Deckkraft unter 100 % oder Hellgrau (`slate-400`) abschwächen, wenn sie etwas bedeuten; der Kontrast fällt sonst unter 4,5 : 1 bzw. 3 : 1.
