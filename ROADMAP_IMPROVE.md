@@ -1,0 +1,123 @@
+# Roadmap Verbesserungen (Design, UX, Barrierefreiheit)
+
+> Ergänzt [ROADMAP.md](ROADMAP.md) um die laufende Qualitätsarbeit an der Oberfläche.
+> Ein Punkt wird in dem Commit abgehakt, der ihn abschließt.
+> Zielstandard: WCAG 2.2 AA, siehe [Prüfprotokoll](docs/compliance/barrierefreiheit-wcag.md).
+>
+> Stand: 2026-12-18
+
+| Phase | Ziel | Status | Abhängigkeit |
+|---|---|---|---|
+| [I0 – Live-Abnahme](#i0--live-abnahme) | Alles statisch Geprüfte einmal im Browser bestätigen | ⚪ offen | devcmd-Testfeature |
+| [I1 – Automatische Wächter](#i1--automatische-wächter) | Rückfälle verhindern, ohne dass jemand daran denken muss | ⚪ offen | – (Teile brauchen I0-Umgebung) |
+| [I2 – Einheitliche Bausteine](#i2--einheitliche-bausteine) | Weniger Sonderwege, gleiches Verhalten überall | ⚪ offen | – |
+| [I3 – Abläufe und Rückmeldungen](#i3--abläufe-und-rückmeldungen) | Häufige Wege schneller und klarer | ⚪ offen | I0 für Messungen |
+| [I4 – Mobil](#i4--mobil) | Handy als vollwertiger Arbeitsplatz | ⚪ offen | I0 |
+| [I5 – Leistung](#i5--leistung) | Spürbar schnellere Seiten | ⚪ offen | I0 |
+| [I6 – Nachweis und Recht](#i6--nachweis-und-recht) | Barrierefreiheit belegbar machen (BFSG) | ⚪ offen | I0, I1 |
+
+Legende: ⚪ offen · 🟡 in Arbeit · 🟢 fertig · ⏸️ zurückgestellt
+
+**Reihenfolge-Vorschlag:** I1 (statischer Teil) und I2 sofort, ohne Testumgebung möglich.
+I0 sobald das devcmd-Testfeature steht, danach I3–I5 nach Messwerten. I6 vor dem B2C-Produktivstart.
+
+---
+
+## Bereits erledigt (Dezember 2026)
+
+Statisch geprüft (Typecheck, Lint, Code-Suche), Teile vor dem 17.12. auch mit axe und Fokus-Probe:
+Detail-Panels vereinheitlicht, Feld-Beschriftungen automatisch verknüpft, Fehler am Feld verknüpft,
+Fokusanzeigen, Klickflächen ≥ 24 px, Hover-Aktionen per Tastatur und Touch, Kopier-Ansagen,
+Pflichtfeld-Kennzeichnung, Passwortmanager-Schutz für Schlüsselfelder, Fehler- und Ladeseiten,
+reduzierte Bewegung, Blättern und Suche ohne Fokusverlust, 16 px Eingaben auf Handys,
+deutsche Texte und Zahlenformate, einheitliche Meldungen.
+
+---
+
+## I0 – Live-Abnahme
+
+Ziel: Die seit dem 17.12. nur statisch geprüften Änderungen einmal real bestätigen.
+Wartet auf das neue devcmd-Testfeature; bis dahin keine Dev-Server und kein Colima.
+
+- [ ] Testlauf mit axe (WCAG 2.2 AA + Best Practices) über Verwaltung, Portal, Administration, öffentliche Seiten – Ziel 0 Befunde
+- [ ] Fokus-Probe (sichtbarer Fokus auf jedem Bedienelement) – Ziel 0 Befunde
+- [ ] Gezielte Sichtprüfung der offenen Punkte:
+  - [ ] Kalender mit deutscher Sprache (Wochentage, Monatsnamen)
+  - [ ] Fehlerkasten mit Feldbeschriftungen; Artikel-Dialog zeigt Fehler nur einmal
+  - [ ] Dunkelmodus: Senden-Knopf, Studio-Chip
+  - [ ] Signatur-Editor: Link/Bild-Feld behält die Textauswahl (Safari, Chrome, Firefox)
+  - [ ] Fehlerseiten (Verwaltung, Portal, öffentlich, global) einmal auslösen
+  - [ ] Ladeplatzhalter flackert nicht bei schnellen Seiten
+  - [ ] Listensuche: Fokus bleibt nach Enter, Zurück-Knopf synchronisiert das Feld
+  - [ ] iPhone: kein Zoom beim Antippen; schmale Felder (Board-Karten, Automationen) passen
+  - [ ] Passwortmanager bietet in Schlüsselfeldern nichts an
+  - [ ] Klickflächen: X auf Signaturfeldern, Ziehgriff der Auswertungskacheln
+- [ ] **Ergebnis:** Prüfprotokoll mit Datum, Browsern und Befunden aktualisiert
+
+## I1 – Automatische Wächter
+
+Ziel: Was wir von Hand gefunden haben, soll nicht wiederkommen.
+
+- [ ] `eslint-plugin-jsx-a11y` (empfohlene Regeln) einschalten, bestehende Befunde abbauen
+- [ ] Eigene Lint-Regeln für Projektkonventionen: kein `window.prompt/confirm/alert`, kein `opacity-0` + `group-hover` ohne Fokus-Variante, `target="_blank"` nur mit `NewTabHint`, Meldungen enden mit Punkt
+- [ ] axe-Test als Playwright-Suite im Repo (heute nur im Scratchpad) mit festen Routen und Testdaten
+- [ ] Kontrast-Prüfung der Design-Tokens (hell und dunkel) als Unit-Test
+- [ ] CI-Lauf (Typecheck, Lint, Go-Tests, axe) – es gibt noch keine Workflows
+- [ ] **Ergebnis:** Ein Pull-Request mit Barrierefreiheits-Rückfall wird rot
+
+## I2 – Einheitliche Bausteine
+
+Ziel: Gleiche Aufgabe, gleicher Baustein. Heute gibt es viele Eigenbauten mit eigenem Verhalten.
+
+- [ ] 9 rohe `<select>` und 9 rohe `<textarea>` auf die gemeinsamen Bausteine umstellen (Fokus, Fehler, Dunkelmodus kommen dann mit)
+- [ ] Rohe `<input>` (211 Stellen) sichten: Formularfelder auf `Input`/`TextField`, bewusste Sonderfälle (Papierflächen, Inline-Bearbeitung) markieren
+- [ ] `RequiredMark` in `TextField`, `SelectField`, `TextAreaField` eingebaut statt je Seite
+- [ ] Hover-Aktionen als gemeinsames Muster (`RowActions`): Maus beim Überfahren, Tastatur beim Fokus, Touch immer
+- [ ] Schriftgrößen unter 12 px (121 Stellen) prüfen: Metadaten auf 12 px anheben, wo es nicht Papier ist
+- [ ] Positionslisten von Angebot und Rechnung zusammenführen (heute zwei Kopien mit gleichem Code)
+- [ ] Sehr große Dateien (10 Komponenten über 1000 Zeilen) entlang ihrer Bereiche aufteilen
+- [ ] **Ergebnis:** DESIGN.md beschreibt jeden Baustein; neue Seiten brauchen keine Eigenbauten
+
+## I3 – Abläufe und Rückmeldungen
+
+Ziel: Weniger Klicks und Unsicherheit in den häufigsten Wegen.
+
+- [ ] Suchergebnisse ansagen („12 Treffer“) und sichtbar zählen
+- [ ] Speichern-Knöpfe: Fokus bleibt nach dem Absenden erhalten, ohne Doppel-Absenden zu riskieren
+- [ ] Ungespeicherte Änderungen: Warnung beim Schließen von Dialogen und Verlassen von Editoren
+- [ ] Leere Zustände einheitlich: Was ist das, erster Schritt, Hilfe-Link
+- [ ] Tastenkürzel-Übersicht (`?`) und Kürzel für Neu, Suche, Speichern
+- [ ] Mehrfachauswahl und Sammelaktionen in Listen (Rechnungen, Tickets, Kontakte)
+- [ ] Ladeplatzhalter je Seitentyp (Liste, Detail, Editor) statt einem gemeinsamen
+- [ ] **Ergebnis:** Kernabläufe Anfrage → Angebot → Rechnung → Zahlung ohne Sackgasse durchgespielt
+
+## I4 – Mobil
+
+Ziel: „Alles irgendwie möglich“ auch am Handy (PRODUCT.md).
+
+- [ ] Breite Tabellen am Handy als Kartenliste statt seitlichem Scrollen
+- [ ] Angebots- und Rechnungsdialog am Handy: Schritte statt Zweispalter
+- [ ] Untere Aktionsleiste für die Hauptaktion auf Detailseiten
+- [ ] Ziehen-und-Ablegen am Touchscreen (Board, Positionen) prüfen
+- [ ] **Ergebnis:** Kernabläufe auf iPhone und Android einmal komplett durchgeführt
+
+## I5 – Leistung
+
+Ziel: Gefühlt sofortige Seitenwechsel.
+
+- [ ] Messung: Core Web Vitals (LCP, INP, CLS) der zehn meistbesuchten Seiten
+- [ ] Bilder mit festen Maßen und `loading="lazy"` (11 `<img>` ohne Maße)
+- [ ] Große Client-Bundles finden (Editoren, Diagramme) und nachladen
+- [ ] Streaming: langsame Bereiche einer Seite einzeln nachladen statt die ganze Seite zu blockieren
+- [ ] **Ergebnis:** Zielwerte LCP < 2,5 s, INP < 200 ms, CLS < 0,1 erreicht
+
+## I6 – Nachweis und Recht
+
+Ziel: Barrierefreiheit belegbar, bevor B2C-Kunden produktiv zahlen.
+
+- [ ] Manuelle Screenreader-Durchläufe: VoiceOver (macOS, iOS), NVDA (Windows) über den B2C-Kernprozess
+- [ ] Prüfprotokoll auf den Stand Dezember 2026 bringen (viele neue Maßnahmen fehlen dort)
+- [ ] Juristische Klärung der BFSG-Anwendbarkeit (Portal mit Online-Zahlung für Verbraucher)
+- [ ] Erklärung zur Barrierefreiheit auf der Produktivdomain mit Feedback-Weg
+- [ ] Barrierefreiheit der erzeugten PDFs (Angebote, Rechnungen): Tags, Sprache, Lesereihenfolge
+- [ ] **Ergebnis:** Veröffentlichte Erklärung, gestützt auf Protokoll und Tests
