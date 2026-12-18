@@ -578,3 +578,11 @@ export const listFilters = (list: ListName): ListFilters => lists[list]
 /** Parameter in der Adresse; mehrere Listen einer Seite unterscheiden sich durch `param`. */
 export const fieldName = (param: string, name: string) =>
   param === "page" ? name : `${param}_${name}`
+
+/** Namen aller Such- und Filterfelder (ohne Präfix), etwa um eine gefilterte Liste zu erkennen. */
+export const searchFieldNames = new Set<string>([
+  "q",
+  ...Object.values(lists).flatMap((list) =>
+    (list as ListFilters).filters.map((filter) => filter.name)
+  ),
+])
