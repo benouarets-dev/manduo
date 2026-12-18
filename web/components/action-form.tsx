@@ -231,6 +231,46 @@ export function ActionForm({
       })
     }
   }
+  // Steht eine Fehlermeldung neben einem Feld, das sie nicht selbst verknüpft, wird
+  // sie hier angebunden: Screenreader lesen sie dann beim Fokus des Felds vor.
+  React.useEffect(() => {
+    const root = form.current
+    if (!root) return
+    const linked: [HTMLElement, string | null, string | null][] = []
+    for (const field of Object.keys(value.errors ?? {})) {
+      const control: HTMLElement | null = root.querySelector(
+        `[name="${CSS.escape(field)}"]:not([type="hidden"])`
+      )
+      if (!control || control.hasAttribute("aria-invalid")) continue
+      let message: HTMLElement | null = null
+      for (
+        let scope: HTMLElement | null = control.parentElement, depth = 0;
+        scope && scope !== root && depth < 3 && !message;
+        scope = scope.parentElement, depth++
+      ) {
+        const found = scope.querySelectorAll<HTMLElement>(
+          '[data-slot="field-error"]'
+        )
+        if (found.length === 1) message = found[0]
+      }
+      if (!message) continue
+      message.id ||= `${control.id || field}-error`
+      const describedBy = control.getAttribute("aria-describedby")
+      linked.push([control, describedBy, message.id])
+      control.setAttribute("aria-invalid", "true")
+      control.setAttribute(
+        "aria-describedby",
+        [describedBy, message.id].filter(Boolean).join(" ")
+      )
+    }
+    return () => {
+      for (const [control, describedBy] of linked) {
+        control.removeAttribute("aria-invalid")
+        if (describedBy) control.setAttribute("aria-describedby", describedBy)
+        else control.removeAttribute("aria-describedby")
+      }
+    }
+  }, [value.errors])
   // Fehler, die nicht schon am Feld stehen, nennt die Meldung oben – mit der sichtbaren
   // Beschriftung statt des technischen Feldnamens.
   const [unshown, setUnshown] = React.useState<
