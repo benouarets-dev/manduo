@@ -86,7 +86,7 @@ Ziel: Weniger Klicks und Unsicherheit in den häufigsten Wegen.
 
 - [x] Suchergebnisse ansagen: nach Suche oder Filter „12 Treffer“ für Screenreader, sichtbar „1–25 von 120“; leere Treffer zeigen „Keine Treffer“ mit „Suche und Filter zurücksetzen“
 - [x] Speichern-Knöpfe: Fokus bleibt beim Absenden erhalten; ein zweites Absenden per Enter wird abgefangen
-- [x] Ungespeicherte Änderungen: Rückfrage „Änderungen verwerfen?“ beim Schließen von Angebot, Rechnung, Brief, Vertrag, Beleg, Kunde und allen `CreateDialog`s (Escape, Klick daneben, X, Abbrechen); offen: eigenständige Editorseiten (CMS, Dokumente) beim Verlassen
+- [x] Ungespeicherte Änderungen: Rückfrage „Änderungen verwerfen?“ beim Schließen von Angebot, Rechnung, Brief, Vertrag, Beleg, Kunde und allen `CreateDialog`s (Escape, Klick daneben, X, Abbrechen); CMS-Editor warnt beim Neuladen oder Schließen des Tabs (`useLeaveGuard`); offen: Warnung bei Navigation innerhalb der App
 - [x] Leere Zustände: Tabellen nutzen einheitlich `ListEmpty`; durch Suche oder Filter leere Listen sagen „Keine Treffer“ statt „Noch keine … angelegt“
 - [x] Tastenkürzel-Übersicht auf ⌘/ bzw. Strg+/ (nicht `?`, WCAG 2.1.4); Thema-Wechsel von Einzeltaste D auf ⌥⇧D verlegt. Offen: Kürzel für Neu und Speichern
 - [ ] Mehrfachauswahl und Sammelaktionen: Archivieren gab es für Kontakte, Tickets, Dokumente; jetzt auch Artikel, Auswahl wird angesagt. Offen: Rechnungen (Versand, Export) und Projekte – braucht neue Server-Aktionen

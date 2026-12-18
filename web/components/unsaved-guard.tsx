@@ -87,3 +87,18 @@ export function useUnsavedGuard() {
 
   return { track, guard, prompt, dirty, reset: () => setDirty(false) }
 }
+
+/**
+ * Warnt beim Neuladen oder Schließen des Tabs, solange `dirty` gilt
+ * (Editorseiten außerhalb von Dialogen). Der Text kommt vom Browser.
+ */
+export function useLeaveGuard(dirty: boolean) {
+  React.useEffect(() => {
+    if (!dirty) return
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+    }
+    window.addEventListener("beforeunload", warn)
+    return () => window.removeEventListener("beforeunload", warn)
+  }, [dirty])
+}
