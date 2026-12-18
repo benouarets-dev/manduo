@@ -859,7 +859,6 @@ export function InvoiceCreateDialog({
             showSaveMode={!isEdit && supportsDraft}
             saveMode={saveMode}
             onSaveModeChange={setSaveMode}
-            onCancel={() => setOpen(false)}
             formId={formId}
             submitDisabled={invalidInvoiceDiscount}
             submitLabel={submitLabel}

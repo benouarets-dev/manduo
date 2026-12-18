@@ -1,5 +1,6 @@
 "use client"
 
+import { useUnsavedGuard } from "@/components/unsaved-guard"
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { CheckIcon, PlusIcon, XIcon } from "lucide-react"
 import * as React from "react"
@@ -70,8 +71,10 @@ export function CreateDialog({
   const [uncontrolledOpen, setUncontrolledOpen] = React.useState(defaultOpen)
   const open = controlledOpen ?? uncontrolledOpen
   const setOpen = controlledOnOpenChange ?? setUncontrolledOpen
+  const unsaved = useUnsavedGuard()
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
+    <DialogPrimitive.Root open={open} onOpenChange={unsaved.guard(setOpen)}>
+      {unsaved.prompt}
       {hideTrigger ? null : icon ? (
         <IconTip label={trigger}>
           <DialogPrimitive.Trigger
@@ -95,6 +98,7 @@ export function CreateDialog({
       )}
       <DialogPrimitive.Portal>
         <DialogPrimitive.Popup
+          {...unsaved.track}
           data-slot="create-dialog"
           className="fixed inset-0 z-50 bg-background text-sm text-foreground outline-none data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0"
         >

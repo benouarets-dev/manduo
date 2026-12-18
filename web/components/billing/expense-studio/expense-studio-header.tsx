@@ -1,5 +1,6 @@
 "use client"
 
+import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { ScanLineIcon, XIcon } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
@@ -74,15 +75,18 @@ export function ExpenseStudioHeader({
             "Fertigstellen"
           )}
         </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label="Schließen"
-          onClick={onClose}
+        <DialogPrimitive.Close
+          render={
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Schließen"
+            />
+          }
         >
-          <XIcon className="size-4" />
-        </Button>
+          <XIcon aria-hidden className="size-4" />
+        </DialogPrimitive.Close>
       </div>
     </header>
   )

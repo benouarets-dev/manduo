@@ -1,5 +1,6 @@
 "use client"
 
+import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import {
   formatEUR,
   SegmentedSwitch,
@@ -19,7 +20,6 @@ export function InvoiceStudioFooter({
   showSaveMode,
   saveMode,
   onSaveModeChange,
-  onCancel,
   formId,
   submitDisabled,
   submitLabel,
@@ -33,7 +33,6 @@ export function InvoiceStudioFooter({
   showSaveMode: boolean
   saveMode: "draft" | "issue"
   onSaveModeChange: (next: "draft" | "issue") => void
-  onCancel: () => void
   formId: string
   submitDisabled: boolean
   submitLabel: string
@@ -79,9 +78,11 @@ export function InvoiceStudioFooter({
             />
           </div>
         )}
-        <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
+        <DialogPrimitive.Close
+          render={<Button type="button" variant="ghost" size="sm" />}
+        >
           Abbrechen
-        </Button>
+        </DialogPrimitive.Close>
         <Button type="submit" form={formId} size="sm" disabled={submitDisabled}>
           {submitLabel}
         </Button>

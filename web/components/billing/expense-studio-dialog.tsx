@@ -1,5 +1,6 @@
 "use client"
 
+import { useUnsavedGuard } from "@/components/unsaved-guard"
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import * as React from "react"
 import { toast } from "sonner"
@@ -49,11 +50,19 @@ export function ExpenseStudioDialog(props: {
   defaultPriceInputMode?: "net" | "gross"
   onSaved?: (saved: Expense) => void
 }) {
+  const unsaved = useUnsavedGuard()
   return (
-    <DialogPrimitive.Root open={props.open} onOpenChange={props.onOpenChange}>
+    <DialogPrimitive.Root
+      open={props.open}
+      onOpenChange={unsaved.guard(props.onOpenChange)}
+    >
+      {unsaved.prompt}
       <DialogPrimitive.Portal>
         <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0" />
-        <DialogPrimitive.Popup className="fixed inset-2 z-50 flex flex-col overflow-hidden rounded-2xl border bg-background text-foreground shadow-2xl outline-none sm:inset-4 md:inset-5">
+        <DialogPrimitive.Popup
+          {...unsaved.track}
+          className="fixed inset-2 z-50 flex flex-col overflow-hidden rounded-2xl border bg-background text-foreground shadow-2xl outline-none sm:inset-4 md:inset-5"
+        >
           {props.open && (
             <ExpenseStudioForm
               key={props.expense?.id ?? "new-expense"}

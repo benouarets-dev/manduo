@@ -802,14 +802,11 @@ export function LetterCreateDialog({
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => setOpen(false)}
+            <DialogPrimitive.Close
+              render={<Button type="button" variant="ghost" size="sm" />}
             >
               Abbrechen
-            </Button>
+            </DialogPrimitive.Close>
             <Button type="submit" form={formId} size="sm">
               {isEdit
                 ? "Änderungen speichern"

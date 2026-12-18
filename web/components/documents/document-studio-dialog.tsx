@@ -1,5 +1,6 @@
 "use client"
 
+import { useUnsavedGuard } from "@/components/unsaved-guard"
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import {
   EyeIcon,
@@ -159,18 +160,24 @@ export function DocumentStudioDialog({
   /** Druckvorschau aus dem Export-Renderer; das Dokument links bleibt der Editor. */
   exactPreview?: React.ReactNode
 }) {
+  const unsaved = useUnsavedGuard()
   const [view, setView] = React.useState<"edit" | "print">("edit")
   const [mobileView, setMobileView] = React.useState<"controls" | "preview">(
     "controls"
   )
 
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+    <DialogPrimitive.Root
+      open={open}
+      onOpenChange={unsaved.guard(onOpenChange)}
+    >
       {trigger}
+      {unsaved.prompt}
       <DialogPrimitive.Portal>
         <DialogPrimitive.Backdrop className="fixed inset-0 z-40 bg-black/45 backdrop-blur-[2px] data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0" />
         <DialogPrimitive.Popup
           data-slot="document-studio-dialog"
+          {...unsaved.track}
           className="fixed inset-2 z-40 flex flex-col overflow-hidden rounded-2xl border bg-background text-foreground shadow-2xl outline-none sm:inset-4 md:inset-6 md:flex-row data-open:animate-in data-open:fade-in-0 data-open:zoom-in-98"
         >
           {/* Mobiler Umschalter (UI links vs. Dokument rechts) */}

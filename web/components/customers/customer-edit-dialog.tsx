@@ -1,5 +1,6 @@
 "use client"
 
+import { useUnsavedGuard } from "@/components/unsaved-guard"
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { XIcon } from "lucide-react"
 import { useRouter } from "next/navigation"
@@ -40,11 +41,19 @@ export function CustomerEditDialog({
   customer: Customer
   profile: CRMProfile
 }) {
+  const unsaved = useUnsavedGuard()
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+    <DialogPrimitive.Root
+      open={open}
+      onOpenChange={unsaved.guard(onOpenChange)}
+    >
+      {unsaved.prompt}
       <DialogPrimitive.Portal>
         <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0" />
-        <DialogPrimitive.Popup className="fixed top-1/2 left-1/2 z-50 flex max-h-[90vh] w-[min(96vw,880px)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border bg-background text-foreground shadow-2xl outline-none">
+        <DialogPrimitive.Popup
+          {...unsaved.track}
+          className="fixed top-1/2 left-1/2 z-50 flex max-h-[90vh] w-[min(96vw,880px)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border bg-background text-foreground shadow-2xl outline-none"
+        >
           {open && (
             <CustomerEditForm
               key={`${customer.id}-${customer.version}-${profile.debtorNumber}`}
@@ -268,15 +277,18 @@ function CustomerEditForm({
         <h2 className="text-base font-semibold">
           {isPerson ? "Person bearbeiten" : "Kunde bearbeiten"}
         </h2>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Schließen"
-          onClick={onClose}
+        <DialogPrimitive.Close
+          render={
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Schließen"
+            />
+          }
         >
-          <XIcon className="size-4" />
-        </Button>
+          <XIcon aria-hidden className="size-4" />
+        </DialogPrimitive.Close>
       </div>
 
       {/* Scrollbarer Formularbereich */}
@@ -388,9 +400,11 @@ function CustomerEditForm({
 
       {/* Footer */}
       <div className="flex items-center justify-end gap-2 border-t px-6 py-4">
-        <Button type="button" variant="outline" onClick={onClose}>
+        <DialogPrimitive.Close
+          render={<Button type="button" variant="outline" />}
+        >
           Abbrechen
-        </Button>
+        </DialogPrimitive.Close>
         <Button type="submit" disabled={saving}>
           {saving ? "Speichere…" : "Speichern"}
         </Button>
