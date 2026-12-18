@@ -1,3 +1,4 @@
+import { ShortcutHelp } from "@/components/shortcut-help"
 import { FlaskConicalIcon } from "lucide-react"
 
 import { AppGate, type DisabledApp } from "@/components/app-gate"
@@ -64,6 +65,7 @@ export function Shell({
             <div className="ml-auto flex shrink-0 items-center gap-2">
               {actions}
               <ThemeToggle />
+              <ShortcutHelp />
             </div>
           </header>
           {sidebar.sandbox?.active && (

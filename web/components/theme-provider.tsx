@@ -37,7 +37,7 @@ function isTypingTarget(target: EventTarget | null) {
 function ThemeHotkey() {
   const { resolvedTheme, setTheme } = useTheme()
 
-  // "d" toggles light/dark. The window listener is attached by a ref callback with cleanup
+  // ⌥⇧D bzw. Alt+Umschalt+D wechselt hell/dunkel. The window listener is attached by a ref callback with cleanup
   // (React 19) instead of an effect.
   const attach = React.useCallback(
     (node: HTMLSpanElement | null) => {
@@ -47,13 +47,18 @@ function ThemeHotkey() {
           return
         }
 
-        if (event.metaKey || event.ctrlKey || event.altKey) {
+        // Nur mit Zusatztasten (⌥⇧D bzw. Alt+Umschalt+D): Einzeltasten würden beim
+        // Diktieren oder Tippen versehentlich auslösen (WCAG 2.1.4).
+        if (
+          !event.altKey ||
+          !event.shiftKey ||
+          event.metaKey ||
+          event.ctrlKey ||
+          event.code !== "KeyD"
+        ) {
           return
         }
-
-        if (event.key.toLowerCase() !== "d") {
-          return
-        }
+        event.preventDefault()
 
         if (isTypingTarget(event.target)) {
           return
