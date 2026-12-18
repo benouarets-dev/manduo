@@ -242,7 +242,10 @@ function useArticleSections({
               htmlFor="art-name"
               className="text-xs font-semibold text-foreground"
             >
-              Produktname <span className="text-primary">*</span>
+              Produktname{" "}
+              <span aria-hidden className="text-primary">
+                *
+              </span>
             </label>
             <input
               id="art-name"

@@ -254,7 +254,9 @@ export function FormLivePreview({
                       <span>
                         {field.label || "Einwilligung"}
                         {field.required && (
-                          <span className="ml-0.5 text-destructive">*</span>
+                          <span aria-hidden className="ml-0.5 text-destructive">
+                            *
+                          </span>
                         )}
                       </span>
                     </label>
@@ -263,7 +265,9 @@ export function FormLivePreview({
                       <legend className="text-xs font-medium">
                         {field.label || "Auswahl"}
                         {field.required && (
-                          <span className="ml-0.5 text-destructive">*</span>
+                          <span aria-hidden className="ml-0.5 text-destructive">
+                            *
+                          </span>
                         )}
                       </legend>
                       <div className="flex flex-wrap gap-3 pt-1">
@@ -290,7 +294,9 @@ export function FormLivePreview({
                       <span className="text-xs font-medium">
                         {field.label || "Feld"}
                         {field.required && (
-                          <span className="ml-0.5 text-destructive">*</span>
+                          <span aria-hidden className="ml-0.5 text-destructive">
+                            *
+                          </span>
                         )}
                       </span>
                       {field.type === "textarea" ? (

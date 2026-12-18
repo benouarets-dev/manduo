@@ -1,5 +1,6 @@
 "use client"
 
+import { RequiredMark } from "@/components/required-mark"
 import { PencilIcon, PlusIcon, SearchIcon, Trash2Icon } from "lucide-react"
 import { useId, useState, useTransition } from "react"
 import { toast } from "sonner"
@@ -197,7 +198,7 @@ function RecordField({ field, record }: { field: Field; record?: RecordData }) {
     <div className="space-y-2">
       <Label htmlFor={id}>
         {field.name}
-        {field.required && " *"}
+        {field.required && <RequiredMark />}
       </Label>
       {field.type === "relation" ? (
         <RelationField

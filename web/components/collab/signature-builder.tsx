@@ -1,5 +1,6 @@
 "use client"
 
+import { RequiredMark } from "@/components/required-mark"
 import {
   CalendarIcon,
   CaseUpperIcon,
@@ -912,7 +913,7 @@ export function SignatureBuilder({ readOnly }: { readOnly?: boolean }) {
                       >
                         {field.label}
                         {field.required && (
-                          <span className="text-destructive"> *</span>
+                          <RequiredMark className="text-destructive" />
                         )}
                       </button>
                       <span className="text-xs text-muted-foreground tabular-nums">

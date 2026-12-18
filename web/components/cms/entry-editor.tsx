@@ -1,5 +1,6 @@
 "use client"
 
+import { RequiredMark } from "@/components/required-mark"
 import { EyeIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react"
 import { useState } from "react"
 
@@ -259,7 +260,7 @@ export function CMSEntryEditor({
                   >
                     <span className="font-medium">
                       {field.label}
-                      {field.required ? " *" : ""}
+                      {field.required && <RequiredMark />}
                     </span>
                     <OptionSelect
                       value={String(val ?? "")}
@@ -290,7 +291,7 @@ export function CMSEntryEditor({
                   >
                     <span className="font-medium">
                       {field.label}
-                      {field.required ? " *" : ""}
+                      {field.required && <RequiredMark />}
                     </span>
                     <textarea
                       rows={3}
@@ -320,7 +321,7 @@ export function CMSEntryEditor({
                     >
                       <span>
                         {field.label}
-                        {field.required ? " *" : ""}
+                        {field.required && <RequiredMark />}
                       </span>
                       <code className="font-mono text-[11px] font-normal text-muted-foreground">
                         {field.key}
@@ -354,7 +355,7 @@ export function CMSEntryEditor({
                   <span className="flex items-center justify-between font-medium">
                     <span>
                       {field.label}
-                      {field.required ? " *" : ""}
+                      {field.required && <RequiredMark />}
                     </span>
                     <code className="font-mono text-[11px] font-normal text-muted-foreground">
                       {field.key}
