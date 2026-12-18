@@ -137,7 +137,7 @@ export function SavedViews({
                   closeOnClick={false}
                   aria-label={`${v.name} löschen`}
                   onClick={() => remove(v)}
-                  className="absolute top-1/2 right-1 size-6 -translate-y-1/2 justify-center p-0 text-muted-foreground opacity-0 group-hover/view:opacity-100 data-highlighted:opacity-100"
+                  className="absolute top-1/2 right-1 size-6 -translate-y-1/2 justify-center p-0 text-muted-foreground opacity-0 group-hover/view:opacity-100 data-highlighted:opacity-100 pointer-coarse:opacity-100"
                 >
                   <Trash2Icon aria-hidden />
                 </DropdownMenuItem>

@@ -474,7 +474,7 @@ function FolderTreeRow({
         </Link>
 
         {canWrite && node.canDelete && node.id && (
-          <div className="flex shrink-0 items-center opacity-0 transition-opacity group-hover:opacity-100 [&_button]:size-7">
+          <div className="flex shrink-0 items-center opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100 [&_button]:size-7">
             <ActionForm
               action={deleteDocumentFolder.bind(null, node.id)}
               submit="Ordner löschen"

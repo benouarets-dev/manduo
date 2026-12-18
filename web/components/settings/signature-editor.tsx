@@ -95,7 +95,7 @@ function Toolbar({
         if (url) onCommand("insertImage", url)
       })}
       <label
-        className="relative flex size-7 cursor-pointer items-center justify-center rounded-md hover:bg-neutral-100"
+        className="relative flex size-7 cursor-pointer items-center justify-center rounded-md hover:bg-neutral-100 has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
         title="Textfarbe"
       >
         <span className="size-3.5 rounded-sm border bg-gradient-to-br from-primary to-rose-500" />
