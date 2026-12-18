@@ -2,33 +2,15 @@
 
 import { RequiredMark } from "@/components/required-mark"
 import {
-  CalendarIcon,
-  CaseUpperIcon,
-  CheckCheckIcon,
   CheckIcon,
-  CheckSquareIcon,
   ChevronDownIcon,
-  CircleDotIcon,
-  Columns3Icon,
-  HashIcon,
-  ImageIcon,
-  MapPinIcon,
-  PaperclipIcon,
   PencilIcon,
   PlusIcon,
-  SignatureIcon,
-  SquareChevronDownIcon,
-  StampIcon,
-  TypeIcon,
   XIcon,
-  type LucideIcon,
 } from "lucide-react"
-import type { PDFDocumentProxy } from "pdfjs-dist"
 import * as React from "react"
 import { toast } from "sonner"
 
-import { saveSignatureFields } from "./actions"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -39,272 +21,35 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Switch } from "@/components/ui/switch"
 import type { SignatureField } from "@/lib/api"
 import { cn, scrollBehavior } from "@/lib/utils"
 
-type FieldType = SignatureField["type"]
+import {
+  type Area,
+  clamp,
+  DEFAULT_ROLES,
+  DRAG_TYPE,
+  type FieldType,
+  hasAreas,
+  hasOptions,
+  meta,
+  newId,
+  OPTION_GAP,
+  OPTION_H,
+  OPTION_W,
+  ROLE_COLORS,
+  round2,
+  withBox,
+} from "./signature-builder-model"
+import {
+  FieldPalette,
+  FieldSettings,
+  PageThumbnails,
+} from "./signature-builder-panels"
+import { useEditor } from "./signature-editor"
+import { PdfPage, usePdf, useWidth } from "./signature-pdf"
 
-/** Feldtypen wie bei DocuSeal, in derselben Reihenfolge. */
-const FIELD_TYPES: {
-  type: FieldType
-  label: string
-  w: number
-  h: number
-  icon: LucideIcon
-}[] = [
-  { type: "text", label: "Text", w: 24, h: 4.5, icon: TypeIcon },
-  {
-    type: "signature",
-    label: "Unterschrift",
-    w: 26,
-    h: 7,
-    icon: SignatureIcon,
-  },
-  { type: "initials", label: "Initialen", w: 12, h: 6, icon: CaseUpperIcon },
-  { type: "date", label: "Datum", w: 18, h: 4.5, icon: CalendarIcon },
-  { type: "number", label: "Zahl", w: 14, h: 4.5, icon: HashIcon },
-  { type: "image", label: "Bild", w: 22, h: 12, icon: ImageIcon },
-  {
-    type: "checkbox",
-    label: "Checkbox",
-    w: 4.5,
-    h: 3.5,
-    icon: CheckSquareIcon,
-  },
-  { type: "multiple", label: "Mehrfach", w: 22, h: 10, icon: CheckCheckIcon },
-  { type: "file", label: "Datei", w: 22, h: 6, icon: PaperclipIcon },
-  { type: "radio", label: "Radio", w: 22, h: 10, icon: CircleDotIcon },
-  {
-    type: "select",
-    label: "Auswahl",
-    w: 22,
-    h: 4.5,
-    icon: SquareChevronDownIcon,
-  },
-  { type: "cells", label: "Zellen", w: 30, h: 4.5, icon: Columns3Icon },
-  { type: "stamp", label: "Stempel", w: 20, h: 12, icon: StampIcon },
-  { type: "location", label: "Ort", w: 20, h: 4.5, icon: MapPinIcon },
-]
-
-/** Typen mit Auswahlliste. */
-const hasOptions = (type: FieldType) =>
-  type === "multiple" || type === "radio" || type === "select"
-
-type Area = Pick<SignatureField, "page" | "xPct" | "yPct" | "wPct" | "hPct">
-
-/** Radio, Mehrfach und Auswahl: jede Option hat wie bei DocuSeal ihren eigenen Bereich auf der Seite. */
-const hasAreas = hasOptions
-const OPTION_W = 3
-const OPTION_H = 2.15
-const OPTION_GAP = 1.2
-
-/** Das Feld selbst umfasst alle Bereiche seiner Optionen. */
-function withBox(field: SignatureField): SignatureField {
-  const areas = field.optionAreas
-  if (!areas?.length) return field
-  const x = Math.min(...areas.map((a) => a.xPct))
-  const y = Math.min(...areas.map((a) => a.yPct))
-  const right = Math.max(...areas.map((a) => a.xPct + a.wPct))
-  const bottom = Math.max(...areas.map((a) => a.yPct + a.hPct))
-  return {
-    ...field,
-    page: areas[0].page,
-    xPct: round2(x),
-    yPct: round2(y),
-    wPct: round2(Math.max(right - x, 1)),
-    hPct: round2(Math.max(bottom - y, 1)),
-  }
-}
-
-/** Je Rolle eine Farbe, wie bei DocuSeal: Felder zeigen, wer sie ausfüllt. */
-const ROLE_COLORS = [
-  {
-    dot: "bg-rose-500",
-    field: "border-rose-400 bg-rose-50/85 text-rose-700",
-    tag: "bg-rose-500",
-  },
-  {
-    dot: "bg-sky-500",
-    field: "border-sky-400 bg-sky-50/85 text-sky-700",
-    tag: "bg-sky-500",
-  },
-  {
-    dot: "bg-emerald-500",
-    field: "border-emerald-400 bg-emerald-50/85 text-emerald-700",
-    tag: "bg-emerald-500",
-  },
-  {
-    dot: "bg-amber-500",
-    field: "border-amber-400 bg-amber-50/85 text-amber-700",
-    tag: "bg-amber-500",
-  },
-  {
-    dot: "bg-violet-500",
-    field: "border-violet-400 bg-violet-50/85 text-violet-700",
-    tag: "bg-violet-500",
-  },
-]
-
-/** Oft unterschreibt nur der Kunde: Start mit einer Partei, weitere bei Bedarf. */
-const DEFAULT_ROLES = ["Partei 1"]
-const DRAG_TYPE = "application/x-manduo-field"
-
-const meta = (type: FieldType) =>
-  FIELD_TYPES.find((t) => t.type === type) ?? FIELD_TYPES[0]
-const clamp = (v: number, min: number, max: number) =>
-  Math.max(min, Math.min(max, v))
-const round2 = (v: number) => Math.round(v * 100) / 100
-
-function newId() {
-  return `f-${crypto.randomUUID().slice(0, 8)}`
-}
-
-/** Lädt das PDF einmal mit pdf.js (Seiten werden selbst gezeichnet, kein eingebetteter Viewer). */
-function usePdf(src: string) {
-  const [pdf, setPdf] = React.useState<PDFDocumentProxy | null>(null)
-  const [failed, setFailed] = React.useState(false)
-  React.useEffect(() => {
-    let active = true
-    let destroy: (() => void) | undefined
-    void (async () => {
-      try {
-        const { getDocument, GlobalWorkerOptions } = await import("pdfjs-dist")
-        GlobalWorkerOptions.workerSrc = new URL(
-          "pdfjs-dist/build/pdf.worker.min.mjs",
-          import.meta.url
-        ).toString()
-        const task = getDocument({ url: src, useWasm: false })
-        destroy = () => void task.destroy().catch(() => {})
-        const loaded = await task.promise
-        if (active) setPdf(loaded)
-      } catch {
-        if (active) setFailed(true)
-      }
-    })()
-    return () => {
-      active = false
-      destroy?.()
-    }
-  }, [src])
-  return { pdf, failed }
-}
-
-function PdfPage({
-  pdf,
-  page,
-  width,
-  onRatio,
-}: {
-  pdf: PDFDocumentProxy
-  page: number
-  width: number
-  onRatio?: (ratio: number) => void
-}) {
-  const canvas = React.useRef<HTMLCanvasElement>(null)
-  React.useEffect(() => {
-    const element = canvas.current
-    if (!element || !width) return
-    let active = true
-    let cancel: (() => void) | undefined
-    void (async () => {
-      const sheet = await pdf.getPage(page)
-      if (!active) return
-      const base = sheet.getViewport({ scale: 1 })
-      onRatio?.(base.height / base.width)
-      const viewport = sheet.getViewport({ scale: width / base.width })
-      const pixels = Math.min(window.devicePixelRatio || 1, 2)
-      element.width = Math.ceil(viewport.width * pixels)
-      element.height = Math.ceil(viewport.height * pixels)
-      const task = sheet.render({
-        canvas: element,
-        viewport,
-        transform: pixels === 1 ? undefined : [pixels, 0, 0, pixels, 0, 0],
-      })
-      cancel = () => task.cancel()
-      await task.promise.catch(() => {})
-    })()
-    return () => {
-      active = false
-      cancel?.()
-    }
-  }, [pdf, page, width, onRatio])
-  return <canvas ref={canvas} className="block h-full w-full" />
-}
-
-/** Breite eines Elements (für die Auflösung der gezeichneten Seiten). */
-function useWidth<T extends HTMLElement>() {
-  const ref = React.useRef<T>(null)
-  const [width, setWidth] = React.useState(0)
-  React.useEffect(() => {
-    const element = ref.current
-    if (!element) return
-    const observer = new ResizeObserver(([entry]) =>
-      setWidth(Math.round(entry.contentRect.width))
-    )
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [])
-  return [ref, width] as const
-}
-
-type Editor = {
-  documentId: string
-  fields: SignatureField[]
-  setFields: React.Dispatch<React.SetStateAction<SignatureField[]>>
-  dirty: boolean
-  setDirty: (dirty: boolean) => void
-}
-
-const EditorContext = React.createContext<Editor | null>(null)
-
-function useEditor() {
-  const editor = React.useContext(EditorContext)
-  if (!editor) throw new Error("SignatureEditorProvider fehlt")
-  return editor
-}
-
-/** Hält die Felder, damit Builder und Speichern-Knopf im Seitenkopf denselben Stand teilen. */
-export function SignatureEditorProvider({
-  documentId,
-  initialFields,
-  children,
-}: {
-  documentId: string
-  initialFields: SignatureField[]
-  children: React.ReactNode
-}) {
-  const [fields, setFields] = React.useState(initialFields)
-  const [dirty, setDirty] = React.useState(false)
-  return (
-    <EditorContext.Provider
-      value={{ documentId, fields, setFields, dirty, setDirty }}
-    >
-      {children}
-    </EditorContext.Provider>
-  )
-}
-
-/** Speichern der Felder für Knöpfe außerhalb des Builders (Seitenkopf, Senden-Dialog). */
-export function useSignatureFields() {
-  const { documentId, fields, dirty, setDirty } = useEditor()
-  const [saving, setSaving] = React.useState(false)
-
-  async function save() {
-    setSaving(true)
-    const res = await saveSignatureFields(documentId, fields)
-    setSaving(false)
-    if (res.error) {
-      toast.error(res.error)
-      return false
-    }
-    setDirty(false)
-    toast.success("Felder gespeichert.")
-    return true
-  }
-
-  return { fields, dirty, saving, save }
-}
+export { SignatureEditorProvider, useSignatureFields } from "./signature-editor"
 
 export function SignatureBuilder({ readOnly }: { readOnly?: boolean }) {
   const { documentId, fields, setFields, setDirty } = useEditor()
@@ -570,44 +315,14 @@ export function SignatureBuilder({ readOnly }: { readOnly?: boolean }) {
       ) : (
         <div className="grid lg:h-[calc(100dvh-9.25rem)] lg:min-h-[36rem] lg:grid-cols-[9rem_minmax(0,1fr)_19rem]">
           {/* Seitenminiaturen */}
-          <nav
-            aria-label="Seiten"
-            className="hidden flex-col gap-3 overflow-y-auto p-3 lg:flex lg:pt-6"
-          >
-            {pdf
-              ? Array.from({ length: pages }, (_, i) => i + 1).map((page) => {
-                  const count = fields.filter((f) => f.page === page).length
-                  return (
-                    <button
-                      key={page}
-                      type="button"
-                      onClick={() => scrollTo(page)}
-                      className="group flex flex-col items-center gap-1 text-xs text-muted-foreground"
-                    >
-                      <span
-                        className={cn(
-                          "relative block w-full overflow-hidden rounded-md border bg-white transition-shadow",
-                          currentPage === page
-                            ? "ring-2 ring-primary"
-                            : "group-hover:ring-1 group-hover:ring-foreground/20"
-                        )}
-                        style={{ aspectRatio: `1 / ${ratio}` }}
-                      >
-                        <PdfPage pdf={pdf} page={page} width={120} />
-                        {count > 0 && (
-                          <Badge className="absolute top-1 right-1 px-1.5">
-                            {count}
-                          </Badge>
-                        )}
-                      </span>
-                      Seite {page}
-                    </button>
-                  )
-                })
-              : Array.from({ length: 2 }, (_, i) => (
-                  <Skeleton key={i} className="aspect-[210/297] w-full" />
-                ))}
-          </nav>
+          <PageThumbnails
+            pdf={pdf}
+            pages={pages}
+            fields={fields}
+            currentPage={currentPage}
+            ratio={ratio}
+            onSelectPage={scrollTo}
+          />
 
           {/* Seiten mit Feldern */}
           <div
@@ -920,133 +635,16 @@ export function SignatureBuilder({ readOnly }: { readOnly?: boolean }) {
                       </span>
                     </div>
                     {selected && !readOnly && (
-                      <div className="flex flex-col gap-3 border-t p-3">
-                        <label className="flex flex-col gap-1.5 text-xs font-medium text-muted-foreground">
-                          Bezeichnung
-                          <Input
-                            value={field.label}
-                            maxLength={100}
-                            onChange={(e) =>
-                              update(field.id, { label: e.target.value })
-                            }
-                          />
-                        </label>
-                        {hasOptions(field.type) && (
-                          <div className="flex flex-col gap-1.5">
-                            <span className="text-xs font-medium text-muted-foreground">
-                              Optionen
-                            </span>
-                            <ol className="flex flex-col gap-1.5">
-                              {(field.options ?? []).map((option, i) => (
-                                <li
-                                  key={i}
-                                  className="flex items-center gap-1.5"
-                                >
-                                  <span className="w-5 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
-                                    {i + 1}.
-                                  </span>
-                                  <Input
-                                    aria-label={`Option ${i + 1}`}
-                                    value={option}
-                                    maxLength={100}
-                                    onChange={(e) =>
-                                      setOption(field, i, e.target.value)
-                                    }
-                                  />
-                                  <Button
-                                    variant="ghost"
-                                    size="icon-sm"
-                                    aria-label={`Option ${i + 1} entfernen`}
-                                    disabled={(field.options?.length ?? 0) <= 1}
-                                    onClick={() => removeOption(field, i)}
-                                  >
-                                    <XIcon />
-                                  </Button>
-                                </li>
-                              ))}
-                            </ol>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="self-start"
-                              disabled={(field.options?.length ?? 0) >= 50}
-                              onClick={() => addOption(field)}
-                            >
-                              <PlusIcon />
-                              Option hinzufügen
-                            </Button>
-                          </div>
-                        )}
-                        {field.type === "date" && (
-                          <label className="flex cursor-pointer items-start gap-2 text-sm">
-                            <Switch
-                              size="sm"
-                              className="mt-0.5"
-                              checked={Boolean(field.autoDate)}
-                              onCheckedChange={(checked) =>
-                                update(field.id, { autoDate: checked })
-                              }
-                            />
-                            <span className="flex flex-col gap-0.5">
-                              Datum der Unterschrift eintragen
-                              <span className="text-xs text-muted-foreground">
-                                Wird beim Signieren automatisch gesetzt, nicht
-                                abgefragt.
-                              </span>
-                            </span>
-                          </label>
-                        )}
-                        {field.type === "location" && (
-                          <p className="text-xs text-muted-foreground">
-                            Wird beim Signieren abgefragt und, wenn der Standort
-                            freigegeben ist, per GPS vorausgefüllt. Gespeichert
-                            wird nur der Ortsname.
-                          </p>
-                        )}
-                        <div className="flex items-center justify-between gap-2">
-                          {field.autoDate ? (
-                            <span />
-                          ) : (
-                            <label className="flex cursor-pointer items-center gap-2 text-sm">
-                              <Switch
-                                size="sm"
-                                checked={field.required}
-                                onCheckedChange={(checked) =>
-                                  update(field.id, { required: checked })
-                                }
-                              />
-                              Pflichtfeld
-                            </label>
-                          )}
-                          <DropdownMenu>
-                            <DropdownMenuTrigger
-                              render={<Button variant="ghost" size="xs" />}
-                            >
-                              Partei ändern
-                              <ChevronDownIcon aria-hidden />
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              {roles.map((name) => (
-                                <DropdownMenuItem
-                                  key={name}
-                                  onClick={() => {
-                                    update(field.id, { role: name })
-                                    setRole(name)
-                                  }}
-                                >
-                                  <span
-                                    className={cn(
-                                      "size-2.5 rounded-full",
-                                      colorOf(name).dot
-                                    )}
-                                  />
-                                  {name}
-                                </DropdownMenuItem>
-                              ))}
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </div>
-                      </div>
+                      <FieldSettings
+                        field={field}
+                        roles={roles}
+                        colorOf={colorOf}
+                        update={update}
+                        setRole={setRole}
+                        setOption={setOption}
+                        addOption={addOption}
+                        removeOption={removeOption}
+                      />
                     )}
                   </li>
                 )
@@ -1054,34 +652,7 @@ export function SignatureBuilder({ readOnly }: { readOnly?: boolean }) {
             </ul>
 
             {!readOnly && (
-              <div className="grid grid-cols-3 gap-1.5 pt-2">
-                {FIELD_TYPES.map((item) => {
-                  const Icon = item.icon
-                  const active = placing === item.type
-                  return (
-                    <button
-                      key={item.type}
-                      type="button"
-                      draggable
-                      onDragStart={(e) => {
-                        e.dataTransfer.setData(DRAG_TYPE, item.type)
-                        e.dataTransfer.effectAllowed = "copy"
-                      }}
-                      onClick={() => setPlacing(active ? null : item.type)}
-                      aria-pressed={active}
-                      className={cn(
-                        "relative flex flex-col items-center gap-1 rounded-lg border border-dashed px-1 py-2.5 text-xs transition-colors",
-                        active
-                          ? "border-primary bg-primary/10 text-primary"
-                          : "hover:border-foreground/30 hover:bg-muted/40"
-                      )}
-                    >
-                      <Icon aria-hidden className="size-5" />
-                      {item.label}
-                    </button>
-                  )
-                })}
-              </div>
+              <FieldPalette placing={placing} onPlacingChange={setPlacing} />
             )}
             {placing && (
               <p className="text-xs text-muted-foreground">

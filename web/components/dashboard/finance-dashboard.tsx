@@ -1,45 +1,21 @@
 "use client"
 
-import {
-  ArrowDownRightIcon,
-  ArrowUpRightIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  FileTextIcon,
-  LandmarkIcon,
-  PackageIcon,
-  ReceiptIcon,
-  UserIcon,
-} from "lucide-react"
-import Link from "next/link"
 import { useRouter } from "next/navigation"
 import * as React from "react"
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  Pie,
-  PieChart,
-  XAxis,
-  YAxis,
-} from "recharts"
 
 import {
-  DashboardCard,
-  DashboardCardLink,
-  DashboardEmpty,
-  DashboardStat,
-} from "@/components/dashboard/dashboard-card"
-import { InfoHint } from "@/components/info-hint"
-import { Button } from "@/components/ui/button"
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+  ActivityCard,
+  ProductsCard,
+  TopSharesRow,
+} from "@/components/dashboard/finance-detail-cards"
+import { footerSelectClass } from "@/components/dashboard/finance-dashboard-helpers"
 import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from "@/components/ui/chart"
+  AccountingScoreCard,
+  BankCard,
+  OpenInvoicesCard,
+  TaxStatusCard,
+} from "@/components/dashboard/finance-overview-cards"
+import { ProfitSection } from "@/components/dashboard/finance-profit-section"
 import {
   Select,
   SelectContent,
@@ -47,107 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import type { DashboardActivity, FinanceDashboard } from "@/lib/api"
-import { formatDate } from "@/lib/dates"
-import { formatCents } from "@/lib/money"
-
-const barChartConfig: ChartConfig = {
-  beforeTax: { label: "Gewinn vor Steuern", color: "var(--chart-1)" },
-  afterTax: {
-    label: "Gewinn nach geschätzten Steuern",
-    color: "var(--chart-2)",
-  },
-}
-
-/** Tooltip-Zeile im Stil der übrigen Oberfläche: Farbe, Bezeichnung, Betrag in Euro. */
-function euroTooltipRow(
-  value: unknown,
-  name: unknown,
-  item: { color?: string; payload?: { color?: string; fill?: string } }
-) {
-  const key = String(name)
-  const label =
-    key in barChartConfig
-      ? String(barChartConfig[key as keyof typeof barChartConfig].label)
-      : key
-  return (
-    <div className="flex w-full items-center gap-2">
-      <span
-        className="size-2.5 shrink-0 rounded-[2px]"
-        style={{
-          backgroundColor:
-            item.payload?.color ?? item.payload?.fill ?? item.color,
-        }}
-      />
-      <span className="text-muted-foreground">{label}</span>
-      <span className="ml-auto pl-3 font-mono font-medium text-foreground tabular-nums">
-        {formatCents(Math.round(Number(value ?? 0) * 100))}
-      </span>
-    </div>
-  )
-}
-
-// Datenreihen aus der Manduo-Palette; Rang 1 trägt den Akzent.
-const SERIES_COLORS = [
-  "var(--chart-1)",
-  "var(--chart-2)",
-  "var(--chart-3)",
-  "var(--chart-4)",
-  "var(--m-text-faint)",
-]
-const CUSTOMER_COLORS = SERIES_COLORS
-const EXPENSE_COLORS = SERIES_COLORS
-
-/** Zeitraum- und Filterauswahl in der Fußzeile jeder Karte. */
-const footerSelectClass = "min-w-40"
-
-function formatAxisEuro(euros: number): string {
-  const abs = Math.abs(euros)
-  const sign = euros < 0 ? "−" : ""
-  if (abs >= 1_000_000) {
-    return `${sign}${(abs / 1_000_000).toFixed(1).replace(".", ",")} Mio €`
-  }
-  if (abs >= 1_000) {
-    const k = abs / 1_000
-    return `${sign}${Number.isInteger(k) ? k : k.toFixed(1).replace(".", ",")}k €`
-  }
-  return `${sign}${Math.round(abs)} €`
-}
-
-function formatActivityDate(iso: string): string {
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return iso
-  const day = d.getDate()
-  const month = d.toLocaleDateString("de-DE", { month: "long" }).toUpperCase()
-  const year = d.getFullYear()
-  const time = d.toLocaleTimeString("de-DE", {
-    hour: "2-digit",
-    minute: "2-digit",
-  })
-  return `${day}. ${month} ${year} · ${time}`
-}
-
-function activityIcon(objectType: string) {
-  switch (objectType) {
-    case "customer":
-    case "contact":
-      return UserIcon
-    case "invoice":
-    case "quote":
-    case "recurring_invoice":
-      return FileTextIcon
-    case "article":
-    case "warehouse":
-      return PackageIcon
-    case "expense":
-      return ReceiptIcon
-    case "bank_transaction":
-    case "payment_account":
-      return LandmarkIcon
-    default:
-      return FileTextIcon
-  }
-}
+import type { FinanceDashboard } from "@/lib/api"
 
 export function FinanceDashboardView({
   todo,
@@ -165,16 +41,6 @@ export function FinanceDashboardView({
 
   const isNet = basis === "net"
 
-  const revenueCents = isNet
-    ? dashboard.revenueNetCents
-    : dashboard.revenueGrossCents
-  const expensesCents = isNet
-    ? dashboard.expensesNetCents
-    : dashboard.expensesGrossCents
-  const profitCents = isNet
-    ? dashboard.profitNetCents
-    : dashboard.profitGrossCents
-
   function navigateParams(next: {
     year?: number
     period?: string
@@ -189,108 +55,6 @@ export function FinanceDashboardView({
     params.set("widgetRange", w)
     router.push(`/overview?${params.toString()}`)
   }
-
-  const periodSelectValue =
-    dashboard.period === "12m" ? "12m" : `year:${dashboard.year}`
-
-  const taxRate = new Intl.NumberFormat("de-DE", {
-    style: "percent",
-    maximumFractionDigits: 2,
-  }).format(dashboard.estimatedProfitTaxBps / 10_000)
-  const barData = dashboard.months.map((month) => {
-    const beforeTax = isNet ? month.profitNetCents : month.profitGrossCents
-    return {
-      label: month.label,
-      beforeTax: beforeTax / 100,
-      afterTax: (beforeTax - month.estimatedProfitTaxCents) / 100,
-    }
-  })
-
-  // Bank-Filter
-  const filteredTransactions = React.useMemo(() => {
-    const list =
-      selectedAccountId === "all"
-        ? dashboard.recentTransactions
-        : dashboard.recentTransactions.filter(
-            (t) => t.paymentAccountId === selectedAccountId
-          )
-    return list.slice(0, 4)
-  }, [dashboard.recentTransactions, selectedAccountId])
-
-  const displayedBankBalance = React.useMemo(() => {
-    if (selectedAccountId === "all") return dashboard.bankTotalBalanceCents
-    return (
-      dashboard.bankAccounts.find((a) => a.id === selectedAccountId)
-        ?.balanceCents ?? 0
-    )
-  }, [
-    dashboard.bankAccounts,
-    dashboard.bankTotalBalanceCents,
-    selectedAccountId,
-  ])
-
-  // Top 5 Kunden & Top 5 Ausgaben
-  const topCustomersData = React.useMemo(
-    () =>
-      dashboard.topCustomers.map((c, idx) => ({
-        name: c.name,
-        cents: isNet ? c.netCents : c.grossCents,
-        value: Math.max(0, (isNet ? c.netCents : c.grossCents) / 100),
-        color: CUSTOMER_COLORS[idx % CUSTOMER_COLORS.length],
-      })),
-    [dashboard.topCustomers, isNet]
-  )
-  const topCustomersTotalCents = topCustomersData.reduce(
-    (sum, item) => sum + item.cents,
-    0
-  )
-
-  const topExpensesData = React.useMemo(
-    () =>
-      dashboard.topExpenseCategories.map((c, idx) => ({
-        name: c.category,
-        cents: isNet ? c.netCents : c.grossCents,
-        value: Math.max(0, (isNet ? c.netCents : c.grossCents) / 100),
-        color: EXPENSE_COLORS[idx % EXPENSE_COLORS.length],
-      })),
-    [dashboard.topExpenseCategories, isNet]
-  )
-  const topExpensesTotalCents = topExpensesData.reduce(
-    (sum, item) => sum + item.cents,
-    0
-  )
-
-  // Verlauf / Aktivitäten (Filter & Paginierung 5 pro Seite)
-  const filteredActivities = React.useMemo(() => {
-    if (activityFilter === "all") return dashboard.activities
-    return dashboard.activities.filter((a) => a.objectType === activityFilter)
-  }, [dashboard.activities, activityFilter])
-
-  const pageSize = 5
-  const maxPage = Math.max(
-    0,
-    Math.ceil(filteredActivities.length / pageSize) - 1
-  )
-  const safePage = Math.min(activityPage, maxPage)
-  const pagedActivities: DashboardActivity[] = filteredActivities.slice(
-    safePage * pageSize,
-    safePage * pageSize + pageSize
-  )
-
-  // Kleinunternehmergrenze (§ 19 UStG)
-  const sb = dashboard.smallBusinessStatus
-  const sbLimitCents = sb.currentYearLimitCents || 10_000_000
-  const sbReferenceLimitCents =
-    sb.priorYearLimitCents > 0 &&
-    sb.currentYearNetCents <= sb.priorYearLimitCents
-      ? sb.priorYearLimitCents
-      : sbLimitCents
-  const sbPct = Math.min(
-    100,
-    sbReferenceLimitCents > 0
-      ? Math.round((sb.currentYearNetCents / sbReferenceLimitCents) * 100)
-      : 0
-  )
 
   const widgetRangeSelect = (
     <Select
@@ -318,748 +82,63 @@ export function FinanceDashboardView({
       {/* 2. Zu erledigen und Gewinnverlauf */}
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-5">
         {todo && <div className="flex flex-col lg:col-span-2">{todo}</div>}
-        <section
-          aria-labelledby="profit-heading"
-          className={
-            todo
-              ? "flex flex-col rounded-xl border bg-card lg:col-span-3"
-              : "flex flex-col rounded-xl border bg-card lg:col-span-5"
-          }
-        >
-          <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 px-5 pt-4">
-            <div className="min-w-0">
-              <h2
-                id="profit-heading"
-                className="flex items-center gap-1.5 text-sm font-semibold"
-              >
-                Gewinn vor Steuern
-                <InfoHint
-                  title="Gewinn vor Steuern (EÜR)"
-                  content="Einnahmen aus ausgestellten Rechnungen (inkl. sonstiger Beleg-Einnahmen) abzüglich erfasster Ausgaben und Wareneinsatz im gewählten Zeitraum."
-                />
-              </h2>
-              <div className="mt-1 text-3xl font-semibold tracking-tight tabular-nums">
-                {formatCents(profitCents)}
-              </div>
-              <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
-                <span>
-                  Nach geschätzten Steuern{" "}
-                  <span className="font-medium text-foreground tabular-nums">
-                    {formatCents(
-                      profitCents - dashboard.estimatedProfitTaxCents
-                    )}
-                  </span>
-                </span>
-                <span aria-hidden>·</span>
-                <span>
-                  Steuerabzug ({taxRate}){" "}
-                  <span className="tabular-nums">
-                    {formatCents(dashboard.estimatedProfitTaxCents)}
-                  </span>
-                </span>
-                <InfoHint
-                  title="Geschätzte Steuern"
-                  content={`Manduo berechnet ${taxRate} auf den positiven Nettogewinn des gewählten Zeitraums. Im Diagramm gilt der jeweilige Monat. Der Abzug ist in der Netto- und Bruttoansicht gleich.`}
-                />
-              </p>
-            </div>
-            <dl className="flex gap-6 text-right">
-              <div>
-                <dt className="text-xs text-muted-foreground">Einnahmen</dt>
-                <dd className="mt-0.5 text-sm font-semibold tabular-nums">
-                  {formatCents(revenueCents)}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground">Ausgaben</dt>
-                <dd className="mt-0.5 text-sm font-semibold tabular-nums">
-                  {formatCents(expensesCents)}
-                </dd>
-              </div>
-            </dl>
-          </header>
-
-          <div className="px-4 pb-2">
-            <ChartContainer
-              config={barChartConfig}
-              className="h-[220px] w-full"
-            >
-              <BarChart
-                data={barData}
-                margin={{ top: 10, right: 12, left: 0, bottom: 0 }}
-                barGap={4}
-              >
-                <CartesianGrid
-                  vertical={false}
-                  strokeDasharray="3 3"
-                  className="stroke-border/60"
-                />
-                <XAxis
-                  dataKey="label"
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fontSize: 12 }}
-                />
-                <YAxis
-                  tickLine={false}
-                  axisLine={false}
-                  width={58}
-                  tick={{ fontSize: 11 }}
-                  tickFormatter={formatAxisEuro}
-                />
-                <ChartTooltip
-                  cursor={{ fill: "var(--muted)", opacity: 0.4 }}
-                  content={<ChartTooltipContent formatter={euroTooltipRow} />}
-                />
-                <Bar
-                  dataKey="beforeTax"
-                  fill="var(--color-beforeTax)"
-                  radius={[4, 4, 0, 0]}
-                  maxBarSize={28}
-                />
-                <Bar
-                  dataKey="afterTax"
-                  fill="var(--color-afterTax)"
-                  radius={[4, 4, 0, 0]}
-                  maxBarSize={28}
-                />
-              </BarChart>
-            </ChartContainer>
-            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 px-2 pb-3 text-xs text-muted-foreground">
-              <span className="flex items-center gap-1.5">
-                <span className="size-2.5 rounded-sm bg-(--chart-1)" /> Vor
-                Steuern
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="size-2.5 rounded-sm bg-(--chart-2)" /> Nach
-                geschätzten Steuern
-              </span>
-            </div>
-          </div>
-
-          <div className="flex min-h-14 flex-wrap items-center justify-between gap-3 border-t px-5 py-2.5">
-            <Select
-              value={periodSelectValue}
-              onValueChange={(val) => {
-                if (!val) return
-                if (val === "12m") {
-                  navigateParams({ period: "12m" })
-                } else if (val.startsWith("year:")) {
-                  const yr = Number.parseInt(val.slice(5), 10)
-                  if (Number.isFinite(yr)) {
-                    navigateParams({ period: "year", year: yr })
-                  }
-                }
-              }}
-            >
-              <SelectTrigger
-                aria-label="Zeitraum des Diagramms"
-                size="sm"
-                className={footerSelectClass}
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="12m">Letzte 12 Monate</SelectItem>
-                {dashboard.availableYears.map((yr) => (
-                  <SelectItem key={yr} value={`year:${yr}`}>
-                    Geschäftsjahr {yr}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            <ToggleGroup
-              aria-label="Betragsbasis"
-              variant="outline"
-              size="sm"
-              spacing={0}
-              value={[basis]}
-              onValueChange={(values) => {
-                const next = values[0]
-                if (next === "net" || next === "gross") setBasis(next)
-              }}
-            >
-              <ToggleGroupItem value="net">Netto</ToggleGroupItem>
-              <ToggleGroupItem value="gross">Brutto</ToggleGroupItem>
-            </ToggleGroup>
-          </div>
-        </section>
+        <ProfitSection
+          dashboard={dashboard}
+          todo={!!todo}
+          basis={basis}
+          setBasis={setBasis}
+          navigateParams={navigateParams}
+        />
       </div>
 
       {/* 3. Ausstehende Rechnungen & Kleinunternehmergrenze / USt */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         {/* Ausstehende Rechnungen */}
-        <DashboardCard
-          title="Ausstehende Rechnungen"
-          footerEnd={
-            <DashboardCardLink href="/invoices">
-              Zahlungserinnerung senden
-            </DashboardCardLink>
-          }
-        >
-          <div className="divide-y">
-            {(
-              [
-                [
-                  "Fällig",
-                  dashboard.overdueCount,
-                  dashboard.overdueGrossCents,
-                  "bg-destructive/15 text-destructive dark:text-destructive",
-                ],
-                [
-                  "Offen",
-                  dashboard.openOnlyCount,
-                  dashboard.openOnlyGrossCents,
-                  "bg-muted text-foreground dark:text-muted-foreground",
-                ],
-                [
-                  "Teilbezahlt",
-                  dashboard.partialCount,
-                  dashboard.partialGrossCents,
-                  "bg-muted text-muted-foreground",
-                ],
-              ] as const
-            ).map(([label, count, cents, tone]) => (
-              <Link
-                key={label}
-                href="/invoices"
-                className="flex items-center justify-between py-3 text-sm transition-colors hover:text-primary"
-              >
-                <span className="flex items-center gap-2.5">
-                  <span
-                    className={`inline-flex min-w-7 items-center justify-center rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${tone}`}
-                  >
-                    {count}
-                  </span>
-                  <span>{label}</span>
-                </span>
-                <span className="flex items-center gap-2 font-semibold tabular-nums">
-                  {formatCents(cents)}
-                  <ChevronRightIcon className="size-4 text-muted-foreground" />
-                </span>
-              </Link>
-            ))}
-          </div>
-        </DashboardCard>
+        <OpenInvoicesCard dashboard={dashboard} />
 
         {/* Kleinunternehmergrenze oder USt-Übersicht */}
-        <DashboardCard
-          title={
-            dashboard.taxRegime === "small_business"
-              ? "Kleinunternehmergrenze"
-              : `Umsatz & USt ${dashboard.year}`
-          }
-          info={
-            dashboard.taxRegime === "small_business"
-              ? {
-                  title: "Kleinunternehmerregelung (§ 19 UStG)",
-                  content:
-                    "Die Kleinunternehmerregelung gilt ab 2025, wenn der Vorjahresumsatz höchstens 25.000 € betrug und im laufenden Jahr 100.000 € nicht überschreitet.",
-                }
-              : {
-                  title: "Umsatzsteuer-Zahllast",
-                  content:
-                    "Vereinnahmte Umsatzsteuer aus Ausgangsrechnungen abzüglich abziehbarer Vorsteuer aus erfassten Eingangsbelegen.",
-                }
-          }
-          footerEnd={
-            <DashboardCardLink href="/invoices?new=1">
-              Rechnung schreiben
-            </DashboardCardLink>
-          }
-        >
-          {dashboard.taxRegime === "small_business" ? (
-            <>
-              <DashboardStat
-                label={`Umsatz ${sb.year}`}
-                value={formatCents(sb.currentYearNetCents)}
-              />
-
-              <div className="mt-4">
-                <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted">
-                  <div
-                    className="h-full rounded-full bg-primary transition-all"
-                    style={{ width: `${Math.max(sbPct, 3)}%` }}
-                  />
-                </div>
-                <div className="mt-2 flex items-start justify-between text-xs">
-                  <span className="font-medium">
-                    Umsatz {sb.year} ({sbPct} %)
-                  </span>
-                  <div className="text-right">
-                    <div className="font-medium">Umsatzsteuerpflicht</div>
-                    <div className="text-muted-foreground tabular-nums">
-                      {formatCents(sbReferenceLimitCents)}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </>
-          ) : (
-            <>
-              <DashboardStat
-                label={
-                  dashboard.vatBalanceCents >= 0
-                    ? "USt-Zahllast"
-                    : "Vorsteuer-Überhang"
-                }
-                value={formatCents(Math.abs(dashboard.vatBalanceCents))}
-              />
-
-              <div className="mt-4 space-y-2 text-sm">
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">
-                    Umsatzsteuer (Ausgang)
-                  </span>
-                  <span className="font-semibold tabular-nums">
-                    {formatCents(dashboard.revenueTaxCents)}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">
-                    Vorsteuer (Belege)
-                  </span>
-                  <span className="font-semibold tabular-nums">
-                    − {formatCents(dashboard.directExpensesTaxCents)}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between border-t pt-2">
-                  <span className="text-muted-foreground">
-                    Bezahlte Rechnungen (Brutto)
-                  </span>
-                  <span className="font-semibold tabular-nums">
-                    {formatCents(dashboard.paidGrossCents)}
-                  </span>
-                </div>
-              </div>
-            </>
-          )}
-        </DashboardCard>
+        <TaxStatusCard dashboard={dashboard} />
       </div>
 
       {/* 4. Bank & Buchhaltungsscore */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         {/* Bank */}
-        <DashboardCard
-          title="Bank"
-          footerEnd={
-            <DashboardCardLink href="/payments">
-              Alle Zahlungen anzeigen
-            </DashboardCardLink>
-          }
-        >
-          <DashboardStat
-            label="Gesamtsaldo"
-            value={formatCents(displayedBankBalance)}
-            aside={
-              <div className="flex items-center -space-x-1.5">
-                {dashboard.bankAccounts.slice(0, 2).map((acc) => (
-                  <span
-                    key={acc.id}
-                    title={acc.name}
-                    role="img"
-                    aria-label={`Bankkonto ${acc.name}`}
-                    className="flex size-7 items-center justify-center rounded-full border bg-background text-muted-foreground"
-                  >
-                    <LandmarkIcon aria-hidden className="size-3.5" />
-                  </span>
-                ))}
-                {dashboard.bankAccounts.length > 2 && (
-                  <span className="flex size-7 items-center justify-center rounded-full border bg-muted text-xs font-semibold text-foreground">
-                    +{dashboard.bankAccounts.length - 2}
-                    <span className="sr-only"> weitere Bankkonten</span>
-                  </span>
-                )}
-              </div>
-            }
-          >
-            <div className="mt-3">
-              <Select
-                value={selectedAccountId}
-                onValueChange={(v) => setSelectedAccountId(v || "all")}
-              >
-                <SelectTrigger
-                  aria-label="Konto"
-                  className="h-9 w-full bg-background/80"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Alle Konten</SelectItem>
-                  {dashboard.bankAccounts.map((acc) => (
-                    <SelectItem key={acc.id} value={acc.id}>
-                      {acc.name} ({formatCents(acc.balanceCents)})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </DashboardStat>
-
-          {filteredTransactions.length === 0 ? (
-            <DashboardEmpty>
-              Noch keine Bank-Transaktionen erfasst.
-            </DashboardEmpty>
-          ) : (
-            <div className="mt-3 divide-y">
-              {filteredTransactions.map((tx) => {
-                const positive = tx.amountCents > 0
-                return (
-                  <div
-                    key={tx.id}
-                    className="flex items-center justify-between gap-3 py-2.5"
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full border bg-muted/40 text-muted-foreground">
-                        <LandmarkIcon className="size-3.5" />
-                      </span>
-                      <div className="min-w-0">
-                        <div className="truncate text-sm font-medium">
-                          {tx.counterparty}
-                        </div>
-                        <div className="truncate text-xs text-muted-foreground">
-                          {formatDate(tx.bookingDate)}
-                          {tx.purpose ? ` · ${tx.purpose}` : ""}
-                        </div>
-                      </div>
-                    </div>
-                    <span
-                      className={`shrink-0 text-sm font-semibold tabular-nums ${
-                        positive
-                          ? "rounded-md bg-muted px-2 py-0.5 text-foreground dark:text-muted-foreground"
-                          : ""
-                      }`}
-                    >
-                      {formatCents(tx.amountCents)}
-                    </span>
-                  </div>
-                )
-              })}
-            </div>
-          )}
-        </DashboardCard>
+        <BankCard
+          dashboard={dashboard}
+          selectedAccountId={selectedAccountId}
+          setSelectedAccountId={setSelectedAccountId}
+        />
 
         {/* Buchhaltungsscore */}
-        <DashboardCard
-          title="Buchhaltungsscore"
-          info={{
-            title: "Buchhaltungsscore",
-            content:
-              "Zeigt den Anteil aller Bank-Zahlungen, die bereits einer Rechnung oder einem Beleg zugeordnet sind. 100 % bedeutet, dass alle Zahlungen verbucht sind.",
-          }}
-          footerStart={widgetRangeSelect}
-          footerEnd={
-            <span className="tabular-nums">
-              {dashboard.totalTransactionsCount} Buchungen gesamt
-            </span>
-          }
-        >
-          {dashboard.totalTransactionsCount === 0 ? (
-            <DashboardEmpty>
-              Noch keine Buchungen. Sobald Bankumsätze da sind, steht hier, wie
-              viele schon einem Beleg zugeordnet sind.
-            </DashboardEmpty>
-          ) : (
-            <div className="flex flex-1 flex-col justify-between gap-4">
-              <DashboardStat
-                label="Zugeordnet"
-                value={`${dashboard.accountingScorePercent} %`}
-              >
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {dashboard.totalTransactionsCount -
-                    dashboard.unmatchedTransactionsCount}{" "}
-                  von {dashboard.totalTransactionsCount} Zahlungen haben einen
-                  Beleg.
-                </p>
-              </DashboardStat>
-              {dashboard.unmatchedTransactionsCount > 0 && (
-                <div className="flex items-center justify-between gap-3 border-t pt-3 text-sm">
-                  <span>
-                    <span className="font-medium tabular-nums">
-                      {dashboard.unmatchedTransactionsCount}
-                    </span>{" "}
-                    Zahlungen ohne Beleg
-                  </span>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    nativeButton={false}
-                    render={<Link href="/payments?assignment=open" />}
-                  >
-                    Zuordnen
-                  </Button>
-                </div>
-              )}
-            </div>
-          )}
-        </DashboardCard>
+        <AccountingScoreCard
+          dashboard={dashboard}
+          widgetRangeSelect={widgetRangeSelect}
+        />
       </div>
 
       {/* 5. Top 5 Kunden & Top 5 Ausgaben */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        {(
-          [
-            {
-              title: "Top 5 Kunden",
-              data: topCustomersData,
-              totalCents: topCustomersTotalCents,
-              empty: "Keine Umsätze im ausgewählten Zeitraum.",
-              href: "/customers",
-              link: "Alle Kunden anzeigen",
-            },
-            {
-              title: "Top 5 Ausgaben",
-              data: topExpensesData,
-              totalCents: topExpensesTotalCents,
-              empty: "Keine Ausgaben im ausgewählten Zeitraum.",
-              href: "/expenses",
-              link: "Alle Belege anzeigen",
-            },
-          ] as const
-        ).map((card) => (
-          <DashboardCard
-            key={card.title}
-            title={card.title}
-            footerStart={widgetRangeSelect}
-            footerEnd={
-              <DashboardCardLink href={card.href}>
-                {card.link}
-              </DashboardCardLink>
-            }
-          >
-            {card.data.length === 0 ? (
-              <DashboardEmpty>{card.empty}</DashboardEmpty>
-            ) : (
-              <div className="grid flex-1 grid-cols-1 items-center gap-4 sm:grid-cols-[200px_1fr]">
-                <div className="relative mx-auto h-[190px] w-[190px]">
-                  <ChartContainer
-                    config={{}}
-                    className="aspect-square h-[190px] w-[190px]"
-                  >
-                    <PieChart>
-                      <Pie
-                        data={[...card.data]}
-                        dataKey="value"
-                        nameKey="name"
-                        cx="50%"
-                        cy="50%"
-                        innerRadius={58}
-                        outerRadius={86}
-                        paddingAngle={2}
-                        isAnimationActive={false}
-                      >
-                        {card.data.map((entry) => (
-                          <Cell key={entry.name} fill={entry.color} />
-                        ))}
-                      </Pie>
-                      <ChartTooltip
-                        content={
-                          <ChartTooltipContent
-                            hideLabel
-                            formatter={euroTooltipRow}
-                          />
-                        }
-                      />
-                    </PieChart>
-                  </ChartContainer>
-                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-center">
-                    <span className="text-sm font-bold tabular-nums">
-                      {formatCents(card.totalCents)}
-                    </span>
-                  </div>
-                </div>
-
-                <ul className="space-y-2 text-sm">
-                  {card.data.map((item) => (
-                    <li
-                      key={item.name}
-                      className="flex items-center justify-between gap-2"
-                    >
-                      <span className="flex min-w-0 items-center gap-2">
-                        <span
-                          className="size-2.5 shrink-0 rounded-xs"
-                          style={{ backgroundColor: item.color }}
-                        />
-                        <span className="truncate text-muted-foreground">
-                          {item.name}
-                        </span>
-                      </span>
-                      <span className="shrink-0 font-medium tabular-nums">
-                        {formatCents(item.cents)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </DashboardCard>
-        ))}
-      </div>
+      <TopSharesRow
+        dashboard={dashboard}
+        isNet={isNet}
+        widgetRangeSelect={widgetRangeSelect}
+      />
 
       {/* 6. Produkte & Dienstleistungen + Verlauf */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         {/* Produkte & Dienstleistungen */}
-        <DashboardCard
-          title="Produkte & Dienstleistungen"
-          footerStart={widgetRangeSelect}
-          footerEnd={
-            <DashboardCardLink href="/articles">
-              Alle Produkte ansehen
-            </DashboardCardLink>
-          }
-        >
-          <div className="space-y-3">
-            {(
-              [
-                [
-                  ArrowUpRightIcon,
-                  "Höchste Umsätze (Netto)",
-                  dashboard.topProducts,
-                ],
-                [
-                  ArrowDownRightIcon,
-                  "Geringster Umsatz (Netto)",
-                  dashboard.lowestProducts,
-                ],
-              ] as const
-            )
-              .filter(([, , items], index) => index === 0 || items.length > 0)
-              .map(([Icon, label, items]) => (
-                <div
-                  key={label}
-                  className="border-t pt-3 first:border-t-0 first:pt-0"
-                >
-                  <div className="mb-2 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                    <Icon className="size-3.5" />
-                    <span>{label}</span>
-                  </div>
-                  {items.length === 0 ? (
-                    <div className="py-2 text-sm text-muted-foreground">
-                      Noch keine verkauften Positionen im Zeitraum.
-                    </div>
-                  ) : (
-                    <div className="divide-y">
-                      {items.map((p) => (
-                        <div
-                          key={p.name}
-                          className="flex items-center justify-between gap-3 py-2.5 first:pt-1 last:pb-0"
-                        >
-                          <div className="min-w-0">
-                            <div className="truncate text-sm font-semibold">
-                              {p.name}
-                            </div>
-                            <div className="text-xs text-muted-foreground">
-                              {p.salesCount}{" "}
-                              {p.salesCount === 1 ? "Verkauf" : "Verkäufe"}
-                            </div>
-                          </div>
-                          <span className="shrink-0 text-sm font-bold tabular-nums">
-                            {formatCents(p.netCents)}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              ))}
-          </div>
-        </DashboardCard>
+        <ProductsCard
+          dashboard={dashboard}
+          widgetRangeSelect={widgetRangeSelect}
+        />
 
         {/* Verlauf */}
-        <DashboardCard
-          title="Verlauf"
-          footerStart={
-            <Select
-              value={activityFilter}
-              onValueChange={(val) => {
-                setActivityFilter(val || "all")
-                setActivityPage(0)
-              }}
-            >
-              <SelectTrigger
-                aria-label="Verlauf filtern"
-                size="sm"
-                className={footerSelectClass}
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Alle Einträge</SelectItem>
-                <SelectItem value="invoice">Rechnungen</SelectItem>
-                <SelectItem value="expense">Belege</SelectItem>
-                <SelectItem value="customer">Kunden</SelectItem>
-                <SelectItem value="article">Produkte</SelectItem>
-                <SelectItem value="bank_transaction">Bank</SelectItem>
-              </SelectContent>
-            </Select>
-          }
-          footerEnd={
-            <>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                disabled={safePage <= 0}
-                aria-label="Vorherige Seite"
-                onClick={() => setActivityPage((p) => Math.max(0, p - 1))}
-              >
-                <ChevronLeftIcon className="size-4" />
-              </Button>
-              <span className="tabular-nums">
-                {filteredActivities.length === 0
-                  ? "0 von 0"
-                  : `${safePage * pageSize + 1} – ${Math.min(
-                      (safePage + 1) * pageSize,
-                      filteredActivities.length
-                    )} von ${
-                      activityFilter === "all"
-                        ? Math.max(
-                            dashboard.activitiesTotal,
-                            filteredActivities.length
-                          )
-                        : filteredActivities.length
-                    }`}
-              </span>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                disabled={safePage >= maxPage}
-                aria-label="Nächste Seite"
-                onClick={() => setActivityPage((p) => Math.min(maxPage, p + 1))}
-              >
-                <ChevronRightIcon className="size-4" />
-              </Button>
-            </>
-          }
-        >
-          {pagedActivities.length === 0 ? (
-            <DashboardEmpty>Keine Aktivitäten gefunden.</DashboardEmpty>
-          ) : (
-            <div className="space-y-4">
-              {pagedActivities.map((act) => {
-                const Icon = activityIcon(act.objectType)
-                return (
-                  <div key={act.id} className="flex items-start gap-3">
-                    <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full border bg-muted/40 text-muted-foreground">
-                      <Icon className="size-3.5" />
-                    </span>
-                    <div className="min-w-0">
-                      <div className="text-xs font-medium tracking-wide text-muted-foreground">
-                        {formatActivityDate(act.createdAt)}
-                      </div>
-                      <p className="mt-0.5 text-sm leading-snug">
-                        <span className="font-semibold">{act.actorName}</span>{" "}
-                        {act.summary}
-                      </p>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          )}
-        </DashboardCard>
+        <ActivityCard
+          dashboard={dashboard}
+          activityFilter={activityFilter}
+          setActivityFilter={setActivityFilter}
+          activityPage={activityPage}
+          setActivityPage={setActivityPage}
+        />
       </div>
     </div>
   )

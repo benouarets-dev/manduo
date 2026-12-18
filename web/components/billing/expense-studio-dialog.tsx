@@ -1,16 +1,6 @@
 "use client"
 
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
-import {
-  ChevronRightIcon,
-  FileCode2Icon,
-  FileTextIcon,
-  PlusIcon,
-  ScanLineIcon,
-  Trash2Icon,
-  UploadCloudIcon,
-  XIcon,
-} from "lucide-react"
 import * as React from "react"
 import { toast } from "sonner"
 
@@ -19,81 +9,34 @@ import {
   listUnmatchedBankTransactions,
   matchBankTransaction,
 } from "@/components/billing/bank-actions"
-import { PdfDocumentViewer } from "@/components/billing/pdf-document-viewer"
 import { saveExpenseStudio } from "@/components/dashboard/actions"
-import { InfoHint } from "@/components/info-hint"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { DateInput } from "@/components/ui/date-input"
-import { Input, inputVariants } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { Spinner } from "@/components/ui/spinner"
 import type {
   BankTransaction,
   CostCenter,
   Expense,
-  ExpenseItem,
   PaymentAccount,
   ReceiptScanResult,
 } from "@/lib/api"
-import { formatDate } from "@/lib/dates"
-import { formatCents, parseDecimal } from "@/lib/money"
 import {
   findSKRCategory,
   skrCodeFor,
   type SKRChart,
 } from "@/lib/skr-categories"
-import { cn } from "@/lib/utils"
 
-type DraftItem = {
-  key: string
-  category: string
-  accountCode: string
-  description: string
-  amount: string
-  taxRate: string
-}
-
-function todayISO() {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
-}
-
-function centsToInput(cents: number): string {
-  if (!Number.isFinite(cents)) return "0,00"
-  return (cents / 100).toFixed(2).replace(".", ",")
-}
-
-function makeKey() {
-  return Math.random().toString(36).slice(2, 10)
-}
-
-function sourceLabel(source: ReceiptScanResult["source"]): string {
-  switch (source) {
-    case "xml":
-      return "XRechnung / XML erkannt"
-    case "zugferd":
-      return "ZUGFeRD-PDF erkannt"
-    case "mistral":
-      return "Mit Mistral Document AI gelesen"
-    case "pdf_text":
-      return "PDF-Text analysiert"
-    case "ocr":
-      return "Beleg per OCR gescannt"
-    default:
-      return "Dateiname ausgewertet"
-  }
-}
-
-/** Auswahlwert für Ausgaben, die aus privatem Geld bezahlt wurden (Privateinlage). */
-const PAID_PRIVATELY = "__private__"
+import { ExpenseBookingItems } from "./expense-studio/expense-booking-items"
+import { ExpenseDetailsFields } from "./expense-studio/expense-details-fields"
+import {
+  centsToInput,
+  computeExpenseTotals,
+  initialDraftItems,
+  makeKey,
+  PAID_PRIVATELY,
+  sourceLabel,
+  todayISO,
+  type DraftItem,
+} from "./expense-studio/expense-helpers"
+import { ExpenseReceiptPanel } from "./expense-studio/expense-receipt-panel"
+import { ExpenseStudioHeader } from "./expense-studio/expense-studio-header"
 
 export function ExpenseStudioDialog(props: {
   open: boolean
@@ -128,49 +71,6 @@ export function ExpenseStudioDialog(props: {
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
   )
-}
-
-function initialDraftItems(
-  expense: Expense | null | undefined,
-  chart: SKRChart
-): DraftItem[] {
-  if (expense?.items && expense.items.length > 0) {
-    return expense.items.map((it, idx) => {
-      const matched = findSKRCategory(it.accountCode || it.category, chart)
-      return {
-        key: `existing-${idx}`,
-        category: it.category || expense.category || "Software Abos & Lizenzen",
-        accountCode:
-          it.accountCode || (matched ? skrCodeFor(matched, chart) : ""),
-        description: it.description || "",
-        amount: centsToInput(it.netCents),
-        taxRate: String(it.taxRate ?? 1900),
-      }
-    })
-  }
-  if (expense) {
-    const matched = findSKRCategory(expense.category, chart)
-    return [
-      {
-        key: "existing-0",
-        category: expense.category || "Software Abos & Lizenzen",
-        accountCode: matched ? skrCodeFor(matched, chart) : "",
-        description: expense.title,
-        amount: centsToInput(expense.netCents),
-        taxRate: String(expense.taxRate ?? 1900),
-      },
-    ]
-  }
-  return [
-    {
-      key: "row-1",
-      category: "Software Abos & Lizenzen",
-      accountCode: chart === "SKR03" ? "4964" : "6837",
-      description: "",
-      amount: "",
-      taxRate: "1900",
-    },
-  ]
 }
 
 function ExpenseStudioForm({
@@ -237,12 +137,9 @@ function ExpenseStudioForm({
       : null
   )
   const objectUrlRef = React.useRef<string | null>(null)
-  const [dragging, setDragging] = React.useState(false)
   const [scanning, setScanning] = React.useState(false)
   const [saving, setSaving] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
-
-  const fileInputRef = React.useRef<HTMLInputElement>(null)
 
   React.useEffect(() => {
     return () => {
@@ -369,45 +266,10 @@ function ExpenseStudioForm({
     }
   }, [])
 
-  const computed = React.useMemo(() => {
-    let totalNet = 0
-    let totalTax = 0
-    let totalGross = 0
-    const normalizedItems: ExpenseItem[] = []
-
-    for (const row of items) {
-      const rawCents = parseDecimal(row.amount || "0", 2) ?? 0
-      const rate = Number.parseInt(row.taxRate || "1900", 10) || 0
-      let netCents = 0
-      let taxCents = 0
-      let grossCents = 0
-      if (amountMode === "gross") {
-        grossCents = Math.max(0, rawCents)
-        netCents =
-          rate > 0
-            ? Math.round((grossCents * 10000) / (10000 + rate))
-            : grossCents
-        taxCents = grossCents - netCents
-      } else {
-        netCents = Math.max(0, rawCents)
-        taxCents = Math.round((netCents * rate) / 10000)
-        grossCents = netCents + taxCents
-      }
-      totalNet += netCents
-      totalTax += taxCents
-      totalGross += grossCents
-      normalizedItems.push({
-        category: row.category || "Sonstiges",
-        accountCode: row.accountCode || undefined,
-        description: row.description.trim(),
-        netCents,
-        taxRate: rate,
-        taxCents,
-        grossCents,
-      })
-    }
-    return { totalNet, totalTax, totalGross, normalizedItems }
-  }, [items, amountMode])
+  const computed = React.useMemo(
+    () => computeExpenseTotals(items, amountMode),
+    [items, amountMode]
+  )
 
   async function handleSubmit(targetStatus: "draft" | "paid" | "open") {
     setError(null)
@@ -529,167 +391,26 @@ function ExpenseStudioForm({
   return (
     <>
       {/* Kopfzeile (wie sevDesk Studio) */}
-      <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b bg-background px-5">
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="flex size-8 items-center justify-center rounded-lg bg-muted text-foreground dark:text-muted-foreground">
-            <ScanLineIcon className="size-4" />
-          </div>
-          <h2 className="truncate text-base font-semibold">
-            {expense
-              ? "Beleg bearbeiten"
-              : voucherType === "income"
-                ? "Neue Einnahme"
-                : "Neue Ausgabe"}
-          </h2>
-          {scanning && (
-            <Badge variant="secondary" className="gap-1.5">
-              <Spinner className="size-3" />
-              Beleg wird ausgelesen…
-            </Badge>
-          )}
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant="ghost"
-            disabled={saving}
-            onClick={() => onOpenChange(false)}
-          >
-            Verwerfen
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={saving || scanning}
-            onClick={() => handleSubmit("draft")}
-          >
-            Als Entwurf speichern
-          </Button>
-          <Button
-            type="button"
-            disabled={saving || scanning}
-            onClick={() => handleSubmit("paid")}
-          >
-            {saving ? (
-              <>
-                <Spinner />
-                Speichere…
-              </>
-            ) : (
-              "Fertigstellen"
-            )}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label="Schließen"
-            onClick={() => onOpenChange(false)}
-          >
-            <XIcon className="size-4" />
-          </Button>
-        </div>
-      </header>
+      <ExpenseStudioHeader
+        isEdit={Boolean(expense)}
+        voucherType={voucherType}
+        scanning={scanning}
+        saving={saving}
+        onClose={() => onOpenChange(false)}
+        onSubmit={handleSubmit}
+      />
 
       {/* Split-Screen Inhalt */}
       <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         {/* Linke Spalte: Beleg-Upload & Vorschau + OCR-Scan */}
-        <div className="flex min-h-0 flex-col border-b bg-muted/20 p-5 lg:border-r lg:border-b-0">
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-sm font-medium">
-              <span>Beleg-Scan &amp; Vorschau</span>
-              <InfoHint
-                title="Automatische Belegerkennung"
-                content="Lade eine XRechnung (.xml), ein ZUGFeRD-/Factur-X-PDF, eine reguläre PDF-Rechnung oder ein Foto (.jpg/.png) hoch. Manduo liest Belegnummer, Datum, Fälligkeit, Lieferant und Beträge automatisch aus."
-              />
-            </div>
-          </div>
-
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".pdf,.png,.jpg,.jpeg,.webp,.xml,application/pdf,image/*,application/xml,text/xml"
-            className="hidden"
-            onChange={(e) => handleFileSelected(e.target.files?.[0])}
-          />
-
-          <div
-            onDragOver={(e) => {
-              e.preventDefault()
-              setDragging(true)
-            }}
-            onDragLeave={() => setDragging(false)}
-            onDrop={(e) => {
-              e.preventDefault()
-              setDragging(false)
-              handleFileSelected(e.dataTransfer.files?.[0])
-            }}
-            className={`relative flex min-h-[280px] flex-1 flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed transition-colors ${
-              dragging
-                ? "border-primary bg-primary/5"
-                : previewUrl
-                  ? "border-border bg-background"
-                  : "border-border/80 bg-background/70 hover:border-primary/50"
-            }`}
-          >
-            {previewUrl ? (
-              isImage ? (
-                /* eslint-disable-next-line @next/next/no-img-element */
-                <img
-                  src={previewUrl}
-                  alt={activeFilename || "Belegvorschau"}
-                  className="h-full max-h-[calc(92vh-140px)] w-full object-contain p-2"
-                />
-              ) : isPdf ? (
-                // Gleicher Reader wie bei Rechnungen und Angeboten, Start bei 100 % (Seitenbreite).
-                <div className="h-full w-full">
-                  <PdfDocumentViewer
-                    src={previewUrl}
-                    title={activeFilename || "PDF-Beleg"}
-                    showDownload={false}
-                    heightClass="h-[calc(92vh-190px)] min-h-[420px]"
-                  />
-                </div>
-              ) : (
-                <div className="flex flex-col items-center gap-3 p-6 text-center">
-                  {isXml ? (
-                    <FileCode2Icon className="size-12 text-muted-foreground" />
-                  ) : (
-                    <FileTextIcon className="size-12 text-muted-foreground" />
-                  )}
-                  <div>
-                    <p className="text-sm font-medium">{activeFilename}</p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      {isXml
-                        ? "Elektronische Rechnung (XML) geladen und ausgelesen"
-                        : "Belegdatei angehängt"}
-                    </p>
-                  </div>
-                </div>
-              )
-            ) : (
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="flex h-full w-full flex-col items-center justify-center gap-3 p-8 text-center"
-              >
-                <div className="flex size-14 items-center justify-center rounded-2xl bg-muted">
-                  <UploadCloudIcon className="size-7 text-muted-foreground" />
-                </div>
-                <div className="space-y-1">
-                  <p className="text-sm font-medium">
-                    Beleg hier ablegen oder Datei auswählen
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    Unterstützt PDF (inkl. ZUGFeRD), XRechnung XML sowie
-                    JPG/PNG-Fotos per OCR (max. 10 MB)
-                  </p>
-                </div>
-              </button>
-            )}
-          </div>
-        </div>
+        <ExpenseReceiptPanel
+          previewUrl={previewUrl}
+          activeFilename={activeFilename}
+          isImage={isImage}
+          isPdf={isPdf}
+          isXml={isXml}
+          onFileSelected={handleFileSelected}
+        />
 
         {/* Rechte Spalte: Belegdaten & Buchhaltungspositionen */}
         <div className="flex min-h-0 flex-col overflow-y-auto p-6">
@@ -756,352 +477,46 @@ function ExpenseStudioForm({
           </div>
 
           {/* Belegdetails */}
-          <div className="space-y-4">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="studio-ref">Belegnummer</Label>
-                <Input
-                  id="studio-ref"
-                  value={reference}
-                  onChange={(e) => setReference(e.target.value)}
-                  placeholder="z. B. RE-2026-4412"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="studio-date">Belegdatum</Label>
-                <DateInput
-                  id="studio-date"
-                  value={expenseDate}
-                  onValueChange={setExpenseDate}
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="studio-vendor">
-                  {voucherType === "income" ? "Kunde / Absender" : "Lieferant"}
-                </Label>
-                <Input
-                  id="studio-vendor"
-                  list="manduo-vendor-list"
-                  value={vendor}
-                  onChange={(e) => setVendor(e.target.value)}
-                  placeholder="z. B. Hetzner Online GmbH"
-                />
-                {vendorSuggestions.length > 0 && (
-                  <datalist id="manduo-vendor-list">
-                    {vendorSuggestions.map((v) => (
-                      <option key={v} value={v} />
-                    ))}
-                  </datalist>
-                )}
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="studio-delivery">Lieferdatum</Label>
-                <DateInput
-                  id="studio-delivery"
-                  value={deliveryDate}
-                  onValueChange={setDeliveryDate}
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="studio-title">Bezeichnung</Label>
-                <Input
-                  id="studio-title"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="z. B. Cloud-Server November"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="studio-due">Fälligkeit</Label>
-                <DateInput
-                  id="studio-due"
-                  value={dueDate}
-                  onValueChange={setDueDate}
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="studio-cost-center">Kostenstelle</Label>
-                <Select
-                  value={costCenterId || "__none__"}
-                  onValueChange={(v) =>
-                    setCostCenterId(!v || v === "__none__" ? "" : v)
-                  }
-                >
-                  <SelectTrigger id="studio-cost-center" className="w-full">
-                    <SelectValue placeholder="Keine Kostenstelle" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="__none__">Keine Kostenstelle</SelectItem>
-                    {costCenters.map((cc) => (
-                      <SelectItem key={cc.id} value={cc.id}>
-                        {cc.number ? `${cc.number} – ${cc.name}` : cc.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="studio-payment-account">Zahlungskonto</Label>
-                <Select
-                  value={paymentAccountId || "__none__"}
-                  onValueChange={(v) =>
-                    setPaymentAccountId(!v || v === "__none__" ? "" : v)
-                  }
-                >
-                  <SelectTrigger id="studio-payment-account" className="w-full">
-                    <SelectValue placeholder="Standardkonto" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="__none__">Standardkonto</SelectItem>
-                    {paymentAccounts.map((acc) => (
-                      <SelectItem key={acc.id} value={acc.id}>
-                        {acc.name}
-                      </SelectItem>
-                    ))}
-                    <SelectItem value={PAID_PRIVATELY}>
-                      Privat bezahlt (Privateinlage)
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="studio-tags">Tags</Label>
-                <Input
-                  id="studio-tags"
-                  value={tagsText}
-                  onChange={(e) => setTagsText(e.target.value)}
-                  placeholder="z. B. Server, Q4, Projekt-A"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="studio-note">Notiz</Label>
-                <Input
-                  id="studio-note"
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                  placeholder="Optionaler Buchungsvermerk"
-                />
-              </div>
-              {!paidPrivately && (
-                <div className="space-y-1.5 sm:col-span-2">
-                  <Label htmlFor="studio-payment">Zahlung verknüpfen</Label>
-                  <Select
-                    value={linkedPayment || "none"}
-                    onValueChange={(v) =>
-                      setPaymentChoice(!v || v === "none" ? "" : v)
-                    }
-                  >
-                    <SelectTrigger id="studio-payment" className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">
-                        {paymentCandidates.length === 0
-                          ? "Keine offene Zahlung vorhanden"
-                          : "Nicht mit einer Zahlung verknüpfen"}
-                      </SelectItem>
-                      {paymentCandidates.map(({ tx, exact }) => (
-                        <SelectItem key={tx.id} value={tx.id}>
-                          {formatDate(tx.bookingDate)} · {tx.counterparty} ·{" "}
-                          {formatCents(tx.amountCents)}
-                          {exact ? " · Betrag passt" : ""}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
-            </div>
-          </div>
+          <ExpenseDetailsFields
+            voucherType={voucherType}
+            reference={reference}
+            onReferenceChange={setReference}
+            expenseDate={expenseDate}
+            onExpenseDateChange={setExpenseDate}
+            vendor={vendor}
+            onVendorChange={setVendor}
+            vendorSuggestions={vendorSuggestions}
+            deliveryDate={deliveryDate}
+            onDeliveryDateChange={setDeliveryDate}
+            title={title}
+            onTitleChange={setTitle}
+            dueDate={dueDate}
+            onDueDateChange={setDueDate}
+            costCenters={costCenters}
+            costCenterId={costCenterId}
+            onCostCenterIdChange={setCostCenterId}
+            paymentAccounts={paymentAccounts}
+            paymentAccountId={paymentAccountId}
+            onPaymentAccountIdChange={setPaymentAccountId}
+            tagsText={tagsText}
+            onTagsTextChange={setTagsText}
+            note={note}
+            onNoteChange={setNote}
+            paidPrivately={paidPrivately}
+            linkedPayment={linkedPayment}
+            onPaymentChoiceChange={setPaymentChoice}
+            paymentCandidates={paymentCandidates}
+          />
 
           {/* Buchhaltung / Positionen */}
-          <div className="mt-8">
-            <div className="mb-3 flex items-center justify-between">
-              <div className="flex items-center gap-1.5">
-                <h3 className="text-sm font-semibold">Buchhaltung</h3>
-                <InfoHint
-                  title="Buchungspositionen"
-                  content="Teile gemischte Belege (z. B. 19 % und 7 % Umsatzsteuer) auf mehrere Positionen auf. Die Summen werden automatisch berechnet."
-                />
-              </div>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() =>
-                  setItems((prev) => [
-                    ...prev,
-                    {
-                      key: makeKey(),
-                      category: "Bürobedarf",
-                      accountCode:
-                        chartOfAccounts === "SKR03" ? "4930" : "6815",
-                      description: "",
-                      amount: "",
-                      taxRate: "1900",
-                    },
-                  ])
-                }
-              >
-                <PlusIcon className="size-4" />
-                Position hinzufügen
-              </Button>
-            </div>
-
-            <div className="space-y-3">
-              {items.map((row, idx) => (
-                <div
-                  key={row.key}
-                  className="rounded-xl border bg-muted/20 p-3.5"
-                >
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1.6fr_1fr_115px_auto]">
-                    <div className="space-y-1.5">
-                      <Label className="text-xs text-muted-foreground">
-                        Kategorie ({chartOfAccounts})
-                      </Label>
-                      <button
-                        type="button"
-                        onClick={() => setPickerRowKey(row.key)}
-                        className={cn(
-                          inputVariants({ size: "base" }),
-                          "flex w-full cursor-pointer items-center justify-between gap-2 text-left"
-                        )}
-                      >
-                        <span className="flex min-w-0 items-center gap-2 truncate">
-                          {row.accountCode && (
-                            <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
-                              {row.accountCode}
-                            </span>
-                          )}
-                          <span className="truncate">{row.category}</span>
-                        </span>
-                        <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />
-                      </button>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <Label className="text-xs text-muted-foreground">
-                        Betrag EUR (
-                        {amountMode === "gross" ? "Brutto" : "Netto"})
-                      </Label>
-                      <Input
-                        className="text-right tabular-nums"
-                        value={row.amount}
-                        onChange={(e) =>
-                          setItems((prev) =>
-                            prev.map((it) =>
-                              it.key === row.key
-                                ? { ...it, amount: e.target.value }
-                                : it
-                            )
-                          )
-                        }
-                        placeholder="0,00"
-                      />
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <Label className="text-xs text-muted-foreground">
-                        Umsatzsteuer
-                      </Label>
-                      <Select
-                        value={row.taxRate}
-                        onValueChange={(v) => {
-                          if (!v) return
-                          setItems((prev) =>
-                            prev.map((it) =>
-                              it.key === row.key ? { ...it, taxRate: v } : it
-                            )
-                          )
-                        }}
-                      >
-                        <SelectTrigger className="w-full">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="1900">19 %</SelectItem>
-                          <SelectItem value="700">7 %</SelectItem>
-                          <SelectItem value="0">0 %</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <div className="flex items-end">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        disabled={items.length <= 1}
-                        aria-label={`Position ${idx + 1} entfernen`}
-                        onClick={() =>
-                          setItems((prev) =>
-                            prev.filter((it) => it.key !== row.key)
-                          )
-                        }
-                      >
-                        <Trash2Icon className="size-4 text-muted-foreground" />
-                      </Button>
-                    </div>
-                  </div>
-
-                  <div className="mt-2.5">
-                    <Input
-                      value={row.description}
-                      onChange={(e) =>
-                        setItems((prev) =>
-                          prev.map((it) =>
-                            it.key === row.key
-                              ? { ...it, description: e.target.value }
-                              : it
-                          )
-                        )
-                      }
-                      placeholder="Positionsbeschreibung (optional)"
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Gesamtbox */}
-            <div className="mt-4 rounded-xl border bg-muted/30 px-4 py-3">
-              <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <span>Netto gesamt</span>
-                <span className="tabular-nums">
-                  {formatCents(computed.totalNet)}
-                </span>
-              </div>
-              <div className="mt-1 flex items-center justify-between text-xs text-muted-foreground">
-                <span>Umsatzsteuer</span>
-                <span className="tabular-nums">
-                  {formatCents(computed.totalTax)}
-                </span>
-              </div>
-              <div className="mt-2 flex items-center justify-between border-t pt-2 text-base font-semibold">
-                <span className="flex items-center gap-1.5">
-                  Gesamt
-                  <InfoHint
-                    title="Belegsumme"
-                    content="Bruttogesamtbetrag inklusive aller ausgewiesenen Umsatzsteuersätze."
-                  />
-                </span>
-                <span className="tabular-nums">
-                  {formatCents(computed.totalGross)}
-                </span>
-              </div>
-            </div>
-          </div>
+          <ExpenseBookingItems
+            items={items}
+            setItems={setItems}
+            chartOfAccounts={chartOfAccounts}
+            amountMode={amountMode}
+            onPickCategory={setPickerRowKey}
+            computed={computed}
+          />
         </div>
       </div>
       <CategoryPickerDialog

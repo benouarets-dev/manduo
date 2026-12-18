@@ -1,27 +1,14 @@
 "use client"
 
-import { FieldScope } from "@/components/ui/field-scope"
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
-import { PlusIcon, Trash2Icon, XIcon } from "lucide-react"
+import { XIcon } from "lucide-react"
 import { useRouter } from "next/navigation"
 import * as React from "react"
 import { toast } from "sonner"
 
 import { saveCustomerCRM } from "@/components/customers/crm-actions"
-import { InfoHint } from "@/components/info-hint"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { Switch } from "@/components/ui/switch"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Textarea } from "@/components/ui/textarea"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import type {
   CRMAddress,
   CRMChannel,
@@ -30,37 +17,17 @@ import type {
   Customer,
 } from "@/lib/api"
 
-const ADDRESS_KINDS: { value: CRMAddress["kind"]; label: string }[] = [
-  { value: "work", label: "Arbeit" },
-  { value: "private", label: "Privat" },
-  { value: "billing", label: "Rechnungsanschrift" },
-  { value: "shipping", label: "Lieferanschrift" },
-  { value: "pickup", label: "Abholanschrift" },
-]
-
-const EMAIL_LABELS = [
-  { value: "work", label: "Arbeit" },
-  { value: "billing", label: "Rechnungsadresse" },
-  { value: "private", label: "Privat" },
-  { value: "autobox", label: "Autobox" },
-  { value: "fax", label: "Fax" },
-  { value: "mobile", label: "Mobil" },
-  { value: "newsletter", label: "Newsletter" },
-] as const
-
-const PHONE_LABELS = [
-  { value: "work", label: "Arbeit" },
-  { value: "mobile", label: "Mobil" },
-  { value: "private", label: "Privat" },
-  { value: "fax", label: "Fax" },
-] as const
-
-const WEBSITE_LABELS = [
-  { value: "work", label: "Arbeit" },
-  { value: "shop", label: "Shop" },
-  { value: "private", label: "Privat" },
-  { value: "other", label: "Sonstiges" },
-] as const
+import { CustomerAddressTab } from "./customer-edit/customer-address-tab"
+import {
+  CustomerConditionsTab,
+  CustomerPaymentTab,
+} from "./customer-edit/customer-billing-tabs"
+import { CustomerContactTab } from "./customer-edit/customer-contact-tab"
+import {
+  CustomerCustomFieldsTab,
+  CustomerMoreTab,
+} from "./customer-edit/customer-extra-tabs"
+import { CustomerMasterData } from "./customer-edit/customer-master-data"
 
 export function CustomerEditDialog({
   open,
@@ -315,165 +282,34 @@ function CustomerEditForm({
       {/* Scrollbarer Formularbereich */}
       <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
         {/* Oberer Stammdatenblock (2 Spalten wie sevDesk) */}
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-          {/* Links: Name / Person */}
-          <div className="space-y-3.5">
-            {isPerson ? (
-              <>
-                <div className="grid grid-cols-2 gap-3">
-                  <FieldScope className="space-y-1.5">
-                    <Label>Anrede</Label>
-                    <Select
-                      value={salutation || "__none__"}
-                      onValueChange={(v) =>
-                        setSalutation(!v || v === "__none__" ? "" : v)
-                      }
-                    >
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Bitte wählen" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="__none__">Keine Angabe</SelectItem>
-                        <SelectItem value="Herr">Herr</SelectItem>
-                        <SelectItem value="Frau">Frau</SelectItem>
-                        <SelectItem value="Divers">Divers</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </FieldScope>
-                  <FieldScope className="space-y-1.5">
-                    <Label>Titel</Label>
-                    <Input
-                      value={academicTitle}
-                      onChange={(e) => setAcademicTitle(e.target.value)}
-                      placeholder="z. B. Dr."
-                    />
-                  </FieldScope>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <FieldScope className="space-y-1.5">
-                    <Label>Vorname *</Label>
-                    <Input
-                      required
-                      disabled={customer.managed}
-                      value={firstName}
-                      onChange={(e) => setFirstName(e.target.value)}
-                    />
-                  </FieldScope>
-                  <FieldScope className="space-y-1.5">
-                    <Label>Nachname *</Label>
-                    <Input
-                      required
-                      disabled={customer.managed}
-                      value={lastName}
-                      onChange={(e) => setLastName(e.target.value)}
-                    />
-                  </FieldScope>
-                </div>
-              </>
-            ) : (
-              <FieldScope className="space-y-1.5">
-                <Label>Firmenname *</Label>
-                <Input
-                  required
-                  disabled={customer.managed}
-                  value={orgName}
-                  onChange={(e) => setOrgName(e.target.value)}
-                />
-              </FieldScope>
-            )}
-
-            <FieldScope className="space-y-1.5">
-              <Label>Namenszusatz</Label>
-              <Input
-                value={nameAddition}
-                onChange={(e) => setNameAddition(e.target.value)}
-                placeholder="z. B. Abteilung Einkauf oder c/o"
-              />
-            </FieldScope>
-
-            <div className="flex items-center gap-2.5 pt-1">
-              <Switch
-                id="e-invoice-default"
-                checked={eInvoiceDefault}
-                onCheckedChange={setEInvoiceDefault}
-              />
-              <Label
-                htmlFor="e-invoice-default"
-                className="cursor-pointer font-medium"
-              >
-                E-Rechnung Standard
-              </Label>
-              <InfoHint
-                title="E-Rechnung Standard"
-                content="Kennzeichnet diesen Kunden für den bevorzugten Versand als XRechnung oder ZUGFeRD-PDF."
-              />
-            </div>
-          </div>
-
-          {/* Rechts: Kunden-Nr., Typ, Position, Debitoren/Kreditoren */}
-          <div className="space-y-3.5">
-            <div className="grid grid-cols-2 gap-3">
-              <FieldScope className="space-y-1.5">
-                <Label>Kunden-Nr.</Label>
-                <Input
-                  disabled={customer.managed}
-                  value={number}
-                  onChange={(e) => setNumber(e.target.value)}
-                  placeholder="z. B. 1001"
-                />
-              </FieldScope>
-              <FieldScope className="space-y-1.5">
-                <Label>Typ</Label>
-                <Select
-                  value={customerType}
-                  onValueChange={(v) =>
-                    v && setCustomerType(v as CRMProfile["customerType"])
-                  }
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="customer">Kunde</SelectItem>
-                    <SelectItem value="supplier">Lieferant</SelectItem>
-                    <SelectItem value="both">Kunde &amp; Lieferant</SelectItem>
-                    <SelectItem value="lead">Interessent</SelectItem>
-                  </SelectContent>
-                </Select>
-              </FieldScope>
-            </div>
-
-            {isPerson && (
-              <FieldScope className="space-y-1.5">
-                <Label>Position</Label>
-                <Input
-                  value={position}
-                  onChange={(e) => setPosition(e.target.value)}
-                  placeholder="z. B. Geschäftsführung, IT-Leitung"
-                />
-              </FieldScope>
-            )}
-
-            <div className="grid grid-cols-2 gap-3">
-              <FieldScope className="space-y-1.5">
-                <Label>Debitoren-Nr.</Label>
-                <Input
-                  value={debtorNumber}
-                  onChange={(e) => setDebtorNumber(e.target.value)}
-                  placeholder="z. B. 10001"
-                />
-              </FieldScope>
-              <FieldScope className="space-y-1.5">
-                <Label>Kreditoren-Nr.</Label>
-                <Input
-                  value={creditorNumber}
-                  onChange={(e) => setCreditorNumber(e.target.value)}
-                  placeholder="z. B. 70001"
-                />
-              </FieldScope>
-            </div>
-          </div>
-        </div>
+        <CustomerMasterData
+          isPerson={isPerson}
+          managed={customer.managed}
+          salutation={salutation}
+          onSalutationChange={setSalutation}
+          academicTitle={academicTitle}
+          onAcademicTitleChange={setAcademicTitle}
+          firstName={firstName}
+          onFirstNameChange={setFirstName}
+          lastName={lastName}
+          onLastNameChange={setLastName}
+          orgName={orgName}
+          onOrgNameChange={setOrgName}
+          nameAddition={nameAddition}
+          onNameAdditionChange={setNameAddition}
+          eInvoiceDefault={eInvoiceDefault}
+          onEInvoiceDefaultChange={setEInvoiceDefault}
+          number={number}
+          onNumberChange={setNumber}
+          customerType={customerType}
+          onCustomerTypeChange={setCustomerType}
+          position={position}
+          onPositionChange={setPosition}
+          debtorNumber={debtorNumber}
+          onDebtorNumberChange={setDebtorNumber}
+          creditorNumber={creditorNumber}
+          onCreditorNumberChange={setCreditorNumber}
+        />
 
         {/* 6 Detail-Tabs wie in den sevDesk-Screenshots */}
         <Tabs defaultValue="adresse" className="w-full pt-2">
@@ -487,551 +323,66 @@ function CustomerEditForm({
           </TabsList>
 
           {/* Tab 1: Adresse */}
-          <TabsContent value="adresse" className="space-y-3">
-            {addresses.map((addr, idx) => (
-              <div
-                key={idx}
-                className="space-y-2.5 rounded-xl border bg-muted/20 p-3.5"
-              >
-                <div className="flex items-center gap-2">
-                  <Input
-                    value={addr.street}
-                    onChange={(e) =>
-                      setAddresses((prev) =>
-                        prev.map((a, i) =>
-                          i === idx ? { ...a, street: e.target.value } : a
-                        )
-                      )
-                    }
-                    placeholder="Straße & Hausnummer"
-                  />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    disabled={addresses.length <= 1}
-                    aria-label="Adresse entfernen"
-                    onClick={() =>
-                      setAddresses((prev) => prev.filter((_, i) => i !== idx))
-                    }
-                  >
-                    <Trash2Icon className="size-4 text-muted-foreground" />
-                  </Button>
-                </div>
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-[120px_1fr_90px_190px]">
-                  <Input
-                    value={addr.postalCode}
-                    onChange={(e) =>
-                      setAddresses((prev) =>
-                        prev.map((a, i) =>
-                          i === idx ? { ...a, postalCode: e.target.value } : a
-                        )
-                      )
-                    }
-                    placeholder="PLZ"
-                  />
-                  <Input
-                    value={addr.city}
-                    onChange={(e) =>
-                      setAddresses((prev) =>
-                        prev.map((a, i) =>
-                          i === idx ? { ...a, city: e.target.value } : a
-                        )
-                      )
-                    }
-                    placeholder="Stadt"
-                  />
-                  <Input
-                    maxLength={2}
-                    value={addr.country}
-                    onChange={(e) =>
-                      setAddresses((prev) =>
-                        prev.map((a, i) =>
-                          i === idx
-                            ? { ...a, country: e.target.value.toUpperCase() }
-                            : a
-                        )
-                      )
-                    }
-                    placeholder="DE"
-                  />
-                  <Select
-                    value={addr.kind}
-                    onValueChange={(v) => {
-                      if (!v) return
-                      setAddresses((prev) =>
-                        prev.map((a, i) =>
-                          i === idx
-                            ? { ...a, kind: v as CRMAddress["kind"] }
-                            : a
-                        )
-                      )
-                    }}
-                  >
-                    <SelectTrigger
-                      aria-label="Art der Anschrift"
-                      className="w-full"
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {ADDRESS_KINDS.map((k) => (
-                        <SelectItem key={k.value} value={k.value}>
-                          {k.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-            ))}
-
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() =>
-                setAddresses((prev) => [
-                  ...prev,
-                  {
-                    kind: "shipping",
-                    street: "",
-                    postalCode: "",
-                    city: "",
-                    country: "DE",
-                  },
-                ])
-              }
-            >
-              <PlusIcon className="size-4" />
-              Adresse hinzufügen
-            </Button>
-          </TabsContent>
+          <CustomerAddressTab
+            addresses={addresses}
+            setAddresses={setAddresses}
+          />
 
           {/* Tab 2: Kontaktdetails */}
-          <TabsContent value="contact-details" className="space-y-5">
-            {/* Telefon */}
-            <div className="space-y-2.5">
-              <Label>Telefon</Label>
-              {phones.map((row, idx) => (
-                <div
-                  key={idx}
-                  className="grid grid-cols-[1fr_180px_auto] gap-2.5"
-                >
-                  <Input
-                    type="tel"
-                    value={row.value}
-                    onChange={(e) =>
-                      setPhones((prev) =>
-                        prev.map((p, i) =>
-                          i === idx ? { ...p, value: e.target.value } : p
-                        )
-                      )
-                    }
-                    placeholder="+49 30 1234567"
-                  />
-                  <Select
-                    value={row.label}
-                    onValueChange={(v) =>
-                      v &&
-                      setPhones((prev) =>
-                        prev.map((p, i) => (i === idx ? { ...p, label: v } : p))
-                      )
-                    }
-                  >
-                    <SelectTrigger
-                      aria-label="Art der Telefonnummer"
-                      className="w-full"
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {PHONE_LABELS.map((l) => (
-                        <SelectItem key={l.value} value={l.value}>
-                          {l.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    disabled={phones.length <= 1}
-                    onClick={() =>
-                      setPhones((prev) => prev.filter((_, i) => i !== idx))
-                    }
-                  >
-                    <Trash2Icon className="size-4 text-muted-foreground" />
-                  </Button>
-                </div>
-              ))}
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() =>
-                  setPhones((prev) => [...prev, { value: "", label: "mobile" }])
-                }
-              >
-                <PlusIcon className="size-4" />
-                Telefon hinzufügen
-              </Button>
-            </div>
-
-            {/* E-Mail-Adresse */}
-            <div className="space-y-2.5 pt-2">
-              <Label>E-Mail-Adresse</Label>
-              {emails.map((row, idx) => (
-                <div
-                  key={idx}
-                  className="grid grid-cols-[1fr_180px_auto] gap-2.5"
-                >
-                  <Input
-                    type="email"
-                    value={row.value}
-                    onChange={(e) =>
-                      setEmails((prev) =>
-                        prev.map((em, i) =>
-                          i === idx ? { ...em, value: e.target.value } : em
-                        )
-                      )
-                    }
-                    placeholder="name@firma.de"
-                  />
-                  <Select
-                    value={row.label}
-                    onValueChange={(v) =>
-                      v &&
-                      setEmails((prev) =>
-                        prev.map((em, i) =>
-                          i === idx ? { ...em, label: v } : em
-                        )
-                      )
-                    }
-                  >
-                    <SelectTrigger
-                      aria-label="Art der E-Mail-Adresse"
-                      className="w-full"
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {EMAIL_LABELS.map((l) => (
-                        <SelectItem key={l.value} value={l.value}>
-                          {l.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    disabled={emails.length <= 1}
-                    onClick={() =>
-                      setEmails((prev) => prev.filter((_, i) => i !== idx))
-                    }
-                  >
-                    <Trash2Icon className="size-4 text-muted-foreground" />
-                  </Button>
-                </div>
-              ))}
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() =>
-                  setEmails((prev) => [
-                    ...prev,
-                    { value: "", label: "billing" },
-                  ])
-                }
-              >
-                <PlusIcon className="size-4" />
-                E-Mail-Adresse hinzufügen
-              </Button>
-            </div>
-
-            {/* Webseite */}
-            <div className="space-y-2.5 pt-2">
-              <Label>Webseite</Label>
-              {websites.map((row, idx) => (
-                <div
-                  key={idx}
-                  className="grid grid-cols-[1fr_180px_auto] gap-2.5"
-                >
-                  <Input
-                    value={row.value}
-                    onChange={(e) =>
-                      setWebsites((prev) =>
-                        prev.map((w, i) =>
-                          i === idx ? { ...w, value: e.target.value } : w
-                        )
-                      )
-                    }
-                    placeholder="https://beispiel.de"
-                  />
-                  <Select
-                    value={row.label}
-                    onValueChange={(v) =>
-                      v &&
-                      setWebsites((prev) =>
-                        prev.map((w, i) => (i === idx ? { ...w, label: v } : w))
-                      )
-                    }
-                  >
-                    <SelectTrigger
-                      aria-label="Art der Webseite"
-                      className="w-full"
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {WEBSITE_LABELS.map((l) => (
-                        <SelectItem key={l.value} value={l.value}>
-                          {l.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    disabled={websites.length <= 1}
-                    onClick={() =>
-                      setWebsites((prev) => prev.filter((_, i) => i !== idx))
-                    }
-                  >
-                    <Trash2Icon className="size-4 text-muted-foreground" />
-                  </Button>
-                </div>
-              ))}
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() =>
-                  setWebsites((prev) => [...prev, { value: "", label: "work" }])
-                }
-              >
-                <PlusIcon className="size-4" />
-                Domain hinzufügen
-              </Button>
-            </div>
-          </TabsContent>
+          <CustomerContactTab
+            phones={phones}
+            setPhones={setPhones}
+            emails={emails}
+            setEmails={setEmails}
+            websites={websites}
+            setWebsites={setWebsites}
+          />
 
           {/* Tab 3: Zahlungsinformationen */}
-          <TabsContent value="zahlung" className="space-y-4">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <FieldScope className="space-y-1.5">
-                <Label>IBAN</Label>
-                <Input
-                  value={iban}
-                  onChange={(e) => setIban(e.target.value)}
-                  placeholder="DE89 3704 0044 0532 0130 00"
-                />
-              </FieldScope>
-              <FieldScope className="space-y-1.5">
-                <Label>BIC</Label>
-                <Input
-                  value={bic}
-                  onChange={(e) => setBic(e.target.value)}
-                  placeholder="COBADEFFXXX"
-                />
-              </FieldScope>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {!isPerson && (
-                <FieldScope className="space-y-1.5">
-                  <Label>Umsatzsteuer-ID</Label>
-                  <Input
-                    disabled={customer.managed}
-                    value={vatId}
-                    onChange={(e) => setVatId(e.target.value)}
-                    placeholder="DE123456789"
-                  />
-                </FieldScope>
-              )}
-              <FieldScope className="space-y-1.5">
-                <Label>Steuernummer</Label>
-                <Input
-                  value={taxNumber}
-                  onChange={(e) => setTaxNumber(e.target.value)}
-                  placeholder="220/204/10381"
-                />
-              </FieldScope>
-            </div>
-
-            {!isPerson && (
-              <FieldScope className="space-y-1.5">
-                <Label>Leitweg-ID (optional, öffentliche Auftraggeber)</Label>
-                <Input
-                  disabled={customer.managed}
-                  value={leitwegId}
-                  onChange={(e) => setLeitwegId(e.target.value)}
-                  placeholder="04011000-1234512345-06"
-                />
-              </FieldScope>
-            )}
-
-            <div className="flex items-center gap-2.5 pt-1">
-              <Switch
-                id="show-vat-id"
-                checked={showVatId}
-                onCheckedChange={setShowVatId}
-              />
-              <Label htmlFor="show-vat-id" className="cursor-pointer">
-                Umsatzsteuer-ID anzeigen
-              </Label>
-              <InfoHint
-                title="USt-IdNr. auf Dokumenten"
-                content="Zeigt die hinterlegte USt-IdNr. des Kunden automatisch auf Angeboten, Aufträgen und Rechnungen an."
-              />
-            </div>
-          </TabsContent>
+          <CustomerPaymentTab
+            isPerson={isPerson}
+            managed={customer.managed}
+            iban={iban}
+            onIbanChange={setIban}
+            bic={bic}
+            onBicChange={setBic}
+            vatId={vatId}
+            onVatIdChange={setVatId}
+            taxNumber={taxNumber}
+            onTaxNumberChange={setTaxNumber}
+            leitwegId={leitwegId}
+            onLeitwegIdChange={setLeitwegId}
+            showVatId={showVatId}
+            onShowVatIdChange={setShowVatId}
+          />
 
           {/* Tab 4: Konditionen */}
-          <TabsContent value="conditions" className="space-y-4">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
-              <FieldScope className="space-y-1.5">
-                <Label>Skonto Tage</Label>
-                <Input
-                  type="number"
-                  min={0}
-                  value={skontoDays}
-                  onChange={(e) => setSkontoDays(e.target.value)}
-                  placeholder="z. B. 7"
-                />
-              </FieldScope>
-              <FieldScope className="space-y-1.5">
-                <Label>Skonto Prozent</Label>
-                <Input
-                  value={skontoPercent}
-                  onChange={(e) => setSkontoPercent(e.target.value)}
-                  placeholder="z. B. 2,0"
-                />
-              </FieldScope>
-              <FieldScope className="space-y-1.5">
-                <Label>Zahlungsziel Tage</Label>
-                <Input
-                  type="number"
-                  min={0}
-                  value={paymentTermDays}
-                  onChange={(e) => setPaymentTermDays(e.target.value)}
-                  placeholder="z. B. 14"
-                />
-              </FieldScope>
-              <div className="space-y-1.5">
-                <Label>Kundenrabatt</Label>
-                <div className="grid grid-cols-[1fr_76px] gap-1.5">
-                  <Input
-                    value={discountValue}
-                    onChange={(e) => setDiscountValue(e.target.value)}
-                    placeholder="0"
-                  />
-                  <Select
-                    value={discountUnit}
-                    onValueChange={(v) =>
-                      v && setDiscountUnit(v as "percent" | "euro")
-                    }
-                  >
-                    <SelectTrigger
-                      aria-label="Einheit des Rabatts"
-                      className="w-full"
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="percent">%</SelectItem>
-                      <SelectItem value="euro">€</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-            </div>
-          </TabsContent>
+          <CustomerConditionsTab
+            skontoDays={skontoDays}
+            onSkontoDaysChange={setSkontoDays}
+            skontoPercent={skontoPercent}
+            onSkontoPercentChange={setSkontoPercent}
+            paymentTermDays={paymentTermDays}
+            onPaymentTermDaysChange={setPaymentTermDays}
+            discountValue={discountValue}
+            onDiscountValueChange={setDiscountValue}
+            discountUnit={discountUnit}
+            onDiscountUnitChange={setDiscountUnit}
+          />
 
           {/* Tab 5: Eigene Felder */}
-          <TabsContent value="fields" className="space-y-3">
-            {customFields.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                Noch keine eigenen Felder angelegt (z. B. Branche, Vertrags-ID,
-                Ansprechpartner-Code).
-              </p>
-            ) : (
-              customFields.map((field, idx) => (
-                <div
-                  key={idx}
-                  className="grid grid-cols-[1fr_1fr_auto] gap-2.5"
-                >
-                  <Input
-                    value={field.key}
-                    onChange={(e) =>
-                      setCustomFields((prev) =>
-                        prev.map((f, i) =>
-                          i === idx ? { ...f, key: e.target.value } : f
-                        )
-                      )
-                    }
-                    placeholder="Feldname (z. B. Branche)"
-                  />
-                  <Input
-                    value={field.value}
-                    onChange={(e) =>
-                      setCustomFields((prev) =>
-                        prev.map((f, i) =>
-                          i === idx ? { ...f, value: e.target.value } : f
-                        )
-                      )
-                    }
-                    placeholder="Wert"
-                  />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    onClick={() =>
-                      setCustomFields((prev) =>
-                        prev.filter((_, i) => i !== idx)
-                      )
-                    }
-                  >
-                    <Trash2Icon className="size-4 text-muted-foreground" />
-                  </Button>
-                </div>
-              ))
-            )}
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() =>
-                setCustomFields((prev) => [...prev, { key: "", value: "" }])
-              }
-            >
-              <PlusIcon className="size-4" />
-              Eigenes Feld hinzufügen
-            </Button>
-          </TabsContent>
+          <CustomerCustomFieldsTab
+            customFields={customFields}
+            setCustomFields={setCustomFields}
+          />
 
           {/* Tab 6: Weiteres */}
-          <TabsContent value="weiteres" className="space-y-4">
-            <FieldScope className="space-y-1.5">
-              <Label>Tags (kommagetrennt)</Label>
-              <Input
-                value={tagsText}
-                onChange={(e) => setTagsText(e.target.value)}
-                placeholder="z. B. VIP, Wartung, Stammkunde"
-              />
-            </FieldScope>
-            <FieldScope className="space-y-1.5">
-              <Label>Beschreibung</Label>
-              <Textarea
-                rows={4}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Interne Informationen oder Besonderheiten zu diesem Kunden…"
-              />
-            </FieldScope>
-          </TabsContent>
+          <CustomerMoreTab
+            tagsText={tagsText}
+            onTagsTextChange={setTagsText}
+            description={description}
+            onDescriptionChange={setDescription}
+          />
         </Tabs>
       </div>
 
