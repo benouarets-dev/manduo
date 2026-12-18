@@ -41,7 +41,7 @@ import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
 import type { SignatureField } from "@/lib/api"
-import { cn } from "@/lib/utils"
+import { cn, scrollBehavior } from "@/lib/utils"
 
 type FieldType = SignatureField["type"]
 
@@ -491,7 +491,7 @@ export function SignatureBuilder({ readOnly }: { readOnly?: boolean }) {
   function scrollTo(page: number) {
     document
       .getElementById(pageId(page))
-      ?.scrollIntoView({ behavior: "smooth", block: "start" })
+      ?.scrollIntoView({ behavior: scrollBehavior(), block: "start" })
   }
 
   function startDrag(

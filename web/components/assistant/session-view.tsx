@@ -27,6 +27,7 @@ import { toast } from "sonner"
 
 import { Spinner } from "@/components/ui/spinner"
 import { cn } from "cn"
+import { scrollBehavior } from "@/lib/utils"
 
 import {
   answerAssistant,
@@ -240,7 +241,7 @@ export function SessionView({
     const el = scroller.current
     if (!el) return
     if (el.scrollHeight - el.scrollTop - el.clientHeight < 240) {
-      el.scrollTo({ top: el.scrollHeight, behavior: "smooth" })
+      el.scrollTo({ top: el.scrollHeight, behavior: scrollBehavior() })
     }
   }, [events, session?.status])
 
