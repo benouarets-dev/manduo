@@ -9,6 +9,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { RowCheckbox, SelectAllCheckbox } from "@/components/bulk-selection"
+import { ListEmptyMessage } from "@/components/list-empty-message"
 import { TableViewport } from "@/components/table-viewport"
 import { cn } from "@/lib/utils"
 
@@ -34,13 +35,15 @@ export function ListEmpty({
         !embedded && "rounded-xl border border-dashed"
       )}
     >
-      <span className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
-        <InboxIcon aria-hidden className="size-5" />
-      </span>
-      <p className="max-w-sm text-sm text-pretty text-muted-foreground">
-        {message}
-      </p>
-      {action}
+      <ListEmptyMessage
+        message={message}
+        action={action}
+        icon={
+          <span className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+            <InboxIcon aria-hidden className="size-5" />
+          </span>
+        }
+      />
     </div>
   )
 }

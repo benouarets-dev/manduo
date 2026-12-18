@@ -583,6 +583,9 @@ export const fieldName = (param: string, name: string) =>
 export const searchFieldNames = new Set<string>([
   "q",
   ...Object.values(lists).flatMap((list) =>
-    (list as ListFilters).filters.map((filter) => filter.name)
+    (list as ListFilters).filters
+      // Sortieren ändert nur die Reihenfolge, nicht die Treffer.
+      .filter((filter) => filter.name !== "sort")
+      .map((filter) => filter.name)
   ),
 ])
