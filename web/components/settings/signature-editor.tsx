@@ -39,6 +39,11 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
 import { Spinner } from "@/components/ui/spinner"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
@@ -55,12 +60,93 @@ const placeholders = [
 const paperButton =
   "text-neutral-700 hover:bg-neutral-200 hover:text-neutral-950 dark:text-neutral-700 dark:hover:bg-neutral-200 dark:hover:text-neutral-950"
 
+/** Fragt eine Adresse ab, ohne die Textauswahl im Editor zu verlieren. */
+function UrlTool({
+  label,
+  icon,
+  prompt,
+  onInsert,
+}: {
+  label: string
+  icon: React.ReactNode
+  prompt: string
+  onInsert: (url: string, range?: Range) => void
+}) {
+  const [open, setOpen] = React.useState(false)
+  const [url, setUrl] = React.useState("")
+  const range = React.useRef<Range | undefined>(undefined)
+  const id = React.useId()
+  const valid = /^(https?:\/\/|mailto:|tel:)\S+$/i.test(url.trim())
+
+  function insert() {
+    if (!valid) return
+    setOpen(false)
+    onInsert(url.trim(), range.current)
+    setUrl("")
+  }
+
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        if (next) {
+          const selection = window.getSelection()
+          range.current =
+            selection && selection.rangeCount > 0
+              ? selection.getRangeAt(0).cloneRange()
+              : undefined
+        }
+        setOpen(next)
+      }}
+    >
+      <PopoverTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            className={paperButton}
+            aria-label={label}
+            title={label}
+            onMouseDown={(e) => e.preventDefault()}
+          />
+        }
+      >
+        {icon}
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-80">
+        <Label htmlFor={id}>{prompt}</Label>
+        <div className="flex gap-2">
+          <Input
+            id={id}
+            type="url"
+            inputMode="url"
+            autoComplete="url"
+            placeholder="https://…"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault()
+                insert()
+              }
+            }}
+          />
+          <Button type="button" disabled={!valid} onClick={insert}>
+            Einfügen
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
+  )
+}
+
 /** Werkzeugleiste des visuellen Editors; nutzt die Bearbeitungsbefehle des Browsers. */
 function Toolbar({
   onCommand,
   withPlaceholders,
 }: {
-  onCommand: (command: string, value?: string) => void
+  onCommand: (command: string, value?: string, range?: Range) => void
   withPlaceholders: boolean
 }) {
   const tool = (label: string, icon: React.ReactNode, run: () => void) => (
@@ -84,16 +170,18 @@ function Toolbar({
       {tool("Kursiv", <ItalicIcon />, () => onCommand("italic"))}
       {tool("Unterstrichen", <UnderlineIcon />, () => onCommand("underline"))}
       {tool("Liste", <ListIcon />, () => onCommand("insertUnorderedList"))}
-      {tool("Link", <LinkIcon />, () => {
-        const url = window.prompt("Adresse des Links (https://…)")
-        if (url) onCommand("createLink", url)
-      })}
-      {tool("Bild", <ImageIcon />, () => {
-        const url = window.prompt(
-          "Adresse des Bilds (https://…), etwa das Logo"
-        )
-        if (url) onCommand("insertImage", url)
-      })}
+      <UrlTool
+        label="Link"
+        icon={<LinkIcon />}
+        prompt="Adresse des Links"
+        onInsert={(url, range) => onCommand("createLink", url, range)}
+      />
+      <UrlTool
+        label="Bild"
+        icon={<ImageIcon />}
+        prompt="Adresse des Bilds, etwa des Logos"
+        onInsert={(url, range) => onCommand("insertImage", url, range)}
+      />
       <label
         className="relative flex size-7 cursor-pointer items-center justify-center rounded-md hover:bg-neutral-100 has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
         title="Textfarbe"
@@ -187,8 +275,13 @@ export function SignatureEditor({
     [mode, open]
   )
 
-  const command = (name: string, value?: string) => {
+  const command = (name: string, value?: string, range?: Range) => {
     editor.current?.focus()
+    if (range) {
+      const selection = window.getSelection()
+      selection?.removeAllRanges()
+      selection?.addRange(range)
+    }
     document.execCommand(name, false, value)
     setHtml(editor.current?.innerHTML ?? "")
   }
