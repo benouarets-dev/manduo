@@ -236,7 +236,7 @@ export function DocumentStudioDialog({
             aria-label="Dokumentsteuerung"
             className={`${
               mobileView === "controls" ? "flex" : "hidden"
-            } min-h-0 w-full shrink-0 flex-col border-r bg-background md:flex md:w-[360px] lg:w-[395px]`}
+            } min-h-0 w-full shrink-0 flex-col border-r bg-background max-md:flex-1 md:flex md:w-[360px] lg:w-[395px]`}
           >
             <header className="flex min-h-13 shrink-0 flex-col justify-center border-b px-5 py-2">
               <div className="flex items-center gap-2">
@@ -258,6 +258,12 @@ export function DocumentStudioDialog({
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
               {sidebar}
             </div>
+            {/* Am Handy auch hier Summe und Speichern, ohne erst zum Dokument zu wechseln. */}
+            {footer && (
+              <footer className="no-print flex shrink-0 flex-wrap items-center justify-between gap-3 border-t bg-background px-5 py-3 md:hidden">
+                {footer}
+              </footer>
+            )}
           </aside>
 
           {/* Rechte Dokument-Bühne (Kopfzeile + DIN-5008 A4 + Fußzeile) */}
