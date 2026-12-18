@@ -1,5 +1,6 @@
 import "server-only"
 import Markdown from "react-markdown"
+import { NewTabHint } from "@/components/new-tab-hint"
 
 export function LegalMarkdown({ text }: { text: string }) {
   return (
@@ -12,6 +13,7 @@ export function LegalMarkdown({ text }: { text: string }) {
             href ? (
               <a href={href} target="_blank" rel="noreferrer">
                 {children}
+                <NewTabHint />
               </a>
             ) : (
               children

@@ -1,5 +1,6 @@
 import Link from "next/link"
 import Markdown from "react-markdown"
+import { NewTabHint } from "@/components/new-tab-hint"
 
 /** Antworten des Assistenten: Absätze, Listen, Hervorhebungen, Code und interne Links. */
 export function AssistantMarkdown({ text }: { text: string }) {
@@ -25,6 +26,7 @@ export function AssistantMarkdown({ text }: { text: string }) {
                 className="font-medium underline underline-offset-4"
               >
                 {children}
+                <NewTabHint />
               </a>
             ) : (
               children

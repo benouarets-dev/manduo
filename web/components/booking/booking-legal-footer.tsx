@@ -8,6 +8,7 @@ import {
   type PortalLegalTexts,
 } from "@/lib/api"
 import { optionalFeature } from "@/lib/roles"
+import { NewTabHint } from "@/components/new-tab-hint"
 
 export const bookingLegalTexts = cache((slug: string) =>
   optionalFeature(
@@ -52,6 +53,7 @@ export async function BookingLegalFooter({
                 className={linkClass}
               >
                 {portalLegalLabels[kind]}
+                <NewTabHint />
               </a>
             ) : (
               <Link

@@ -19,6 +19,7 @@ import { Spinner } from "@/components/ui/spinner"
 import type { Document, VersionPage } from "@/lib/api"
 import { formatDateTime } from "@/lib/dates"
 import { formatSize } from "@/lib/size"
+import { NewTabHint } from "@/components/new-tab-hint"
 
 const perPage = 10
 
@@ -145,6 +146,7 @@ function VersionList({
               className="truncate font-medium text-link hover:underline"
             >
               {version.filename}
+              <NewTabHint />
             </a>
             <span className="text-xs text-muted-foreground">
               {formatDateTime(version.createdAt)} · {version.author} ·{" "}

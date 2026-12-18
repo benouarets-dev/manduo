@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button"
 import type { Document, DocumentFolder, VersionPage } from "@/lib/api"
 import { formatDate, formatDateTime } from "@/lib/dates"
 import { formatSize } from "@/lib/size"
+import { NewTabHint } from "@/components/new-tab-hint"
 
 function StepIntro({ children }: { children: React.ReactNode }) {
   return <p className="-mt-2 text-sm text-muted-foreground">{children}</p>
@@ -375,6 +376,7 @@ export function VersionTable({
             className="font-medium text-link hover:underline"
           >
             {version.filename}
+            <NewTabHint />
           </a>,
           formatSize(version.size),
           version.author,

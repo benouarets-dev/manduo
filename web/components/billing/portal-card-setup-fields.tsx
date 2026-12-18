@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react"
 
 import { CheckboxField, SelectField } from "@/components/field"
 import type { PortalCardMethods } from "@/lib/api"
+import { NewTabHint } from "@/components/new-tab-hint"
 
 const providers = {
   stripe: { name: "Stripe", privacyUrl: "https://stripe.com/privacy" },
@@ -64,6 +65,7 @@ export function CardSetupFields({
           className="mt-1 inline-block underline underline-offset-2"
         >
           Datenschutz bei {name}
+          <NewTabHint />
         </a>
         {privacy && (
           <details className="mt-2">
