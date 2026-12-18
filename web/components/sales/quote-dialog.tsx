@@ -752,7 +752,7 @@ export function QuoteDialog({
                             type="button"
                             onClick={() => setEditingPositionIdx(idx)}
                             aria-label={`Position ${idx + 1} bearbeiten`}
-                            className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                            className="grid size-6 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
                           >
                             <PencilIcon className="size-3" />
                           </button>
@@ -761,7 +761,7 @@ export function QuoteDialog({
                             disabled={idx === 0}
                             onClick={() => moveRow(idx, idx - 1)}
                             aria-label={`Position ${idx + 1} nach oben`}
-                            className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30"
+                            className="grid size-6 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30"
                           >
                             <ArrowUpIcon className="size-3" />
                           </button>
@@ -770,7 +770,7 @@ export function QuoteDialog({
                             disabled={idx === items.length - 1}
                             onClick={() => moveRow(idx, idx + 1)}
                             aria-label={`Position ${idx + 1} nach unten`}
-                            className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30"
+                            className="grid size-6 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30"
                           >
                             <ArrowDownIcon className="size-3" />
                           </button>
@@ -778,7 +778,7 @@ export function QuoteDialog({
                             type="button"
                             onClick={() => removeRow(idx)}
                             aria-label={`Position ${idx + 1} entfernen`}
-                            className="rounded p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                            className="grid size-6 place-items-center rounded text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                           >
                             <Trash2Icon className="size-3.5" />
                           </button>
@@ -1057,7 +1057,7 @@ export function QuoteDialog({
                             removeRow(idx)
                           }}
                           aria-label={`Position ${idx + 1} entfernen`}
-                          className="no-print absolute top-2 -right-7 rounded p-1 text-slate-400 opacity-0 transition-opacity group-hover/row:opacity-100 hover:bg-destructive-tint hover:text-destructive"
+                          className="no-print absolute top-1.5 -right-7 grid size-6 place-items-center rounded text-slate-400 opacity-0 transition-opacity group-hover/row:opacity-100 focus-visible:opacity-100 hover:bg-destructive-tint hover:text-destructive"
                         >
                           <Trash2Icon className="size-3.5" />
                         </button>

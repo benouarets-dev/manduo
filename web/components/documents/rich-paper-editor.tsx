@@ -384,7 +384,7 @@ export function RichFormatToolbar({
                 title={sw.label}
                 aria-label={`Farbe ${sw.label}`}
                 onMouseDown={run("foreColor", sw.value)}
-                className="size-5 rounded-full border border-black/15 transition-transform hover:scale-110"
+                className="size-6 rounded-full border border-black/15 transition-transform hover:scale-110"
                 style={{ backgroundColor: sw.value }}
               />
             ))}

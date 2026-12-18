@@ -74,7 +74,7 @@ function ColorPickerField({
             key={hex}
             type="button"
             onClick={() => onChange(hex)}
-            className="size-5 rounded-full border border-black/15 transition-transform hover:scale-110"
+            className="size-6 rounded-full border border-black/15 transition-transform hover:scale-110"
             style={{ backgroundColor: hex }}
             title={hex}
             aria-label={`Farbe ${hex} wählen`}
