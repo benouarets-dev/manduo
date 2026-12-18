@@ -1,5 +1,6 @@
 "use client"
 
+import { RowActions } from "@/components/row-actions"
 import { Input } from "@/components/ui/input"
 import {
   Building2Icon,
@@ -432,7 +433,7 @@ function FolderTreeRow({
   return (
     <div>
       <div
-        className={`group flex h-9 items-center gap-1 rounded-lg pr-1.5 text-sm transition-colors ${
+        className={`group/row flex h-9 items-center gap-1 rounded-lg pr-1.5 text-sm transition-colors ${
           isActive
             ? "bg-primary/10 font-medium text-primary"
             : "text-foreground hover:bg-muted/70"
@@ -475,14 +476,14 @@ function FolderTreeRow({
         </Link>
 
         {canWrite && node.canDelete && node.id && (
-          <div className="flex shrink-0 items-center opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100 [&_button]:size-7">
+          <RowActions className="[&_button]:size-7">
             <ActionForm
               action={deleteDocumentFolder.bind(null, node.id)}
               submit="Ordner löschen"
               icon={<Trash2Icon />}
               confirm={`Leeren Ordner „${node.path}“ löschen?`}
             />
-          </div>
+          </RowActions>
         )}
       </div>
 
@@ -753,10 +754,7 @@ export function DocumentExplorerHeader({
                 <FolderIcon className="size-4 shrink-0 text-muted-foreground" />
                 <span className="truncate font-medium">{f.name}</span>
               </span>
-              <Badge
-                variant="secondary"
-                className="shrink-0 font-mono text-xs"
-              >
+              <Badge variant="secondary" className="shrink-0 font-mono text-xs">
                 {f.documentCount}
               </Badge>
             </Link>

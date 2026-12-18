@@ -33,7 +33,7 @@ const hoverReveal = {
     },
     messages: {
       focus:
-        "Element wird nur beim Überfahren sichtbar. Ergänze focus-visible:opacity-100 oder focus-within:opacity-100 (und für Touch pointer-coarse:opacity-100).",
+        "Element wird nur beim Überfahren sichtbar. Nutze <RowActions> (components/row-actions.tsx) oder ergänze focus-visible:opacity-100 oder focus-within:opacity-100 (und für Touch pointer-coarse:opacity-100).",
     },
     schema: [],
   },
