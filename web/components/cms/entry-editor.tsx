@@ -90,7 +90,7 @@ export function CMSEntryEditor({
   writable: boolean
 }) {
   const [dirty, setDirty] = useState(false)
-  useLeaveGuard(dirty)
+  const leavePrompt = useLeaveGuard(dirty)
   const [body, setBody] = useState(entry.body)
   const [mode, setMode] = useState<"split" | "edit" | "preview">("split")
 
@@ -144,7 +144,8 @@ export function CMSEntryEditor({
       submit={writable ? "Neue Revision speichern" : undefined}
       onSuccess={() => setDirty(false)}
     >
-      {/* Eingaben merken, damit Neuladen oder Schließen des Tabs warnt. */}
+      {leavePrompt}
+      {/* Eingaben merken, damit Verlassen der Seite nachfragt. */}
       <div
         className="contents"
         onInputCapture={() => setDirty(true)}
