@@ -89,6 +89,8 @@ export function CreateDialog({
             <Button
               variant={compact || outline ? "outline" : "default"}
               size={compact ? "sm" : "default"}
+              // Hauptaktion der Seite: per ⌥⇧N erreichbar (ShortcutHelp).
+              data-shortcut={compact || outline ? undefined : "new"}
             />
           }
         >

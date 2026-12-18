@@ -316,7 +316,13 @@ export function QuoteDialog({
     </DialogPrimitive.Trigger>
   ) : (
     <DialogPrimitive.Trigger
-      render={<Button size={request ? "sm" : "default"} type="button" />}
+      render={
+        <Button
+          size={request ? "sm" : "default"}
+          type="button"
+          data-shortcut={request ? undefined : "new"}
+        />
+      }
     >
       <PlusIcon />
       {request ? "Angebot erstellen" : "Neues Angebot"}
