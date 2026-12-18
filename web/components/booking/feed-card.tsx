@@ -2,6 +2,7 @@
 
 import { CalendarSyncIcon, CheckIcon, CopyIcon } from "lucide-react"
 import { useActionState, useState } from "react"
+import { toast } from "sonner"
 
 import { rotateBookingFeed } from "@/components/booking/actions"
 import { Badge } from "@/components/ui/badge"
@@ -75,9 +76,13 @@ export function BookingFeedCard({
               size="sm"
               variant="outline"
               onClick={() => {
-                void navigator.clipboard.writeText(state.feedPath ?? "")
-                setCopied(true)
-                setTimeout(() => setCopied(false), 2000)
+                navigator.clipboard.writeText(state.feedPath ?? "").then(
+                  () => {
+                    setCopied(true)
+                    setTimeout(() => setCopied(false), 2000)
+                  },
+                  () => toast.error("Kopieren nicht möglich")
+                )
               }}
             >
               {copied ? (
@@ -92,6 +97,9 @@ export function BookingFeedCard({
                 </>
               )}
             </Button>
+            <span role="status" className="sr-only">
+              {copied ? "In die Zwischenablage kopiert" : ""}
+            </span>
           </div>
         </div>
       )}

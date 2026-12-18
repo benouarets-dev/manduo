@@ -792,26 +792,31 @@ function RailItem({
 function CopyButton({ value }: { value: string }) {
   const [copied, setCopied] = useState(false)
   return (
-    <button
-      type="button"
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(value)
-          setCopied(true)
-          setTimeout(() => setCopied(false), 1500)
-        } catch {
-          toast.error("Kopieren hat nicht funktioniert.")
-        }
-      }}
-      className="mt-2 inline-flex h-7 items-center gap-1.5 rounded-full px-2 text-[12px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none"
-    >
-      {copied ? (
-        <CheckIcon aria-hidden className="size-3.5" />
-      ) : (
-        <CopyIcon aria-hidden className="size-3.5" />
-      )}
-      {copied ? "Kopiert" : "Kopieren"}
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(value)
+            setCopied(true)
+            setTimeout(() => setCopied(false), 1500)
+          } catch {
+            toast.error("Kopieren hat nicht funktioniert.")
+          }
+        }}
+        className="mt-2 inline-flex h-7 items-center gap-1.5 rounded-full px-2 text-[12px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none"
+      >
+        {copied ? (
+          <CheckIcon aria-hidden className="size-3.5" />
+        ) : (
+          <CopyIcon aria-hidden className="size-3.5" />
+        )}
+        {copied ? "Kopiert" : "Kopieren"}
+      </button>
+      <span role="status" className="sr-only">
+        {copied ? "In die Zwischenablage kopiert" : ""}
+      </span>
+    </>
   )
 }
 
