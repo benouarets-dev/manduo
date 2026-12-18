@@ -173,6 +173,7 @@ export default async function Page({ searchParams }: PageProps<"/customers">) {
                       "",
                     ]}
                     empty="Keine Kontakte gefunden."
+                    cardTitle={1}
                     selectable={!me.managed}
                     rowKeys={page.items.map((c) => c.id)}
                     rows={page.items.map((customer) => [

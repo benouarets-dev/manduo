@@ -12,7 +12,7 @@
 | [I1 – Automatische Wächter](#i1--automatische-wächter) | Rückfälle verhindern, ohne dass jemand daran denken muss | 🟡 in Arbeit | – (Teile brauchen I0-Umgebung) |
 | [I2 – Einheitliche Bausteine](#i2--einheitliche-bausteine) | Weniger Sonderwege, gleiches Verhalten überall | 🟢 fertig | – |
 | [I3 – Abläufe und Rückmeldungen](#i3--abläufe-und-rückmeldungen) | Häufige Wege schneller und klarer | 🟡 in Arbeit | I0 für Messungen |
-| [I4 – Mobil](#i4--mobil) | Handy als vollwertiger Arbeitsplatz | ⚪ offen | I0 |
+| [I4 – Mobil](#i4--mobil) | Handy als vollwertiger Arbeitsplatz | 🟡 in Arbeit | I0 |
 | [I5 – Leistung](#i5--leistung) | Spürbar schnellere Seiten | 🟡 in Arbeit | I0 |
 | [I6 – Nachweis und Recht](#i6--nachweis-und-recht) | Barrierefreiheit belegbar machen (BFSG) | 🟡 in Arbeit | I0, I1 |
 
@@ -106,7 +106,7 @@ Ziel: Weniger Klicks und Unsicherheit in den häufigsten Wegen.
 
 Ziel: „Alles irgendwie möglich“ auch am Handy (PRODUCT.md).
 
-- [ ] Breite Tabellen am Handy als Kartenliste statt seitlichem Scrollen
+- [x] Breite Tabellen am Handy als Karten (alle `DataTable`s unter 640 px: Titel, beschriftete Felder, Aktionen oben rechts, Checkbox links; explizite ARIA-Rollen für VoiceOver). Live geprüft: Kontakte, Rechnungen, Artikel, Angebote, Portal – kein waagerechter Überlauf, axe ohne Befund
 - [ ] Angebots- und Rechnungsdialog am Handy: Schritte statt Zweispalter
 - [ ] Untere Aktionsleiste für die Hauptaktion auf Detailseiten
 - [ ] Ziehen-und-Ablegen am Touchscreen (Board, Positionen) prüfen

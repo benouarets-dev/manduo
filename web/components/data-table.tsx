@@ -72,6 +72,8 @@ export function DataTable({
   numericColumns = [],
   hiddenColumnLabels = [],
   selectable = false,
+  cards = true,
+  cardTitle = 0,
 }: {
   columns: string[]
   rows: React.ReactNode[][]
@@ -84,6 +86,10 @@ export function DataTable({
   hiddenColumnLabels?: number[]
   /** Checkbox je Zeile für Sammelaktionen; braucht rowKeys und einen BulkSelection-Rahmen. */
   selectable?: boolean
+  /** Unter 640 px jede Zeile als Karte (Titel, Felder mit Beschriftung, Aktionen oben rechts). */
+  cards?: boolean
+  /** Spalte, die in der Kartenansicht als Titel oben steht (Standard: erste Spalte). */
+  cardTitle?: number
 }) {
   const select = selectable && rowKeys !== undefined
   if (rows.length === 0) {
@@ -91,26 +97,71 @@ export function DataTable({
       <ListEmpty message={empty} action={emptyAction} embedded={embedded} />
     )
   }
+  const hasActions = columns.some((_, i) => isActionColumn(columns, i))
+  const firstData = cardTitle
+  // Kartenansicht am Handy: Raster je Zeile statt Tabellenspalten.
+  const card = cards
+    ? {
+        table:
+          "max-sm:block max-sm:[&_tbody]:block max-sm:[&_td]:min-w-0! max-sm:[&_td]:p-0! max-sm:[&_td]:whitespace-normal",
+        head: "max-sm:hidden",
+        row: cn(
+          "max-sm:grid max-sm:gap-x-3 max-sm:gap-y-1.5 max-sm:px-4 max-sm:py-3.5",
+          select
+            ? "max-sm:grid-cols-[auto_minmax(0,1fr)_auto]"
+            : "max-sm:grid-cols-[minmax(0,1fr)_auto]"
+        ),
+        select:
+          "max-sm:col-start-1 max-sm:row-span-full max-sm:w-auto! max-sm:pt-0.5",
+        title: cn(
+          "max-sm:block max-sm:p-0 max-sm:font-medium",
+          select ? "max-sm:col-start-2" : "max-sm:col-start-1",
+          "max-sm:row-start-1"
+        ),
+        field: cn(
+          "max-sm:flex max-sm:items-baseline max-sm:justify-between max-sm:gap-4 max-sm:p-0 max-sm:text-right max-sm:before:shrink-0 max-sm:before:text-left max-sm:before:text-muted-foreground max-sm:before:content-[attr(data-label)]",
+          select ? "max-sm:col-start-2" : "max-sm:col-start-1",
+          hasActions && "max-sm:col-span-2"
+        ),
+        unlabeled: cn(
+          "max-sm:block max-sm:p-0",
+          select ? "max-sm:col-start-2" : "max-sm:col-start-1",
+          hasActions && "max-sm:col-span-2"
+        ),
+        actions: "max-sm:col-start-[-2] max-sm:row-start-1 max-sm:p-0",
+      }
+    : null
   return (
     <TableViewport embedded={embedded}>
       <Table
-        className={
+        // Explizite Rollen: Safari verwirft die Tabellensemantik, sobald die Karten-
+        // ansicht die Elemente per CSS umstellt (VoiceOver am iPhone).
+        role={card ? "table" : undefined}
+        className={cn(
           embedded
             ? "[&_td:first-child]:pl-4 sm:[&_td:first-child]:pl-5 [&_td:last-child]:pr-4 sm:[&_td:last-child]:pr-5 [&_th:first-child]:pl-4 sm:[&_th:first-child]:pl-5 [&_th:last-child]:pr-4 sm:[&_th:last-child]:pr-5"
             : compact
               ? "[&_td]:p-2.5 [&_th]:p-2.5"
-              : undefined
-        }
+              : undefined,
+          card?.table
+        )}
       >
-        <TableHeader>
-          <TableRow>
+        <TableHeader
+          className={card?.head}
+          role={card ? "rowgroup" : undefined}
+        >
+          <TableRow role={card ? "row" : undefined}>
             {select && (
-              <TableHead className="w-px">
+              <TableHead
+                role={card ? "columnheader" : undefined}
+                className="w-px"
+              >
                 <SelectAllCheckbox ids={rowKeys} />
               </TableHead>
             )}
             {columns.map((c, i) => (
               <TableHead
+                role={card ? "columnheader" : undefined}
                 key={i}
                 className={
                   isActionColumn(columns, i)
@@ -131,11 +182,18 @@ export function DataTable({
             ))}
           </TableRow>
         </TableHeader>
-        <TableBody>
+        <TableBody role={card ? "rowgroup" : undefined}>
           {rows.map((cells, r) => (
-            <TableRow key={rowKeys?.[r] ?? r}>
+            <TableRow
+              role={card ? "row" : undefined}
+              key={rowKeys?.[r] ?? r}
+              className={card?.row}
+            >
               {select && (
-                <TableCell className="w-px">
+                <TableCell
+                  role={card ? "cell" : undefined}
+                  className={cn("w-px", card?.select)}
+                >
                   <RowCheckbox
                     id={rowKeys[r]}
                     // Erste aussagekräftige Zelle als Name, damit Screenreader die Zeile nennen.
@@ -151,8 +209,12 @@ export function DataTable({
               {cells.map((cell, c) =>
                 isActionColumn(columns, c) ? (
                   <TableCell
+                    role={card ? "cell" : undefined}
                     key={c}
-                    className="w-px text-right whitespace-nowrap"
+                    className={cn(
+                      "w-px text-right whitespace-nowrap",
+                      card?.actions
+                    )}
                   >
                     <div className="flex items-center justify-end gap-1">
                       {cell}
@@ -160,12 +222,23 @@ export function DataTable({
                   </TableCell>
                 ) : (
                   <TableCell
+                    role={card ? "cell" : undefined}
                     key={c}
-                    className={
-                      numericColumns.includes(c)
-                        ? "text-right whitespace-nowrap tabular-nums"
-                        : undefined
+                    data-label={
+                      c === firstData || hiddenColumnLabels.includes(c)
+                        ? undefined
+                        : columns[c]
                     }
+                    className={cn(
+                      numericColumns.includes(c) &&
+                        "text-right whitespace-nowrap tabular-nums",
+                      card &&
+                        (c === firstData
+                          ? card.title
+                          : hiddenColumnLabels.includes(c) || !columns[c]
+                            ? card.unlabeled
+                            : card.field)
+                    )}
                   >
                     {cell}
                   </TableCell>
