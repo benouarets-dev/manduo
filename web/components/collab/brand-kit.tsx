@@ -432,7 +432,6 @@ function BrandCard({
               alt={item.name}
               loading="lazy"
               decoding="async"
-              loading="lazy"
               className={
                 item.kind === "image"
                   ? "size-full object-cover"
