@@ -469,9 +469,11 @@ export function AccountingSettingsSection({
               <span
                 key="actions"
                 title="Systemstandard"
+                role="img"
+                aria-label="Systemstandard, nicht änderbar"
                 className="inline-flex size-7 items-center justify-center text-muted-foreground"
               >
-                <LockIcon className="size-3.5" />
+                <LockIcon aria-hidden className="size-3.5" />
               </span>
             ) : (
               <Button

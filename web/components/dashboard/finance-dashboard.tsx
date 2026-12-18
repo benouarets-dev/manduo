@@ -658,14 +658,17 @@ export function FinanceDashboardView({
                   <span
                     key={acc.id}
                     title={acc.name}
+                    role="img"
+                    aria-label={`Bankkonto ${acc.name}`}
                     className="flex size-7 items-center justify-center rounded-full border bg-background text-muted-foreground"
                   >
-                    <LandmarkIcon className="size-3.5" />
+                    <LandmarkIcon aria-hidden className="size-3.5" />
                   </span>
                 ))}
                 {dashboard.bankAccounts.length > 2 && (
                   <span className="flex size-7 items-center justify-center rounded-full border bg-muted text-[11px] font-semibold text-foreground">
                     +{dashboard.bankAccounts.length - 2}
+                    <span className="sr-only"> weitere Bankkonten</span>
                   </span>
                 )}
               </div>
