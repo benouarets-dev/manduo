@@ -9,7 +9,12 @@ import type { BillingProfile, Branding, TaxSettings } from "@/lib/api"
 import { formatDate } from "@/lib/dates"
 import { smallBusinessTaxNote } from "@/lib/tax-display"
 import { splitItemTitleAndDescription } from "@/lib/item-description"
-import { formatCents, formatQuantity, parseDecimal } from "@/lib/money"
+import {
+  divRound,
+  formatCents,
+  formatQuantity,
+  parseDecimal,
+} from "@/lib/money"
 
 export type PreviewCustomer = {
   id: string
@@ -43,10 +48,6 @@ const kindLabels: Record<
   invoice: { heading: "Rechnung", badge: "Live-Vorschau" },
   advance: { heading: "Abschlagsrechnung", badge: "Live-Vorschau" },
   partial: { heading: "Teilrechnung", badge: "Live-Vorschau" },
-}
-
-function divRound(n: bigint, d: bigint) {
-  return (n + d / 2n) / d
 }
 
 /**

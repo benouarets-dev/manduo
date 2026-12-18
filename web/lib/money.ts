@@ -93,7 +93,8 @@ export function parseDecimal(input: string, digits: number): number | null {
   return Number.isSafeInteger(value) ? value : null
 }
 
-const divRound = (n: bigint, d: bigint) => (n + d / 2n) / d
+/** Ganzzahlige Division mit kaufmännischer Rundung (half up) für BigInt. */
+export const divRound = (n: bigint, d: bigint) => (n + d / 2n) / d
 
 /** Vorschau; maßgeblich rechnet die API. */
 export function discountTaxBases(
