@@ -1,5 +1,6 @@
 "use client"
 
+import { Input } from "@/components/ui/input"
 import {
   Building2Icon,
   CheckIcon,
@@ -205,13 +206,13 @@ export function FolderPickerField({
       ) : (
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center gap-2">
-            <input
+            <Input
               type="text"
               value={customPath}
               onChange={(e) => updateCustom(e.target.value)}
               placeholder="z. B. Verträge oder Verträge/2026"
               autoFocus
-              className="h-9 w-full rounded-lg border bg-background px-3 text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
+              className="w-full"
             />
             <Button
               type="button"

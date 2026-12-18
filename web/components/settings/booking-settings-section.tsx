@@ -1,3 +1,4 @@
+import { Input } from "@/components/ui/input"
 import { NewTabHint } from "@/components/new-tab-hint"
 import { ExternalLinkIcon } from "lucide-react"
 
@@ -109,7 +110,7 @@ export function BookingSettingsSection({
                         defaultChecked={Boolean(win)}
                       />
                     </div>
-                    <input
+                    <Input
                       type="time"
                       name={`day_${day.id}_start`}
                       aria-label={`${day.label} Beginn`}
@@ -117,10 +118,10 @@ export function BookingSettingsSection({
                         win ? minutesToHHMM(win.startMinute) : "09:00"
                       }
                       disabled={!writable}
-                      className="rounded-md border bg-background px-3 py-1.5 text-sm disabled:opacity-60"
+                      className="w-auto"
                     />
                     <span className="text-sm text-muted-foreground">bis</span>
-                    <input
+                    <Input
                       type="time"
                       name={`day_${day.id}_end`}
                       aria-label={`${day.label} Ende`}
@@ -128,7 +129,7 @@ export function BookingSettingsSection({
                         win ? minutesToHHMM(win.endMinute) : "17:00"
                       }
                       disabled={!writable}
-                      className="rounded-md border bg-background px-3 py-1.5 text-sm disabled:opacity-60"
+                      className="w-auto"
                     />
                   </div>
                 )

@@ -70,8 +70,8 @@ Ziel: Was wir von Hand gefunden haben, soll nicht wiederkommen.
 
 Ziel: Gleiche Aufgabe, gleicher Baustein. Heute gibt es viele Eigenbauten mit eigenem Verhalten.
 
-- [ ] 9 rohe `<select>` und 9 rohe `<textarea>` auf die gemeinsamen Bausteine umstellen (Fokus, Fehler, Dunkelmodus kommen dann mit)
-- [ ] Rohe `<input>` (211 Stellen) sichten: Formularfelder auf `Input`/`TextField`, bewusste Sonderfälle (Papierflächen, Inline-Bearbeitung) markieren
+- [x] Rohe `<select>` und `<textarea>` umgestellt: neuer Baustein `NativeSelect` (Filter, Einstellungen, Datenbank), `Textarea` (Artikel, Vertrag, CMS). Bewusst eigen: Eingaben im Assistenten und im Chat, Felder auf dem Dokumentpapier, Formular-Vorschau, Status-Auswahl im Ticket-Panel, Gruppenwechsel auf Board-Karten
+- [x] Rohe `<input>` gesichtet: 211 Stellen, davon 142 versteckte Felder und 42 Texteingaben. Studio-Felder (36 Verwendungen), Artikel-Dialog, Buchungszeiten und Ordnerpfad nutzen jetzt den Stil von `Input`; bewusst eigen bleiben Papierfelder und die Eingaben im Assistenten
 - [ ] `RequiredMark` in `TextField`, `SelectField`, `TextAreaField` eingebaut statt je Seite
 - [ ] Hover-Aktionen als gemeinsames Muster (`RowActions`): Maus beim Überfahren, Tastatur beim Fokus, Touch immer
 - [ ] Schriftgrößen unter 12 px (121 Stellen) prüfen: Metadaten auf 12 px anheben, wo es nicht Papier ist

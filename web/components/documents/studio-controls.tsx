@@ -154,8 +154,11 @@ type ComboboxOption = {
 }
 
 /** Einheitliche Input-Klasse für alle Dokument-Studio-Sidebars (exakt h-9, rounded-lg). */
-export const studioInputClass =
-  "h-9 w-full rounded-lg border bg-background px-3 text-xs text-foreground outline-none transition-shadow focus:ring-2 focus:ring-ring/40 placeholder:text-muted-foreground"
+// Gleicher Rahmen, Fokus und Fehlerzustand wie Input; nur kompaktere Schrift.
+export const studioInputClass = cn(
+  inputVariants({ size: "base" }),
+  "w-full rounded-lg text-xs"
+)
 
 /** Einheitliches Formularfeld mit Label und optionalem Hinweis für alle Dokument-Sidebars. */
 export function StudioField({

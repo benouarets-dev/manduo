@@ -1,5 +1,7 @@
 "use client"
 
+import { cn } from "@/lib/utils"
+import { inputVariants } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { PencilIcon, PlusIcon, Trash2Icon } from "lucide-react"
 import * as React from "react"
@@ -51,8 +53,8 @@ function formatEurValue(cents: number | null): string {
   return centsToInput(cents)
 }
 
-const inputCls =
-  "h-9 w-full rounded-lg border bg-background px-3 text-sm text-foreground outline-none transition-shadow focus:ring-2 focus:ring-ring/40"
+// Gleicher Rahmen, Fokus und Fehlerzustand wie Input.
+const inputCls = cn(inputVariants({ size: "base" }), "w-full rounded-lg")
 
 function EurInput({
   id,
