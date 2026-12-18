@@ -109,6 +109,7 @@ export default async function Page() {
               <TextField
                 name="name"
                 label="Unternehmensname"
+                autoComplete="organization"
                 placeholder="z. B. Muster GmbH"
                 maxLength={120}
                 required
@@ -124,11 +125,13 @@ export default async function Page() {
               <TextField
                 name="displayName"
                 label="Dein Name"
+                autoComplete="name"
                 placeholder="z. B. Max Muster"
               />
               <TextField
                 name="email"
                 label="Geschäftliche E-Mail"
+                autoComplete="email"
                 type="email"
                 placeholder="max@muster-gmbh.de"
               />

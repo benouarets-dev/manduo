@@ -103,6 +103,7 @@ export function SubscriptionSection({
             <TextField
               name="billingEmail"
               label="Rechnungs-E-Mail (optional)"
+              autoComplete="email"
               type="email"
               defaultValue={subscription.billingEmail}
               placeholder="buchhaltung@beispiel.de"

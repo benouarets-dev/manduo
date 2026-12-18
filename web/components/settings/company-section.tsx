@@ -134,6 +134,7 @@ export function CompanySection({
           <TextField
             name="name"
             label="Unternehmensname / Firmenbezeichnung"
+            autoComplete="organization"
             defaultValue={profile?.name ?? ""}
             placeholder="z. B. Benouarets DigITal"
             required
@@ -190,6 +191,7 @@ export function CompanySection({
         <div className="grid w-full grid-cols-1 gap-4 md:grid-cols-[2fr_1fr_1.5fr]">
           <TextField
             name="street"
+            autoComplete="street-address"
             label="Straße und Hausnummer"
             defaultValue={profile?.street ?? ""}
             placeholder="Ansbacher Straße 26c"
@@ -197,6 +199,7 @@ export function CompanySection({
           />
           <TextField
             name="postalCode"
+            autoComplete="postal-code"
             label="PLZ"
             defaultValue={profile?.postalCode ?? ""}
             placeholder="91710"
@@ -204,6 +207,7 @@ export function CompanySection({
           />
           <TextField
             name="city"
+            autoComplete="address-level2"
             label="Ort"
             defaultValue={profile?.city ?? ""}
             placeholder="Gunzenhausen"
@@ -214,6 +218,7 @@ export function CompanySection({
         <div className="grid w-full grid-cols-1 gap-4 md:grid-cols-3">
           <TextField
             name="phone"
+            autoComplete="tel"
             label="Telefon"
             type="tel"
             defaultValue={profile?.phone ?? ""}
@@ -222,6 +227,7 @@ export function CompanySection({
           />
           <TextField
             name="email"
+            autoComplete="email"
             label="E-Mail"
             type="email"
             defaultValue={profile?.email ?? ""}
@@ -230,6 +236,7 @@ export function CompanySection({
           />
           <TextField
             name="website"
+            autoComplete="url"
             label="Website"
             type="text"
             defaultValue={branding.website}

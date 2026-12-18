@@ -596,6 +596,7 @@ function BookingCalendar({
                 Name *
                 <Input
                   required
+                  autoComplete="name"
                   value={guestName}
                   onChange={(e) => setGuestName(e.target.value)}
                   placeholder="Vor- und Nachname"
@@ -606,6 +607,7 @@ function BookingCalendar({
                 <Input
                   type="email"
                   required
+                  autoComplete="email"
                   value={guestEmail}
                   onChange={(e) => setGuestEmail(e.target.value)}
                   placeholder="name@unternehmen.de"
@@ -614,6 +616,7 @@ function BookingCalendar({
               <label className="flex flex-col gap-1.5 text-sm font-medium">
                 Unternehmen (optional)
                 <Input
+                  autoComplete="organization"
                   value={guestCompany}
                   onChange={(e) => setGuestCompany(e.target.value)}
                   placeholder="Firma GmbH"
@@ -623,6 +626,7 @@ function BookingCalendar({
                 Telefon (optional)
                 <Input
                   type="tel"
+                  autoComplete="tel"
                   value={guestPhone}
                   onChange={(e) => setGuestPhone(e.target.value)}
                   placeholder="+49 …"

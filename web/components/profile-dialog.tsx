@@ -46,6 +46,7 @@ export function ProfileDialog({
           <TextField
             name="displayName"
             label="Name"
+            autoComplete="name"
             defaultValue={profile.name}
             maxLength={120}
             required
@@ -53,6 +54,7 @@ export function ProfileDialog({
           <TextField
             name="email"
             label="E-Mail"
+            autoComplete="email"
             type="email"
             defaultValue={profile.email}
             required
@@ -60,6 +62,7 @@ export function ProfileDialog({
           <TextField
             name="phone"
             label="Telefon"
+            autoComplete="tel"
             type="tel"
             defaultValue={profile.phone}
             maxLength={50}
