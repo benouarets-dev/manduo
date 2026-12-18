@@ -90,7 +90,7 @@ Ziel: Weniger Klicks und Unsicherheit in den häufigsten Wegen.
 - [x] Leere Zustände: Tabellen nutzen einheitlich `ListEmpty`; durch Suche oder Filter leere Listen sagen „Keine Treffer“ statt „Noch keine … angelegt“
 - [x] Tastenkürzel-Übersicht auf ⌘/ bzw. Strg+/ (nicht `?`, WCAG 2.1.4); Thema-Wechsel von Einzeltaste D auf ⌥⇧D verlegt. Offen: Kürzel für Neu und Speichern
 - [ ] Mehrfachauswahl und Sammelaktionen: Archivieren gab es für Kontakte, Tickets, Dokumente; jetzt auch Artikel, Auswahl wird angesagt. Offen: Rechnungen (Versand, Export) und Projekte – braucht neue Server-Aktionen
-- [ ] Ladeplatzhalter je Seitentyp (Liste, Detail, Editor) statt einem gemeinsamen
+- [x] Ladeplatzhalter je Seitentyp: Listen wie bisher, 27 Detailrouten in Verwaltung und Portal mit Kopf, Inhaltsspalte und Detail-Panel
 - [ ] **Ergebnis:** Kernabläufe Anfrage → Angebot → Rechnung → Zahlung ohne Sackgasse durchgespielt
 
 ## I4 – Mobil
