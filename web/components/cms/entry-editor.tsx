@@ -28,23 +28,23 @@ function MarkdownPreview({ source }: { source: string }) {
         const trimmed = block.trim()
         if (trimmed.startsWith("### ")) {
           return (
-            <h3 key={idx} className="text-base font-semibold">
+            <h4 key={idx} className="text-base font-semibold">
               {trimmed.slice(4)}
-            </h3>
+            </h4>
           )
         }
         if (trimmed.startsWith("## ")) {
           return (
-            <h2 key={idx} className="text-lg font-semibold">
+            <h3 key={idx} className="text-lg font-semibold">
               {trimmed.slice(3)}
-            </h2>
+            </h3>
           )
         }
         if (trimmed.startsWith("# ")) {
           return (
-            <h1 key={idx} className="text-2xl font-bold">
+            <h2 key={idx} className="text-2xl font-bold">
               {trimmed.slice(2)}
-            </h1>
+            </h2>
           )
         }
         if (trimmed.startsWith("> ")) {
