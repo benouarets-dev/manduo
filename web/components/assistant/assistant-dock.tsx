@@ -10,6 +10,7 @@ import {
   PlusIcon,
   SparklesIcon,
 } from "lucide-react"
+import dynamic from "next/dynamic"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useId, useState, useTransition } from "react"
@@ -38,7 +39,6 @@ import {
 import { useTyping } from "@/hooks/use-typing"
 
 import { assistantModes, type AssistantMode } from "./mode"
-import { SessionView } from "./session-view"
 import { sessionStatus } from "./status"
 
 const storageKey = "manduo.assistant.session"
@@ -65,6 +65,21 @@ function remember(id: string | null) {
  * Die Seitenleiste fällt auf schmalen Bildschirmen auf das Fenster unten rechts zurück. Er bleibt
  * beim Zuklappen geladen, damit der Live-Strom weiterläuft und der Knopf den Stand zeigt.
  */
+
+// Die Sitzungsansicht (Markdown, Karten, Freigaben) lädt nach der Seite, damit
+// sie nicht in jedem Seitenaufruf der Verwaltung mitgeladen werden muss.
+const SessionView = dynamic(
+  () => import("./session-view").then((m) => m.SessionView),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex flex-1 items-center justify-center">
+        <Spinner />
+      </div>
+    ),
+  }
+)
+
 export function AssistantDock({
   mode,
 }: {

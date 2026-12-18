@@ -406,6 +406,8 @@ export function CMSEntryEditor({
                         <img
                           src={val}
                           alt={field.label}
+                          loading="lazy"
+                          decoding="async"
                           className="mt-1 max-h-24 rounded border object-cover"
                         />
                       )}

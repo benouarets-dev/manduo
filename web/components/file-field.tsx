@@ -579,7 +579,11 @@ export function CompactFileField({
                           className="size-11 border border-border/50"
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={item.previewUrl} alt={item.file.name} />
+                          <img
+                            src={item.previewUrl}
+                            alt={item.file.name}
+                            decoding="async"
+                          />
                           {removeButton}
                         </AttachmentMedia>
                       ) : item.previewKind === "pdf" && item.previewUrl ? (

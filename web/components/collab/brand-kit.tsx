@@ -431,6 +431,8 @@ function BrandCard({
               src={`${url(item)}?inline`}
               alt={item.name}
               loading="lazy"
+              decoding="async"
+              loading="lazy"
               className={
                 item.kind === "image"
                   ? "size-full object-cover"

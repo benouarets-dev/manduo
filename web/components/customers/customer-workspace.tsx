@@ -1,5 +1,6 @@
 "use client"
 
+import { Skeleton } from "@/components/ui/skeleton"
 import { FieldScope } from "@/components/ui/field-scope"
 import { DetailSheet } from "@/components/detail-sheet"
 import { Detail, SidebarCard } from "@/components/detail-panel"
@@ -29,7 +30,7 @@ import {
 } from "lucide-react"
 import { useRouter } from "next/navigation"
 import * as React from "react"
-import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from "recharts"
+import dynamic from "next/dynamic"
 import { toast } from "sonner"
 
 import {
@@ -43,7 +44,6 @@ import { InfoHint } from "@/components/info-hint"
 import { DataTable } from "@/components/data-table"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { ChartContainer, type ChartConfig } from "@/components/ui/chart"
 import {
   Dialog,
   DialogContent,
@@ -74,10 +74,17 @@ import type {
 import { formatDate } from "@/lib/dates"
 import { formatCents, parseDecimal } from "@/lib/money"
 
-const customerChartConfig: ChartConfig = {
-  revenue: { label: "Umsatz", color: "#4338ca" },
-  paid: { label: "Bezahlt", color: "#10b981" },
-}
+// Recharts lädt erst, wenn der Reiter „Analysen“ geöffnet wird.
+const CustomerRevenueChart = dynamic(
+  () =>
+    import("@/components/customers/customer-revenue-chart").then(
+      (m) => m.CustomerRevenueChart
+    ),
+  {
+    ssr: false,
+    loading: () => <Skeleton className="h-[240px] w-full" />,
+  }
+)
 
 const CUSTOMER_TYPE_LABEL: Record<CRMProfile["customerType"], string> = {
   customer: "Kunde",
@@ -104,16 +111,6 @@ const ADDRESS_KIND_LABEL: Record<CRMAddress["kind"], string> = {
   billing: "Rechnungsanschrift",
   shipping: "Lieferanschrift",
   pickup: "Abholanschrift",
-}
-
-function formatAxisEuro(euros: number): string {
-  const abs = Math.abs(euros)
-  const sign = euros < 0 ? "−" : ""
-  if (abs >= 1_000) {
-    const k = abs / 1_000
-    return `${sign}${Number.isInteger(k) ? k : k.toFixed(1).replace(".", ",")}k €`
-  }
-  return `${sign}${Math.round(abs)} €`
 }
 
 export function CustomerWorkspace({
@@ -419,49 +416,7 @@ export function CustomerWorkspace({
               </div>
 
               <div className="rounded-xl border p-4">
-                <ChartContainer
-                  config={customerChartConfig}
-                  className="h-[240px] w-full"
-                >
-                  <BarChart data={chartData} barGap={4}>
-                    <CartesianGrid
-                      vertical={false}
-                      strokeDasharray="3 3"
-                      className="stroke-border/60"
-                    />
-                    <XAxis
-                      dataKey="label"
-                      tickLine={false}
-                      axisLine={false}
-                      tick={{ fontSize: 12 }}
-                    />
-                    <YAxis
-                      tickLine={false}
-                      axisLine={false}
-                      width={56}
-                      tick={{ fontSize: 11 }}
-                      tickFormatter={formatAxisEuro}
-                    />
-                    <Tooltip
-                      formatter={(value, name) => [
-                        formatCents(Math.round(Number(value ?? 0) * 100)),
-                        name === "revenue" ? "Umsatz" : "Bezahlt",
-                      ]}
-                    />
-                    <Bar
-                      dataKey="revenue"
-                      fill="#4338ca"
-                      radius={[4, 4, 0, 0]}
-                      maxBarSize={26}
-                    />
-                    <Bar
-                      dataKey="paid"
-                      fill="#10b981"
-                      radius={[4, 4, 0, 0]}
-                      maxBarSize={26}
-                    />
-                  </BarChart>
-                </ChartContainer>
+                <CustomerRevenueChart data={chartData} />
               </div>
 
               {/* Ausstehende Posten & Top-Artikel */}
