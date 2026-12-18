@@ -1,5 +1,21 @@
+import type { Metadata } from "next"
+
 import { PortalCard } from "@/components/portal-card"
 import { Button } from "@/components/ui/button"
+
+function titleFor(reason: string | string[] | undefined) {
+  return reason === "unavailable"
+    ? "Anmeldung vorübergehend nicht erreichbar"
+    : reason === "invitation"
+      ? "Einladung ungültig"
+      : "Anmeldung unterbrochen"
+}
+
+export async function generateMetadata({
+  searchParams,
+}: PageProps<"/auth/problem">): Promise<Metadata> {
+  return { title: titleFor((await searchParams).reason) }
+}
 
 export default async function Page({
   searchParams,
@@ -8,11 +24,7 @@ export default async function Page({
   const unavailable = reason === "unavailable"
   const invitation = reason === "invitation"
 
-  const title = unavailable
-    ? "Anmeldung vorübergehend nicht erreichbar"
-    : invitation
-      ? "Einladung ungültig"
-      : "Anmeldung unterbrochen"
+  const title = titleFor(reason)
 
   const description = unavailable
     ? "Der Anmeldedienst antwortet momentan nicht. Versuche es in einem Moment erneut. Falls du eine Einladung hast, öffne dazu den ursprünglichen Manduo-Link."
