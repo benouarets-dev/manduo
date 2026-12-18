@@ -9,17 +9,18 @@
 | Phase | Ziel | Status | Abhängigkeit |
 |---|---|---|---|
 | [I0 – Live-Abnahme](#i0--live-abnahme) | Alles statisch Geprüfte einmal im Browser bestätigen | ⚪ offen | devcmd-Testfeature |
-| [I1 – Automatische Wächter](#i1--automatische-wächter) | Rückfälle verhindern, ohne dass jemand daran denken muss | ⚪ offen | – (Teile brauchen I0-Umgebung) |
-| [I2 – Einheitliche Bausteine](#i2--einheitliche-bausteine) | Weniger Sonderwege, gleiches Verhalten überall | ⚪ offen | – |
+| [I1 – Automatische Wächter](#i1--automatische-wächter) | Rückfälle verhindern, ohne dass jemand daran denken muss | 🟡 in Arbeit | – (Teile brauchen I0-Umgebung) |
+| [I2 – Einheitliche Bausteine](#i2--einheitliche-bausteine) | Weniger Sonderwege, gleiches Verhalten überall | 🟡 in Arbeit | – |
 | [I3 – Abläufe und Rückmeldungen](#i3--abläufe-und-rückmeldungen) | Häufige Wege schneller und klarer | ⚪ offen | I0 für Messungen |
 | [I4 – Mobil](#i4--mobil) | Handy als vollwertiger Arbeitsplatz | ⚪ offen | I0 |
 | [I5 – Leistung](#i5--leistung) | Spürbar schnellere Seiten | ⚪ offen | I0 |
-| [I6 – Nachweis und Recht](#i6--nachweis-und-recht) | Barrierefreiheit belegbar machen (BFSG) | ⚪ offen | I0, I1 |
+| [I6 – Nachweis und Recht](#i6--nachweis-und-recht) | Barrierefreiheit belegbar machen (BFSG) | 🟡 in Arbeit | I0, I1 |
 
 Legende: ⚪ offen · 🟡 in Arbeit · 🟢 fertig · ⏸️ zurückgestellt
 
-**Reihenfolge-Vorschlag:** I1 (statischer Teil) und I2 sofort, ohne Testumgebung möglich.
-I0 sobald das devcmd-Testfeature steht, danach I3–I5 nach Messwerten. I6 vor dem B2C-Produktivstart.
+**Reihenfolge (abgestimmt am 2026-12-18):** I1 (statischer Teil) und I2 zuerst, ohne Testumgebung.
+I0 sobald das devcmd-Testfeature steht, danach I3–I5 nach Messwerten. Aus I6 jetzt nur das
+Prüfprotokoll; Rechtliches vor dem B2C-Produktivstart. Vorerst keine CI-Pipeline.
 
 ---
 
@@ -62,8 +63,8 @@ Ziel: Was wir von Hand gefunden haben, soll nicht wiederkommen.
 - [ ] Eigene Lint-Regeln für Projektkonventionen: kein `window.prompt/confirm/alert`, kein `opacity-0` + `group-hover` ohne Fokus-Variante, `target="_blank"` nur mit `NewTabHint`, Meldungen enden mit Punkt
 - [ ] axe-Test als Playwright-Suite im Repo (heute nur im Scratchpad) mit festen Routen und Testdaten
 - [ ] Kontrast-Prüfung der Design-Tokens (hell und dunkel) als Unit-Test
-- [ ] CI-Lauf (Typecheck, Lint, Go-Tests, axe) – es gibt noch keine Workflows
-- [ ] **Ergebnis:** Ein Pull-Request mit Barrierefreiheits-Rückfall wird rot
+- [ ] ⏸️ CI-Lauf (Typecheck, Lint, Go-Tests, axe) – vorerst bewusst keine Pipeline
+- [ ] **Ergebnis:** Ein Barrierefreiheits-Rückfall fällt bei `npm run lint` auf
 
 ## I2 – Einheitliche Bausteine
 
@@ -116,7 +117,7 @@ Ziel: Gefühlt sofortige Seitenwechsel.
 Ziel: Barrierefreiheit belegbar, bevor B2C-Kunden produktiv zahlen.
 
 - [ ] Manuelle Screenreader-Durchläufe: VoiceOver (macOS, iOS), NVDA (Windows) über den B2C-Kernprozess
-- [ ] Prüfprotokoll auf den Stand Dezember 2026 bringen (viele neue Maßnahmen fehlen dort)
+- [x] [Prüfprotokoll](docs/compliance/barrierefreiheit-wcag.md) auf den Stand Dezember 2026 gebracht (mit Kennzeichnung live/statisch)
 - [ ] Juristische Klärung der BFSG-Anwendbarkeit (Portal mit Online-Zahlung für Verbraucher)
 - [ ] Erklärung zur Barrierefreiheit auf der Produktivdomain mit Feedback-Weg
 - [ ] Barrierefreiheit der erzeugten PDFs (Angebote, Rechnungen): Tags, Sprache, Lesereihenfolge
