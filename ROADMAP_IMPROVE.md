@@ -8,7 +8,7 @@
 
 | Phase | Ziel | Status | Abhängigkeit |
 |---|---|---|---|
-| [I0 – Live-Abnahme](#i0--live-abnahme) | Alles statisch Geprüfte einmal im Browser bestätigen | ⚪ offen | devcmd-Testfeature |
+| [I0 – Live-Abnahme](#i0--live-abnahme) | Alles statisch Geprüfte einmal im Browser bestätigen | 🟡 in Arbeit | devcmd (NB-UNIX001) |
 | [I1 – Automatische Wächter](#i1--automatische-wächter) | Rückfälle verhindern, ohne dass jemand daran denken muss | 🟡 in Arbeit | – (Teile brauchen I0-Umgebung) |
 | [I2 – Einheitliche Bausteine](#i2--einheitliche-bausteine) | Weniger Sonderwege, gleiches Verhalten überall | 🟢 fertig | – |
 | [I3 – Abläufe und Rückmeldungen](#i3--abläufe-und-rückmeldungen) | Häufige Wege schneller und klarer | 🟡 in Arbeit | I0 für Messungen |
@@ -38,20 +38,29 @@ deutsche Texte und Zahlenformate, einheitliche Meldungen.
 ## I0 – Live-Abnahme
 
 Ziel: Die seit dem 17.12. nur statisch geprüften Änderungen einmal real bestätigen.
-Wartet auf das neue devcmd-Testfeature; bis dahin keine Dev-Server und kein Colima.
+Testumgebung seit 2026-12-18: Postgres per `devcmd compose` auf NB-UNIX001 (Port per
+`devcmd forward`), API, Worker und Web lokal; Testdaten über die API angelegt.
 
-- [ ] Testlauf mit axe (WCAG 2.2 AA + Best Practices) über Verwaltung, Portal, Administration, öffentliche Seiten – Ziel 0 Befunde
-- [ ] Fokus-Probe (sichtbarer Fokus auf jedem Bedienelement) – Ziel 0 Befunde
-- [ ] Gezielte Sichtprüfung der offenen Punkte:
-  - [ ] Kalender mit deutscher Sprache (Wochentage, Monatsnamen)
-  - [ ] Fehlerkasten mit Feldbeschriftungen; Artikel-Dialog zeigt Fehler nur einmal
-  - [ ] Dunkelmodus: Senden-Knopf, Studio-Chip
-  - [ ] Signatur-Editor: Link/Bild-Feld behält die Textauswahl (Safari, Chrome, Firefox)
-  - [ ] Fehlerseiten (Verwaltung, Portal, öffentlich, global) einmal auslösen
+- [x] axe (WCAG 2.2 AA) über 32 Verwaltungsseiten, Dunkelmodus und Detailseiten mit Daten – 0 Befunde; Best Practices auf fünf Kernseiten – 0 Befunde
+- [x] Fokus-Probe Verwaltung – 0 Befunde
+- [ ] Administration und öffentliche Seiten (Buchung, Hilfe, Status) mit axe
+- [ ] Portal mit echtem Kundenzugang (die frische Datenbank hat noch keinen Portalnutzer)
+- Gezielte Prüfung (Chrome, Playwright):
+  - [x] Kalender mit deutscher Sprache (Dezember, Mo–So)
+  - [x] Artikel-Dialog: Pflichtfeld, ⌘S prüft und fokussiert das leere Feld, Meldung nur einmal
+  - [x] Rückfrage „Änderungen verwerfen?“ (Artikel-Dialog, Angebots-Studio); ohne Eingabe keine Rückfrage
+  - [x] Listensuche: Fokus bleibt nach Enter, „Keine Treffer“, Ansage, Zurücksetzen leert das Feld
+  - [x] Tastenkürzel: ⌘/, ⌥⇧N (Hauptaktion), ⌥⇧D (Thema); Taste D allein tut nichts
+  - [x] Rechnungen: Auswahl angesagt, PDF- und XRechnung-ZIP laden, Sammelversand fragt nach und meldet fehlendes Postfach klar
+  - [x] Kundenseite: Umsatzdiagramm lädt im Reiter „Analysen“ nach
+  - [x] iPhone: Suchfeld 16 px (kein Zoom); 404-Seite deutsch; keine Laufzeitfehler
+  - Gefunden und behoben: Zeilen-Checkboxen hießen nur „Auswählen“ (jetzt mit Zeilenname); ⌥⇧N fand auf sechs Seiten keine Hauptaktion
+  - [ ] Dunkelmodus: Senden-Knopf, Studio-Chip (Sichtprüfung)
+  - [ ] Signatur-Editor: Link/Bild-Feld behält die Textauswahl (braucht verbundenes Postfach; Safari, Firefox)
+  - [ ] Fehlerseiten (Verwaltung, Portal, global) gezielt auslösen
   - [ ] Ladeplatzhalter flackert nicht bei schnellen Seiten
-  - [ ] Listensuche: Fokus bleibt nach Enter, Zurück-Knopf synchronisiert das Feld
-  - [ ] iPhone: kein Zoom beim Antippen; schmale Felder (Board-Karten, Automationen) passen
-  - [ ] Passwortmanager bietet in Schlüsselfeldern nichts an
+  - [ ] Schmale Felder am iPhone (Board-Karten, Automationen)
+  - [ ] Passwortmanager bietet in Schlüsselfeldern nichts an (manuell)
   - [ ] Klickflächen: X auf Signaturfeldern, Ziehgriff der Auswertungskacheln
 - [ ] **Ergebnis:** Prüfprotokoll mit Datum, Browsern und Befunden aktualisiert
 
