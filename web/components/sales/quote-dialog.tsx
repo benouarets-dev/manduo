@@ -2,55 +2,24 @@
 
 import { ServerDocumentPreview } from "@/components/billing/server-document-preview"
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
-import {
-  FileTextIcon,
-  LockIcon,
-  PackageIcon,
-  PencilIcon,
-  PlusIcon,
-} from "lucide-react"
-import Link from "next/link"
+import { FileTextIcon, PencilIcon, PlusIcon } from "lucide-react"
 import * as React from "react"
 
-import { DateInput } from "@/components/ui/date-input"
 import { ActionForm } from "@/components/action-form"
-import { A4SheetPreview } from "@/components/billing/a4-sheet-preview"
 import type { PreviewCustomer } from "@/components/billing/document-live-preview"
-import {
-  DocumentStudioDialog,
-  StudioToolbarToggle,
-  type StudioInfoTopic,
-} from "@/components/documents/document-studio-dialog"
-import {
-  applyRichCommandToElement,
-  RichFormatToolbar,
-  RichPaperEditor,
-} from "@/components/documents/rich-paper-editor"
+import { DocumentStudioDialog } from "@/components/documents/document-studio-dialog"
+import { applyRichCommandToElement } from "@/components/documents/rich-paper-editor"
 import {
   formatEUR,
   HeaderSenderControls,
-  InventoryArticlePicker,
-  paginateDocumentRows,
-  paperInputClass,
   PositionEditDialog,
   reorderList,
-  SearchableCombobox,
-  SegmentedSwitch,
-  StudioField,
-  studioInputClass,
-  StudioSection,
   StudioSidebarTabs,
 } from "@/components/documents/studio-controls"
-import {
-  PaperPositionRow,
-  PaperPositionTable,
-  PositionSidebarList,
-  usePositionDrag,
-} from "@/components/documents/position-list"
+import { usePositionDrag } from "@/components/documents/position-list"
 import { IdempotencyKey } from "@/components/idempotency-key"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import type {
   Article,
   Branding,
@@ -61,31 +30,21 @@ import type {
   TextTemplate,
 } from "@/lib/api"
 import { formatDate, todayISO } from "@/lib/dates"
-import { smallBusinessTaxNote } from "@/lib/tax-display"
 import type { FormState } from "@/lib/form"
-import { splitItemTitleAndDescription } from "@/lib/item-description"
-import {
-  centsToInput,
-  discountTaxBases,
-  divRound,
-  lineDiscount,
-  lineNet,
-  milliToInput,
-  parseDecimal,
-} from "@/lib/money"
+import { centsToInput } from "@/lib/money"
 
-type StudioQuoteRow = {
-  articleId: string
-  articleNumber?: string
-  description: string
-  quantity: string
-  unit: string
-  price: string
-  discountMode: "eur" | "percent"
-  discountValue: string
-  taxRate: number
-  optional: boolean
-}
+import { QuoteItemsTab } from "./quote-create/quote-items-tab"
+import { QUOTE_INFO_TOPICS } from "./quote-create/quote-meta"
+import { QuotePaper } from "./quote-create/quote-paper"
+import { QuoteRecipientSection } from "./quote-create/quote-recipient-section"
+import {
+  computeQuoteTotals,
+  initialStudioRows,
+  type StudioQuoteRow,
+} from "./quote-create/quote-rows"
+import { QuoteStudioFooter } from "./quote-create/quote-studio-footer"
+import { QuoteStudioTopBar } from "./quote-create/quote-studio-top-bar"
+import { QuoteTemplatesSection } from "./quote-create/quote-templates-section"
 
 /**
  * Full-Page Angebots-Studio (wie die Einstellungen):
@@ -210,31 +169,9 @@ export function QuoteDialog({
     })
   }
 
-  const [items, setItems] = React.useState<StudioQuoteRow[]>(() => {
-    if (quote?.items && quote.items.length > 0) {
-      return quote.items.map((item) => {
-        const matched = articles.find(
-          (a) => a.id === item.articleId || item.description.startsWith(a.name)
-        )
-        return {
-          articleId: item.articleId || matched?.id || "",
-          articleNumber: matched?.number,
-          description: item.description,
-          quantity: milliToInput(item.quantityMilli),
-          unit: item.unit,
-          price: centsToInput(item.priceCents),
-          discountMode: item.discountPercent ? "percent" : "eur",
-          discountValue:
-            item.discountPercent || item.discountCents
-              ? centsToInput(item.discountPercent || item.discountCents || 0)
-              : "",
-          taxRate: isSmallBusiness ? 0 : item.taxRate,
-          optional: item.optional,
-        }
-      })
-    }
-    return []
-  })
+  const [items, setItems] = React.useState<StudioQuoteRow[]>(() =>
+    initialStudioRows(quote, articles, isSmallBusiness)
+  )
 
   const discountId = React.useId()
   const [discount, setDiscount] = React.useState(
@@ -294,60 +231,15 @@ export function QuoteDialog({
   }
   const drag = usePositionDrag(moveRow)
 
-  const parsedRows = items.map((item) => {
-    const qty = parseDecimal(item.quantity || "0", 3) ?? 0
-    const price = parseDecimal(item.price || "0", 2) ?? 0
-    const discount = parseDecimal(item.discountValue || "0", 2) ?? 0
-    const priceLine = {
-      quantityMilli: qty,
-      priceCents: price,
-      ...(item.discountMode === "percent"
-        ? { discountPercent: discount }
-        : { discountCents: discount }),
-    }
-    const effectiveRate = isSmallBusiness ? 0 : item.taxRate
-    const { title: itemTitle, description: itemDesc } =
-      splitItemTitleAndDescription(item.description)
-    return {
-      ...item,
-      itemTitle,
-      itemDesc,
-      priceCents: price,
-      lineNet: Number(lineNet(priceLine)),
-      lineDiscount: Number(lineDiscount(priceLine)),
-      effectiveRate,
-    }
-  })
-
-  const subtotal = parsedRows.reduce(
-    (acc, r) => (r.optional ? acc : acc + r.lineNet),
-    0
-  )
-  const parsedDiscount = parseDecimal(discount || "0", 2)
-  const invalidDiscount = parsedDiscount === null || parsedDiscount > subtotal
-  const discountCents = invalidDiscount ? 0 : parsedDiscount
-  const totalNet = subtotal - discountCents
-  const rateTotals = new Map<number, bigint>()
-  for (const r of parsedRows) {
-    if (!r.optional) {
-      rateTotals.set(
-        r.effectiveRate,
-        (rateTotals.get(r.effectiveRate) ?? 0n) + BigInt(r.lineNet)
-      )
-    }
-  }
-  let totalTax = 0
-  const taxBreakdown: { rate: number; baseCents: number; taxCents: number }[] =
-    []
-  for (const [rate, baseCents] of Array.from(
-    discountTaxBases(rateTotals, BigInt(discountCents), BigInt(subtotal))
-  ).sort((a, b) => b[0] - a[0])) {
-    const taxCents = Number(divRound(baseCents * BigInt(rate), 10_000n))
-    totalTax += taxCents
-    if (rate > 0)
-      taxBreakdown.push({ rate, baseCents: Number(baseCents), taxCents })
-  }
-  const totalGross = totalNet + totalTax
+  const {
+    parsedRows,
+    subtotal,
+    invalidDiscount,
+    discountCents,
+    totalNet,
+    taxBreakdown,
+    totalGross,
+  } = computeQuoteTotals(items, isSmallBusiness, discount)
 
   const serializedItems = JSON.stringify(
     items.map((it) => ({
@@ -429,25 +321,6 @@ export function QuoteDialog({
 
   const formId = React.useId()
 
-  const quoteInfoTopics: StudioInfoTopic[] = [
-    {
-      title: "Festpreis vs. Stundenabrechnung",
-      body: "Bei einem Festpreis steht der Gesamtpreis für den vereinbarten Umfang von Anfang an fest – zusätzliche Arbeiten darüber hinaus können später trotzdem als Zusatzleistung nach Stundensatz berechnet werden. Bei Stundenabrechnung zahlst du bzw. dein Kunde nach tatsächlich geleisteter Zeit.",
-    },
-    {
-      title: "Optionale Positionen",
-      body: "Eine optionale Position ist wie ein freiwilliges Extra (z. B. ein zusätzlicher Workshop). Sie wird im Angebot gezeigt, zählt aber erst mit, wenn dein Kunde sie auswählt.",
-    },
-    {
-      title: "Was bedeutet „Entwurf“?",
-      body: "Solange ein Angebot ein Entwurf ist, sieht der Kunde es noch nicht. Du kannst Preise, Texte und Positionen jederzeit ändern, bevor du es versendest.",
-    },
-    {
-      title: "Logo, Falzmarken & Fenster",
-      body: "Mit den Schaltern in der Kopfzeile blendest du dein Firmenlogo, die Knick-Markierungen fürs Falten (DIN 5008) oder eine Hilfs-Box für das Sichtfenster eines Briefumschlags ein oder aus.",
-    },
-  ]
-
   const sidebar = (
     <ActionForm
       id={formId}
@@ -491,226 +364,51 @@ export function QuoteDialog({
       <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
         {sidebarTab === "general" && (
           <>
-            <StudioSection title="Empfänger &amp; Konditionen">
-              {!fixedCustomerId && customers && (
-                <StudioField label="Kunde">
-                  <SearchableCombobox
-                    ariaLabel="Kunde auswählen"
-                    options={customers.map((c) => ({
-                      value: c.id,
-                      label: c.name,
-                      sublabel: [c.primaryContact, c.city]
-                        .filter(Boolean)
-                        .join(" · "),
-                    }))}
-                    value={customerId}
-                    onChange={setCustomerId}
-                    placeholder="Kunde auswählen …"
-                    searchPlaceholder="Kunde oder Ansprechpartner suchen …"
-                  />
-                </StudioField>
-              )}
+            <QuoteRecipientSection
+              customers={customers}
+              showCustomerPicker={!fixedCustomerId}
+              customerId={customerId}
+              onCustomerChange={setCustomerId}
+              fixedNumber={quote?.number}
+              numberOverride={numberOverride}
+              onNumberOverrideChange={setNumberOverride}
+              suggestedNumber={suggestedNumber}
+              title={title}
+              onTitleChange={setTitle}
+              billing={billing}
+              onBillingChange={setBilling}
+              documentDate={documentDate}
+              onDocumentDateChange={setDocumentDate}
+              until={until}
+              onUntilChange={setUntil}
+              isSmallBusiness={isSmallBusiness}
+            />
 
-              <StudioField label="Angebotsnummer" htmlFor="quote-studio-number">
-                <Input
-                  id="quote-studio-number"
-                  value={quote?.number ?? numberOverride ?? suggestedNumber}
-                  placeholder={suggestedNumber}
-                  maxLength={120}
-                  readOnly={Boolean(quote?.number)}
-                  onChange={(event) =>
-                    setNumberOverride(
-                      event.target.value === suggestedNumber
-                        ? null
-                        : event.target.value
-                    )
-                  }
-                />
-              </StudioField>
-
-              <StudioField
-                label="Angebotstitel"
-                htmlFor="quote-studio-title"
-                optional
-              >
-                <input
-                  id="quote-studio-title"
-                  type="text"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="z. B. Website-Relaunch & CMS"
-                  className={studioInputClass}
-                />
-              </StudioField>
-
-              <StudioField label="Abrechnungsart">
-                <SegmentedSwitch
-                  value={billing}
-                  onChange={setBilling}
-                  options={[
-                    { value: "fixed", label: "Festpreis" },
-                    { value: "hourly", label: "Stundenabrechnung" },
-                  ]}
-                />
-              </StudioField>
-
-              <div className="grid grid-cols-2 gap-2.5">
-                <StudioField label="Angebotsdatum" htmlFor="quote-studio-date">
-                  <DateInput
-                    id="quote-studio-date"
-                    value={documentDate}
-                    onValueChange={setDocumentDate}
-                    className={studioInputClass}
-                  />
-                </StudioField>
-                <StudioField label="Gültig bis" htmlFor="quote-studio-until">
-                  <DateInput
-                    id="quote-studio-until"
-                    value={until}
-                    onValueChange={setUntil}
-                    className={studioInputClass}
-                  />
-                </StudioField>
-              </div>
-
-              {isSmallBusiness && (
-                <div className="flex items-center justify-between rounded-lg bg-muted/50 px-3 py-2 text-[11px] text-muted-foreground">
-                  <span className="inline-flex items-center gap-1.5">
-                    <LockIcon className="size-3" />
-                    Kleinunternehmer (§ 19 UStG)
-                  </span>
-                  <Link href="/settings?tab=taxes" className="underline">
-                    Steuern
-                  </Link>
-                </div>
-              )}
-            </StudioSection>
-
-            <StudioSection
-              title="Textvorlagen"
-              action={
-                <Link
-                  href="/settings?tab=text-templates"
-                  className="text-[11px] text-muted-foreground hover:text-foreground hover:underline"
-                >
-                  Verwalten
-                </Link>
-              }
-            >
-              <StudioField label="Kopf-Textvorlage (Einleitung)" optional>
-                {headerTemplates.length > 0 ? (
-                  <SearchableCombobox
-                    ariaLabel="Kopf-Textvorlage auswählen"
-                    options={headerTemplates.map((t) => ({
-                      value: t.id,
-                      label: t.name,
-                      badge: t.isDefault ? "Standard" : undefined,
-                    }))}
-                    value=""
-                    onChange={(id) => {
-                      const tpl = headerTemplates.find((t) => t.id === id)
-                      if (tpl) setIntro(renderQuoteTemplate(tpl.body))
-                    }}
-                    placeholder="Kopf-Text einfügen …"
-                    searchPlaceholder="Vorlage suchen …"
-                  />
-                ) : (
-                  <p className="text-[11px] text-muted-foreground">
-                    Noch keine Kopf-Textvorlagen angelegt.
-                  </p>
-                )}
-              </StudioField>
-
-              <StudioField label="Fuß-Textvorlage (Schlusstext)" optional>
-                {footerTemplates.length > 0 ? (
-                  <SearchableCombobox
-                    ariaLabel="Fuß-Textvorlage auswählen"
-                    options={footerTemplates.map((t) => ({
-                      value: t.id,
-                      label: t.name,
-                      badge: t.isDefault ? "Standard" : undefined,
-                    }))}
-                    value=""
-                    onChange={(id) => {
-                      const tpl = footerTemplates.find((t) => t.id === id)
-                      if (tpl) setFooter(renderQuoteTemplate(tpl.body))
-                    }}
-                    placeholder="Fuß-Text einfügen …"
-                    searchPlaceholder="Vorlage suchen …"
-                  />
-                ) : (
-                  <p className="text-[11px] text-muted-foreground">
-                    Noch keine Fuß-Textvorlagen angelegt.
-                  </p>
-                )}
-              </StudioField>
-            </StudioSection>
+            <QuoteTemplatesSection
+              headerTemplates={headerTemplates}
+              footerTemplates={footerTemplates}
+              onApplyHeader={(tpl) => setIntro(renderQuoteTemplate(tpl.body))}
+              onApplyFooter={(tpl) => setFooter(renderQuoteTemplate(tpl.body))}
+            />
           </>
         )}
 
         {sidebarTab === "items" && (
-          <StudioSection
-            title={`Positionen (${items.length})`}
-            action={
-              <Link
-                href="/articles"
-                className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground"
-              >
-                <PackageIcon className="size-3" />
-                Inventar
-              </Link>
-            }
-          >
-            <InventoryArticlePicker articles={articles} onSelect={addArticle} />
-
-            <PositionSidebarList
-              positions={items.map((row, idx) => ({
-                key: `${row.articleId}-${idx}`,
-                title:
-                  parsedRows[idx]?.itemTitle || row.description.split("\n")[0],
-                articleNumber: row.articleNumber,
-                qtyMilli: Math.max(
-                  0,
-                  parseDecimal(row.quantity || "0", 3) ?? 0
-                ),
-                unit: row.unit,
-                priceCents: parsedRows[idx]?.priceCents ?? 0,
-                lineNet: parsedRows[idx]?.lineNet ?? 0,
-                optional: row.optional,
-              }))}
-              drag={drag}
-              onEdit={setEditingPositionIdx}
-              onMove={moveRow}
-              onRemove={removeRow}
-              showOptional
-            />
-            <StudioField
-              label="Angebotsrabatt netto (€)"
-              optional
-              htmlFor={discountId}
-            >
-              <Input
-                id={discountId}
-                type="text"
-                inputMode="decimal"
-                value={discount}
-                onChange={(event) => setDiscount(event.target.value)}
-                placeholder="0,00"
-                aria-invalid={invalidDiscount}
-                aria-describedby={
-                  invalidDiscount ? `${discountId}-error` : undefined
-                }
-              />
-              {invalidDiscount && (
-                <p
-                  id={`${discountId}-error`}
-                  className="text-xs text-destructive"
-                >
-                  Gib einen Betrag zwischen 0 und {formatEUR(subtotal)} ein.
-                </p>
-              )}
-            </StudioField>
-          </StudioSection>
+          <QuoteItemsTab
+            items={items}
+            parsedRows={parsedRows}
+            articles={articles}
+            onAddArticle={addArticle}
+            drag={drag}
+            onEdit={setEditingPositionIdx}
+            onMove={moveRow}
+            onRemove={removeRow}
+            discountId={discountId}
+            discount={discount}
+            onDiscountChange={setDiscount}
+            invalidDiscount={invalidDiscount}
+            subtotal={subtotal}
+          />
         )}
 
         {sidebarTab === "sender" && (
@@ -756,203 +454,52 @@ export function QuoteDialog({
     if (updated !== null) setIntro(updated)
   }
 
-  const introPlain = intro
-    .replace(/<\/(p|div|li|br)>/gi, "\n")
-    .replace(/<[^>]+>/g, "")
-  const introExtraLines = Math.max(
-    0,
-    introPlain
-      .split("\n")
-      .reduce((acc, l) => acc + Math.max(1, Math.ceil(l.length / 84)), 0) - 2
-  )
-  const quotePages = paginateDocumentRows(
-    parsedRows,
-    (row) =>
-      2 +
-      (row.optional ? 1 : 0) +
-      (row.lineDiscount > 0 ? 1 : 0) +
-      Math.max(0, Math.ceil(row.description.length / 44) - 1),
-    Math.max(6, 15 - introExtraLines),
-    28,
-    6 + (discountCents > 0 ? 2 : 0) + (isSmallBusiness ? 1 : 0)
-  )
-  const lastRowPageIdx = quotePages.reduce(
-    (acc, slice, idx) => (slice.rows.length > 0 ? idx : acc),
-    0
-  )
-
   const document = (
-    <div className="flex flex-col gap-6">
-      {quotePages.map((slice, pageIdx) => (
-        <A4SheetPreview
-          key={`quote-page-${pageIdx}`}
-          branding={branding}
-          profile={profile}
-          senderLine={senderLine}
-          metaRows={metaRows}
-          showLogo={showLogo}
-          showFoldMarksOverride={showFoldMarks}
-          showEnvelopeWindowOverride={showEnvelopeWindow}
-          onEnvelopeWindowChange={setShowEnvelopeWindow}
-          pageNumber={pageIdx + 1}
-          totalPages={quotePages.length}
-          continuation={pageIdx > 0}
-          recipient={
-            selectedCustomer ? (
-              <>
-                <p className="font-medium">{selectedCustomer.name}</p>
-                {selectedCustomer.primaryContact && (
-                  <p>{selectedCustomer.primaryContact}</p>
-                )}
-                {selectedCustomer.street && <p>{selectedCustomer.street}</p>}
-                {(selectedCustomer.postalCode || selectedCustomer.city) && (
-                  <p>
-                    {[selectedCustomer.postalCode, selectedCustomer.city]
-                      .filter(Boolean)
-                      .join(" ")}
-                  </p>
-                )}
-                <p>Deutschland</p>
-              </>
-            ) : (
-              <p className="text-slate-500">Kunde links auswählen …</p>
-            )
-          }
-        >
-          {pageIdx === 0 && (
-            <>
-              <h3 className="text-[19px] font-bold tracking-tight">
-                Angebot Nr. {displayQuoteNumber}
-              </h3>
-
-              {title.trim() && (
-                <input
-                  type="text"
-                  aria-label="Angebotstitel direkt bearbeiten"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  className={`${paperInputClass} mt-2 text-[13px] font-semibold text-slate-900`}
-                />
-              )}
-
-              <div
-                onFocus={() => {
-                  activeEditorTargetRef.current = "intro"
-                }}
-              >
-                <RichPaperEditor
-                  onEditorElement={(el) => {
-                    introEditorRef.current = el
-                  }}
-                  ariaLabel="Einleitungstext direkt bearbeiten"
-                  value={intro}
-                  onChange={setIntro}
-                  placeholder="Sehr geehrte Damen und Herren, vielen Dank für Ihre Anfrage. Gerne unterbreiten wir Ihnen folgendes Angebot:"
-                  className="mt-2.5 text-[12px] leading-[1.5] text-slate-800"
-                />
-              </div>
-            </>
-          )}
-
-          {(pageIdx === 0 || slice.rows.length > 0) && (
-            <PaperPositionTable
-              className={pageIdx === 0 ? "mt-5" : ""}
-              showEmptyHint={parsedRows.length === 0 && pageIdx === 0}
-              showArticlePicker={pageIdx === lastRowPageIdx}
-              articles={articles}
-              onAddArticle={addArticle}
-            >
-              {slice.rows.map(({ item: row, globalIndex: idx }) => (
-                <PaperPositionRow
-                  key={`${row.articleId}-${idx}`}
-                  idx={idx}
-                  title={row.itemTitle}
-                  description={row.itemDesc}
-                  qtyMilli={Math.max(
-                    0,
-                    parseDecimal(row.quantity || "0", 3) ?? 0
-                  )}
-                  unit={row.unit}
-                  priceCents={row.priceCents}
-                  lineNet={row.lineNet}
-                  discountCents={row.lineDiscount}
-                  discountBasisPoints={
-                    row.discountMode === "percent"
-                      ? (parseDecimal(row.discountValue, 2) ?? undefined)
-                      : undefined
-                  }
-                  optional={row.optional}
-                  onEdit={setEditingPositionIdx}
-                  onRemove={removeRow}
-                />
-              ))}
-            </PaperPositionTable>
-          )}
-
-          {slice.showTotals && (
-            <div className="mt-4 flex flex-col gap-1.5 text-[12px] text-slate-900">
-              {discountCents > 0 && (
-                <>
-                  <div className="flex justify-between">
-                    <span>Zwischensumme netto</span>
-                    <span className="tabular-nums">{formatEUR(subtotal)}</span>
-                  </div>
-                  <div className="flex justify-between font-medium">
-                    <span>Angebotsrabatt (netto)</span>
-                    <span className="tabular-nums">
-                      {formatEUR(-discountCents)}
-                    </span>
-                  </div>
-                </>
-              )}
-              <div className="flex justify-between">
-                <span>Gesamtbetrag netto</span>
-                <span className="tabular-nums">{formatEUR(totalNet)}</span>
-              </div>
-              {taxBreakdown.map((t) => (
-                <div key={t.rate} className="flex justify-between">
-                  <span>Umsatzsteuer {t.rate / 100} %</span>
-                  <span className="tabular-nums">{formatEUR(t.taxCents)}</span>
-                </div>
-              ))}
-              {isSmallBusiness && (
-                <p className="text-[11.5px]">{smallBusinessTaxNote}</p>
-              )}
-              <div className="flex justify-between">
-                <span>Gesamtbetrag brutto</span>
-                <span className="font-bold tabular-nums">
-                  {formatEUR(totalGross)}
-                </span>
-              </div>
-              <div className="mt-5 text-[11.5px] leading-[1.5] text-slate-900">
-                <p>
-                  Dieses Angebot ist gültig bis zum{" "}
-                  {until ? formatDate(until) : "–"}.
-                </p>
-                <div
-                  onFocus={() => {
-                    activeEditorTargetRef.current = "footer"
-                  }}
-                >
-                  <RichPaperEditor
-                    onEditorElement={(el) => {
-                      footerEditorRef.current = el
-                    }}
-                    ariaLabel="Fußtext direkt bearbeiten"
-                    value={footer}
-                    onChange={setFooter}
-                    placeholder="Optionaler Schlusstext (oder links aus Fuß-Textvorlage einfügen) …"
-                    className="mt-2.5 text-[11.5px] leading-[1.5] text-slate-800"
-                  />
-                </div>
-                <p className="mt-3">Mit freundlichen Grüßen</p>
-                {senderName && <p>{senderName}</p>}
-              </div>
-            </div>
-          )}
-        </A4SheetPreview>
-      ))}
-    </div>
+    <QuotePaper
+      branding={branding}
+      profile={profile}
+      senderLine={senderLine}
+      metaRows={metaRows}
+      showLogo={showLogo}
+      showFoldMarks={showFoldMarks}
+      showEnvelopeWindow={showEnvelopeWindow}
+      onEnvelopeWindowChange={setShowEnvelopeWindow}
+      selectedCustomer={selectedCustomer}
+      displayNumber={displayQuoteNumber}
+      title={title}
+      onTitleChange={setTitle}
+      intro={intro}
+      onIntroChange={setIntro}
+      onIntroEditorElement={(el) => {
+        introEditorRef.current = el
+      }}
+      onIntroFocus={() => {
+        activeEditorTargetRef.current = "intro"
+      }}
+      parsedRows={parsedRows}
+      articles={articles}
+      onAddArticle={addArticle}
+      onEditPosition={setEditingPositionIdx}
+      onRemovePosition={removeRow}
+      totals={{
+        subtotal,
+        discountCents,
+        totalNet,
+        taxBreakdown,
+        isSmallBusiness,
+        totalGross,
+        until,
+        footer,
+        onFooterChange: setFooter,
+        onFooterEditorElement: (el) => {
+          footerEditorRef.current = el
+        },
+        onFooterFocus: () => {
+          activeEditorTargetRef.current = "footer"
+        },
+        senderName,
+      }}
+    />
   )
 
   const editingRow =
@@ -972,66 +519,30 @@ export function QuoteDialog({
         badge={<Badge variant="outline">Entwurf</Badge>}
         infoTitle="Angebote einfach erklärt"
         infoDescription="Alles Wichtige rund um Angebote – kurz und ohne Fachchinesisch."
-        infoTopics={quoteInfoTopics}
+        infoTopics={QUOTE_INFO_TOPICS}
         topBar={
-          <div className="flex flex-wrap items-center gap-2">
-            <RichFormatToolbar
-              accentHex={branding?.accent}
-              onCommand={runIntroFormat}
-            />
-            <div className="h-4 w-px bg-border" />
-            <StudioToolbarToggle
-              label="Logo"
-              active={showLogo}
-              onToggle={setShowLogo}
-            />
-            <StudioToolbarToggle
-              label="Falzmarken"
-              active={showFoldMarks}
-              onToggle={setShowFoldMarks}
-            />
-            <StudioToolbarToggle
-              label="Fenster"
-              active={showEnvelopeWindow}
-              onToggle={setShowEnvelopeWindow}
-            />
-          </div>
+          <QuoteStudioTopBar
+            accentHex={branding?.accent}
+            onFormatCommand={runIntroFormat}
+            showLogo={showLogo}
+            onShowLogoChange={setShowLogo}
+            showFoldMarks={showFoldMarks}
+            onShowFoldMarksChange={setShowFoldMarks}
+            showEnvelopeWindow={showEnvelopeWindow}
+            onShowEnvelopeWindowChange={setShowEnvelopeWindow}
+          />
         }
         footer={
-          <>
-            <div className="flex flex-wrap items-center gap-4 text-xs">
-              <div className="flex items-center gap-1.5">
-                <span className="text-muted-foreground">Netto:</span>
-                <span className="font-mono font-medium tabular-nums">
-                  {formatEUR(totalNet)}
-                </span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-muted-foreground">Gesamt brutto:</span>
-                <span className="font-mono text-sm font-semibold tabular-nums">
-                  {formatEUR(totalGross)}
-                </span>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => changeOpen(false)}
-              >
-                Abbrechen
-              </Button>
-              <Button
-                type="submit"
-                form={formId}
-                size="sm"
-                disabled={invalidDiscount}
-              >
-                {quote ? "Entwurf speichern" : "Angebotsentwurf anlegen"}
-              </Button>
-            </div>
-          </>
+          <QuoteStudioFooter
+            totalNet={totalNet}
+            totalGross={totalGross}
+            onCancel={() => changeOpen(false)}
+            formId={formId}
+            submitDisabled={invalidDiscount}
+            submitLabel={
+              quote ? "Entwurf speichern" : "Angebotsentwurf anlegen"
+            }
+          />
         }
         sidebar={sidebar}
         document={document}
