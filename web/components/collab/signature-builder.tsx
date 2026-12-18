@@ -913,9 +913,7 @@ export function SignatureBuilder({ readOnly }: { readOnly?: boolean }) {
                         }}
                       >
                         {field.label}
-                        {field.required && (
-                          <RequiredMark className="text-destructive" />
-                        )}
+                        {field.required && <RequiredMark />}
                       </button>
                       <span className="text-xs text-muted-foreground tabular-nums">
                         S. {field.page}

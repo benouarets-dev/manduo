@@ -1,5 +1,6 @@
 "use client"
 
+import { RequiredMark } from "@/components/required-mark"
 import { useFormState } from "@/components/action-form"
 import { InfoHint } from "@/components/info-hint"
 import { OptionSelect } from "@/components/option-select"
@@ -43,7 +44,10 @@ export function TextField({
   return (
     <Field className="min-w-48 flex-1" data-invalid={!!error}>
       <div className="flex items-center gap-1">
-        <FieldLabel htmlFor={id}>{label}</FieldLabel>
+        <FieldLabel htmlFor={id}>
+          {label}
+          {props.required && <RequiredMark />}
+        </FieldLabel>
         {hint && <InfoHint title={label} content={hint} />}
       </div>
       <Input
@@ -80,7 +84,10 @@ export function DateField({
   const error = errors?.[name]
   return (
     <Field className="min-w-48 flex-1" data-invalid={!!error}>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <FieldLabel htmlFor={id}>
+        {label}
+        {props.required && <RequiredMark />}
+      </FieldLabel>
       <DateInput
         {...props}
         id={id}
@@ -112,7 +119,10 @@ export function SelectField({
   return (
     <Field data-invalid={!!error} className={cn("min-w-40 flex-1", className)}>
       <div className="flex items-center gap-1">
-        <FieldLabel htmlFor={id}>{label}</FieldLabel>
+        <FieldLabel htmlFor={id}>
+          {label}
+          {props.required && <RequiredMark />}
+        </FieldLabel>
         {hint && <InfoHint title={label} content={hint} />}
       </div>
       <OptionSelect
@@ -160,7 +170,10 @@ export function TextAreaField({
   return (
     <Field data-invalid={!!error}>
       <div className="flex items-center gap-1">
-        <FieldLabel htmlFor={id}>{label}</FieldLabel>
+        <FieldLabel htmlFor={id}>
+          {label}
+          {required && <RequiredMark />}
+        </FieldLabel>
         {hint && <InfoHint title={label} content={hint} />}
       </div>
       <Textarea

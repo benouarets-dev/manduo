@@ -1,5 +1,6 @@
 "use client"
 
+import { RequiredMark } from "@/components/required-mark"
 import { cn } from "@/lib/utils"
 import { inputVariants } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -245,10 +246,8 @@ function useArticleSections({
               htmlFor="art-name"
               className="text-xs font-semibold text-foreground"
             >
-              Produktname{" "}
-              <span aria-hidden className="text-primary">
-                *
-              </span>
+              Produktname
+              <RequiredMark />
             </label>
             <input
               id="art-name"
