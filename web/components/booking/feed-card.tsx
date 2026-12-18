@@ -81,7 +81,7 @@ export function BookingFeedCard({
                     setCopied(true)
                     setTimeout(() => setCopied(false), 2000)
                   },
-                  () => toast.error("Kopieren nicht möglich")
+                  () => toast.error("Kopieren nicht möglich.")
                 )
               }}
             >

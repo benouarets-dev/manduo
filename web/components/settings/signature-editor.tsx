@@ -298,7 +298,7 @@ export function SignatureEditor({
       )
       return false
     }
-    toast.success(`${noun} gespeichert`)
+    toast.success(`${noun} gespeichert.`)
     router.refresh()
     return true
   }
@@ -316,7 +316,7 @@ export function SignatureEditor({
       )
       return
     }
-    toast.success(`Testmail an ${to.trim() || "dich"} gesendet`)
+    toast.success(`Testmail an ${to.trim() || "dich"} gesendet.`)
   }
 
   return (

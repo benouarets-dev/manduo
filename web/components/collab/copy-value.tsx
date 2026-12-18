@@ -11,8 +11,8 @@ export function CopyValue({ label, value }: { label: string; value: string }) {
       className="group flex items-center justify-between gap-3 rounded-md px-1.5 py-1 text-left text-sm hover:bg-muted"
       onClick={() =>
         navigator.clipboard.writeText(value).then(
-          () => toast.success(`${label} kopiert`),
-          () => toast.error("Kopieren nicht möglich")
+          () => toast.success(`${label} kopiert.`),
+          () => toast.error("Kopieren nicht möglich.")
         )
       }
     >

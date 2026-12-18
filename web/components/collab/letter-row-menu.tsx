@@ -192,7 +192,7 @@ export function LetterRowMenu({
                 start(async () => {
                   const state = await deleteBusinessLetter(letter.id)
                   if (state.error) toast.error(state.error)
-                  else toast.success("Schreiben gelöscht")
+                  else toast.success("Schreiben gelöscht.")
                 })
               }
             >

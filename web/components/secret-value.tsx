@@ -39,7 +39,7 @@ export function SecretValue({
           onClick={() => {
             void navigator.clipboard.writeText(value).then(() => {
               setCopied(true)
-              toast.success("Kopiert")
+              toast.success("Kopiert.")
               clearTimeout(timer.current)
               timer.current = setTimeout(() => setCopied(false), 2000)
             })

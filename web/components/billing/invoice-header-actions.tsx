@@ -53,7 +53,7 @@ export function InvoiceHeaderActions({
   const [confirm, setConfirm] = useState(false)
   const [, issue, pending] = useActionState(async () => {
     const result = await sendNativeInvoice(id)
-    if (result.ok) toast.success("Rechnung ausgestellt")
+    if (result.ok) toast.success("Rechnung ausgestellt.")
     else if (result.error) toast.error(result.error)
     return result
   }, {})

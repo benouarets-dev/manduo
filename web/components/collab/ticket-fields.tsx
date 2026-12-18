@@ -44,7 +44,7 @@ export function TicketField({
         field === "priority" ? (next as Ticket["priority"]) : ticket.priority,
         field === "assignee" ? next || null : ticket.assigneeId
       )
-      if (result.ok) toast.success("Gespeichert")
+      if (result.ok) toast.success("Gespeichert.")
       else {
         setValue(before)
         toast.error(result.error ?? "Das hat nicht funktioniert.")

@@ -95,7 +95,7 @@ export function useSandboxMenu({ active, canReset }: Sandbox) {
               startReset(async () => {
                 const state = await resetSandbox()
                 if (state.error) toast.error(state.error)
-                else toast.success("Testbereich geleert")
+                else toast.success("Testbereich geleert.")
               })
             }}
           >

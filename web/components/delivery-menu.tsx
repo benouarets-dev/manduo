@@ -119,7 +119,7 @@ export function DeliveryMenu({
       link.href = pdfUrl
       link.download = ""
       link.click()
-      toast.success(`${noun.one} als manuell versendet vermerkt`)
+      toast.success(`${noun.one} als manuell versendet vermerkt.`)
     } else if (result.error) {
       toast.error(result.error)
     }

@@ -52,7 +52,7 @@ export function TicketStatusGroup({
         ticket.priority,
         ticket.assigneeId
       )
-      if (result.ok) toast.success("Gespeichert")
+      if (result.ok) toast.success("Gespeichert.")
       else toast.error(result.error ?? "Status konnte nicht geändert werden.")
     })
   }
@@ -60,7 +60,7 @@ export function TicketStatusGroup({
   function updateArchive(action: "archive" | "restore") {
     startTransition(async () => {
       const result = await changeState("tickets", ticket.id, action)
-      if (result.ok) toast.success("Gespeichert")
+      if (result.ok) toast.success("Gespeichert.")
       else toast.error(result.error ?? "Das hat nicht funktioniert.")
     })
   }

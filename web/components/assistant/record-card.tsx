@@ -79,7 +79,7 @@ export function RecordCard({ record }: { record: DraftRecord }) {
       )
       if (result.ok) {
         setDiscarded(true)
-        toast.success("Angebotsentwurf verworfen")
+        toast.success("Angebotsentwurf verworfen.")
         // Wer gerade auf dem Entwurf steht, landet in der Liste.
         if (pathname === href) router.push("/quotes")
       } else {

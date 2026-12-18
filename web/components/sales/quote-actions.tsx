@@ -144,10 +144,10 @@ export function QuoteActions({
       if (result.ok) {
         toast.success(
           action === "send"
-            ? "Angebot versendet"
+            ? "Angebot versendet."
             : action === "delete"
-              ? "Entwurf gelöscht"
-              : "Gespeichert"
+              ? "Entwurf gelöscht."
+              : "Gespeichert."
         )
       } else if (row && result.error) {
         toast.error(result.error)
@@ -336,7 +336,7 @@ export function QuoteActions({
               submit="Als „Erhalten“ markieren"
               onSuccess={() => {
                 setAcceptanceOpen(false)
-                toast.success("Annahme erfasst")
+                toast.success("Annahme erfasst.")
               }}
             >
               <div className="space-y-2">
