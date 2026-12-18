@@ -38,3 +38,13 @@ export function invoiceXML(invoice: Invoice) {
   }
   return undefined
 }
+
+export const invoiceTypes: Record<Invoice["type"], string> = {
+  invoice: "Rechnung",
+  advance: "Abschlagsrechnung",
+  partial: "Teilrechnung",
+  installment: "Ratenrechnung",
+  final: "Schlussrechnung",
+  cancellation: "Stornorechnung",
+  credit_note: "Gutschrift",
+}

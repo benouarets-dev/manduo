@@ -595,6 +595,25 @@ export async function download(path: string): Promise<Response> {
   return fileResponse(response)
 }
 
+/** Lädt eine Datei der API in den Speicher, etwa um mehrere zu einem ZIP zu bündeln. */
+export async function fetchFile(
+  path: string
+): Promise<{ bytes: Uint8Array; filename: string | null } | null> {
+  const response = await request(path, {
+    headers: await identity(path),
+    signal: AbortSignal.timeout(30_000),
+  })
+  if (!response.ok) return null
+  const disposition = response.headers.get("Content-Disposition") ?? ""
+  const match =
+    /filename\*=UTF-8''([^;]+)/i.exec(disposition) ??
+    /filename="?([^";]+)"?/i.exec(disposition)
+  return {
+    bytes: new Uint8Array(await response.arrayBuffer()),
+    filename: match ? decodeURIComponent(match[1]) : null,
+  }
+}
+
 export async function downloadMailboxExport(
   id: string,
   signal: AbortSignal

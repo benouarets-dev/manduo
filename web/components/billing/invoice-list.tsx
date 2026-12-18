@@ -1,3 +1,5 @@
+import { InvoiceBulkBar } from "@/components/billing/invoice-bulk-bar"
+import { BulkSelection } from "@/components/bulk-selection"
 import {
   DownloadIcon,
   FileSpreadsheetIcon,
@@ -7,7 +9,7 @@ import Link from "next/link"
 
 import { InvoiceAutoEdit } from "./invoice-auto-edit"
 import { InvoiceCreateButtonGroup } from "./invoice-create-button-group"
-import { isEditableInvoice } from "./invoice-display"
+import { invoiceTypes, isEditableInvoice } from "./invoice-display"
 import { InvoiceRowMenu } from "./invoice-row-menu"
 import { PortalPayButton } from "./portal-pay-button"
 import type { PreviewCustomer } from "@/components/billing/document-live-preview"
@@ -38,15 +40,7 @@ import type {
 import { formatDate, todayISO } from "@/lib/dates"
 import { formatAmount } from "@/lib/money"
 
-export const invoiceTypes: Record<Invoice["type"], string> = {
-  invoice: "Rechnung",
-  advance: "Abschlagsrechnung",
-  partial: "Teilrechnung",
-  installment: "Ratenrechnung",
-  final: "Schlussrechnung",
-  cancellation: "Stornorechnung",
-  credit_note: "Gutschrift",
-}
+export { invoiceTypes }
 
 const statuses = {
   draft: ["Entwurf", "outline"],
@@ -113,169 +107,174 @@ export function InvoiceList({
   const list = (
     <>
       {staff && <InvoiceNav active="invoices" />}
-      <ListView>
-        <ListToolbar list="invoices" />
-        <DataTable
-          compact={staff}
-          numericColumns={staff ? [3, 4] : undefined}
-          columns={
-            staff
-              ? [
-                  "Nummer",
-                  "Titel",
-                  "Kunde",
-                  "Netto",
-                  "Brutto",
-                  "Fällig bis",
-                  "Status",
-                  "",
-                ]
-              : [
-                  "Nummer",
-                  "Art",
-                  "Datum",
-                  "Fällig",
-                  "Brutto",
-                  "Bezahlt",
-                  "Status",
-                  "",
-                ]
-          }
-          empty="Noch keine Rechnungen."
-          rows={page.items.map((invoice) => [
-            staff ? (
-              <Link
-                key="n"
-                href={`/invoices/${invoice.id}`}
-                className="font-medium whitespace-nowrap text-link hover:underline"
-              >
-                {invoice.number || "Entwurf"}
-              </Link>
-            ) : (
-              <span key="n" className="font-medium">
-                {invoice.number || "Entwurf"}
-              </span>
-            ),
-            staff ? (
-              <div
-                key="title"
-                className="flex min-h-9.5 flex-col justify-center gap-0.5 whitespace-nowrap"
-              >
-                <span className="leading-5 font-medium">
-                  {invoice.title || invoiceTypes[invoice.type]}
+      <BulkSelection>
+        <ListView>
+          <ListToolbar list="invoices" />
+          {staff && <InvoiceBulkBar canDeliver={Boolean(canCreate)} />}
+          <DataTable
+            selectable={staff}
+            rowKeys={page.items.map((invoice) => invoice.id)}
+            compact={staff}
+            numericColumns={staff ? [3, 4] : undefined}
+            columns={
+              staff
+                ? [
+                    "Nummer",
+                    "Titel",
+                    "Kunde",
+                    "Netto",
+                    "Brutto",
+                    "Fällig bis",
+                    "Status",
+                    "",
+                  ]
+                : [
+                    "Nummer",
+                    "Art",
+                    "Datum",
+                    "Fällig",
+                    "Brutto",
+                    "Bezahlt",
+                    "Status",
+                    "",
+                  ]
+            }
+            empty="Noch keine Rechnungen."
+            rows={page.items.map((invoice) => [
+              staff ? (
+                <Link
+                  key="n"
+                  href={`/invoices/${invoice.id}`}
+                  className="font-medium whitespace-nowrap text-link hover:underline"
+                >
+                  {invoice.number || "Entwurf"}
+                </Link>
+              ) : (
+                <span key="n" className="font-medium">
+                  {invoice.number || "Entwurf"}
                 </span>
-                {invoice.title && (
-                  <span className="text-xs leading-4 text-muted-foreground">
-                    {invoiceTypes[invoice.type]}
+              ),
+              staff ? (
+                <div
+                  key="title"
+                  className="flex min-h-9.5 flex-col justify-center gap-0.5 whitespace-nowrap"
+                >
+                  <span className="leading-5 font-medium">
+                    {invoice.title || invoiceTypes[invoice.type]}
                   </span>
-                )}
-              </div>
-            ) : (
-              invoiceTypes[invoice.type]
-            ),
-            ...(staff
-              ? [
-                  <Link
-                    key="c"
-                    href={`/customers/${invoice.customerId}`}
-                    className="whitespace-nowrap text-link hover:underline"
-                  >
-                    {invoice.customer}
-                  </Link>,
-                ]
-              : []),
-            ...(staff
-              ? [
-                  formatAmount(invoice.netCents, invoice.currency),
-                  formatAmount(invoice.grossCents, invoice.currency),
-                  invoice.dueDate ? formatDate(invoice.dueDate) : "–",
-                ]
-              : [
-                  formatDate(invoice.date),
-                  invoice.dueDate ? formatDate(invoice.dueDate) : "–",
-                  formatAmount(invoice.grossCents, invoice.currency),
-                  formatAmount(invoice.paidCents, invoice.currency),
-                ]),
-            <InvoiceStatus key="s" invoice={invoice} />,
-            staff ? (
-              <InvoiceRowMenu
-                key="actions"
-                invoice={invoice}
-                canCreate={Boolean(canCreate)}
-                canEdit={Boolean(customers?.length)}
-              />
-            ) : (
-              <div key="actions" className="flex justify-end gap-1">
-                <PositionsDialog
-                  {...documentPositions(invoice)}
-                  title={invoice.number || "Entwurf"}
-                  description={invoice.title}
-                  status={<InvoiceStatus invoice={invoice} />}
-                  facts={documentFacts(invoice, staff)}
-                  previewSrc={
-                    invoice.hasDocument
-                      ? invoice.issuer === "manduo"
-                        ? `/invoices/${invoice.id}/zugferd`
-                        : `/invoices/${invoice.id}/pdf`
-                      : undefined
-                  }
-                  previewBadge={
-                    invoice.issuer === "sevdesk"
-                      ? "sevDesk-Originaldokument"
-                      : "ZUGFeRD-PDF"
-                  }
-                  download={
-                    invoice.hasDocument
-                      ? invoice.issuer === "manduo"
-                        ? `/invoices/${invoice.id}/zugferd`
-                        : `/invoices/${invoice.id}/pdf`
-                      : undefined
-                  }
-                />
-                {canPayOnline &&
-                  invoice.type !== "cancellation" &&
-                  invoice.type !== "credit_note" &&
-                  (invoice.status === "open" ||
-                    invoice.status === "partially_paid") &&
-                  invoice.grossCents > invoice.paidCents && (
-                    <PortalPayButton
-                      invoiceId={invoice.id}
-                      number={invoice.number || "Rechnung"}
-                    />
+                  {invoice.title && (
+                    <span className="text-xs leading-4 text-muted-foreground">
+                      {invoiceTypes[invoice.type]}
+                    </span>
                   )}
-                {invoice.hasDocument && (
-                  <IconTip
-                    label={
-                      invoice.issuer === "manduo"
-                        ? `${invoice.number} als ZUGFeRD-PDF herunterladen`
-                        : `${invoice.number} herunterladen`
+                </div>
+              ) : (
+                invoiceTypes[invoice.type]
+              ),
+              ...(staff
+                ? [
+                    <Link
+                      key="c"
+                      href={`/customers/${invoice.customerId}`}
+                      className="whitespace-nowrap text-link hover:underline"
+                    >
+                      {invoice.customer}
+                    </Link>,
+                  ]
+                : []),
+              ...(staff
+                ? [
+                    formatAmount(invoice.netCents, invoice.currency),
+                    formatAmount(invoice.grossCents, invoice.currency),
+                    invoice.dueDate ? formatDate(invoice.dueDate) : "–",
+                  ]
+                : [
+                    formatDate(invoice.date),
+                    invoice.dueDate ? formatDate(invoice.dueDate) : "–",
+                    formatAmount(invoice.grossCents, invoice.currency),
+                    formatAmount(invoice.paidCents, invoice.currency),
+                  ]),
+              <InvoiceStatus key="s" invoice={invoice} />,
+              staff ? (
+                <InvoiceRowMenu
+                  key="actions"
+                  invoice={invoice}
+                  canCreate={Boolean(canCreate)}
+                  canEdit={Boolean(customers?.length)}
+                />
+              ) : (
+                <div key="actions" className="flex justify-end gap-1">
+                  <PositionsDialog
+                    {...documentPositions(invoice)}
+                    title={invoice.number || "Entwurf"}
+                    description={invoice.title}
+                    status={<InvoiceStatus invoice={invoice} />}
+                    facts={documentFacts(invoice, staff)}
+                    previewSrc={
+                      invoice.hasDocument
+                        ? invoice.issuer === "manduo"
+                          ? `/invoices/${invoice.id}/zugferd`
+                          : `/invoices/${invoice.id}/pdf`
+                        : undefined
                     }
-                  >
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      nativeButton={false}
-                      render={
-                        <a
-                          href={
-                            invoice.issuer === "manduo"
-                              ? `/invoices/${invoice.id}/zugferd`
-                              : `/invoices/${invoice.id}/pdf`
-                          }
-                          download
-                        />
+                    previewBadge={
+                      invoice.issuer === "sevdesk"
+                        ? "sevDesk-Originaldokument"
+                        : "ZUGFeRD-PDF"
+                    }
+                    download={
+                      invoice.hasDocument
+                        ? invoice.issuer === "manduo"
+                          ? `/invoices/${invoice.id}/zugferd`
+                          : `/invoices/${invoice.id}/pdf`
+                        : undefined
+                    }
+                  />
+                  {canPayOnline &&
+                    invoice.type !== "cancellation" &&
+                    invoice.type !== "credit_note" &&
+                    (invoice.status === "open" ||
+                      invoice.status === "partially_paid") &&
+                    invoice.grossCents > invoice.paidCents && (
+                      <PortalPayButton
+                        invoiceId={invoice.id}
+                        number={invoice.number || "Rechnung"}
+                      />
+                    )}
+                  {invoice.hasDocument && (
+                    <IconTip
+                      label={
+                        invoice.issuer === "manduo"
+                          ? `${invoice.number} als ZUGFeRD-PDF herunterladen`
+                          : `${invoice.number} herunterladen`
                       }
                     >
-                      <DownloadIcon />
-                    </Button>
-                  </IconTip>
-                )}
-              </div>
-            ),
-          ])}
-        />
-        <Pager total={page.total} />
-      </ListView>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        nativeButton={false}
+                        render={
+                          <a
+                            href={
+                              invoice.issuer === "manduo"
+                                ? `/invoices/${invoice.id}/zugferd`
+                                : `/invoices/${invoice.id}/pdf`
+                            }
+                            download
+                          />
+                        }
+                      >
+                        <DownloadIcon />
+                      </Button>
+                    </IconTip>
+                  )}
+                </div>
+              ),
+            ])}
+          />
+          <Pager total={page.total} />
+        </ListView>
+      </BulkSelection>
     </>
   )
   return (
