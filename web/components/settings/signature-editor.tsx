@@ -271,7 +271,7 @@ export function SignatureEditor({
                 role="textbox"
                 aria-multiline
                 aria-label={noun}
-                className="max-h-96 min-h-48 overflow-y-auto p-4 text-sm outline-none [&_a]:text-blue-700 [&_a]:underline [&_img]:inline-block [&_img]:max-w-full [&_ul]:list-disc [&_ul]:pl-5"
+                className="max-h-96 min-h-48 overflow-y-auto p-4 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset [&_a]:text-blue-700 [&_a]:underline [&_img]:inline-block [&_img]:max-w-full [&_ul]:list-disc [&_ul]:pl-5"
                 onInput={(e) => setHtml(e.currentTarget.innerHTML)}
               />
             </div>

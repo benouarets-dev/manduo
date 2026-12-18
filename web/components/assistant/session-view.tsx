@@ -365,7 +365,7 @@ export function SessionView({
       </div>
 
       <div className="px-3 pt-1 pb-3">
-        <div className="rounded-2xl border bg-background shadow-xs transition-shadow focus-within:border-ring/50 focus-within:ring-3 focus-within:ring-ring/15">
+        <div className="rounded-2xl border bg-background shadow-xs transition-shadow focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50">
           {session && !canWrite ? (
             <div className="flex items-center gap-3 py-2 pr-2 pl-4 text-[13px] text-muted-foreground">
               <span className="flex flex-1 items-center gap-2">
@@ -869,7 +869,7 @@ function QuestionCard({
         </div>
       )}
       <form
-        className="flex items-center gap-2 rounded-full border py-1 pr-1 pl-3.5 focus-within:border-ring/50"
+        className="flex items-center gap-2 rounded-full border py-1 pr-1 pl-3.5 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50"
         onSubmit={(e) => {
           e.preventDefault()
           if (answer.trim()) onAnswer(answer.trim())
@@ -950,7 +950,7 @@ function argumentValues(args: unknown): Record<string, string> {
 }
 
 const fieldClass =
-  "w-full rounded-lg border bg-background px-2.5 py-1.5 text-[13px] outline-none focus:border-ring/50 focus:ring-3 focus:ring-ring/15"
+  "w-full rounded-lg border bg-background px-2.5 py-1.5 text-[13px] outline-none focus:border-ring focus:ring-3 focus:ring-ring/50"
 
 function ApprovalCard({
   event,
