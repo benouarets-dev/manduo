@@ -646,6 +646,7 @@ export function CustomerStalwartSection({
                 <Label>Initial-Passwort (optional)</Label>
                 <Input
                   type="password"
+                  autoComplete="new-password"
                   value={mbPassword}
                   onChange={(e) => setMbPassword(e.target.value)}
                   placeholder="Für Stalwart-Login"

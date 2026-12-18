@@ -16,6 +16,15 @@ import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 
 /** Textfeld mit Beschriftung, kompaktem (i)-Hinweis und Fehler aus `ActionForm`. */
+// Passwortfelder hier sind Schlüssel und Zugänge Dritter: Der Passwortmanager soll
+// nicht das eigene Manduo-Login hineinfüllen.
+export const secretField = {
+  autoComplete: "new-password",
+  "data-1p-ignore": true,
+  "data-lpignore": "true",
+  "data-bwignore": true,
+} as const
+
 export function TextField({
   name,
   label,
@@ -48,6 +57,7 @@ export function TextField({
         }
         aria-invalid={!!error}
         aria-describedby={error ? `${id}-error` : undefined}
+        {...(props.type === "password" && secretField)}
         {...props}
       />
       {error && <FieldError id={`${id}-error`}>{error}</FieldError>}

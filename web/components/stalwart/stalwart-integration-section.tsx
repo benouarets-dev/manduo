@@ -7,6 +7,8 @@ import * as React from "react"
 import { toast } from "sonner"
 
 import { ActionForm } from "@/components/action-form"
+import { secretField } from "@/components/field"
+import { RequiredMark } from "@/components/required-mark"
 import { SettingsCard, SettingsRow } from "@/components/settings-list"
 import {
   disconnectStalwart,
@@ -266,12 +268,15 @@ export function StalwartIntegrationSection({
               <FieldScope className="space-y-1.5">
                 <Label>
                   {authMode === "basic" ? "Passwort" : "API-Token"}{" "}
-                  {config.hasSecret
-                    ? "(hinterlegt – leer lassen zum Beibehalten)"
-                    : "*"}
+                  {config.hasSecret ? (
+                    "(hinterlegt – leer lassen zum Beibehalten)"
+                  ) : (
+                    <RequiredMark />
+                  )}
                 </Label>
                 <Input
                   type="password"
+                  {...secretField}
                   required={!config.hasSecret}
                   value={secret}
                   onChange={(e) => setSecret(e.target.value)}
