@@ -246,7 +246,10 @@ export function CMSEntryEditor({
                       }
                     />
                     <span>{field.label}</span>
-                    <code className="ml-auto font-mono text-[11px] text-muted-foreground">
+                    <code
+                      aria-hidden
+                      className="ml-auto font-mono text-[11px] text-muted-foreground"
+                    >
                       {field.key}
                     </code>
                   </label>
@@ -264,6 +267,7 @@ export function CMSEntryEditor({
                     </span>
                     <OptionSelect
                       value={String(val ?? "")}
+                      aria-required={field.required}
                       disabled={!writable}
                       onValueChange={(value) =>
                         setSchemaValues((prev) => ({
@@ -296,6 +300,7 @@ export function CMSEntryEditor({
                     <textarea
                       rows={3}
                       value={String(val ?? "")}
+                      required={field.required}
                       disabled={!writable}
                       onChange={(e) =>
                         setSchemaValues((prev) => ({
@@ -323,13 +328,17 @@ export function CMSEntryEditor({
                         {field.label}
                         {field.required && <RequiredMark />}
                       </span>
-                      <code className="font-mono text-[11px] font-normal text-muted-foreground">
+                      <code
+                        aria-hidden
+                        className="font-mono text-[11px] font-normal text-muted-foreground"
+                      >
                         {field.key}
                       </code>
                     </label>
                     <DateInput
                       id={id}
                       value={String(val ?? "")}
+                      aria-required={field.required}
                       disabled={!writable}
                       onValueChange={(next) =>
                         setSchemaValues((prev) => ({
@@ -357,13 +366,17 @@ export function CMSEntryEditor({
                       {field.label}
                       {field.required && <RequiredMark />}
                     </span>
-                    <code className="font-mono text-[11px] font-normal text-muted-foreground">
+                    <code
+                      aria-hidden
+                      className="font-mono text-[11px] font-normal text-muted-foreground"
+                    >
                       {field.key}
                     </code>
                   </span>
                   <Input
                     type={inputType}
                     value={String(val ?? "")}
+                    required={field.required}
                     disabled={!writable}
                     onChange={(e) =>
                       setSchemaValues((prev) => ({
