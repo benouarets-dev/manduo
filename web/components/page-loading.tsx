@@ -16,7 +16,7 @@ export function PageLoading({
     <div
       role="status"
       aria-live="polite"
-      className="flex animate-in flex-col gap-6 delay-200 duration-300 fill-mode-both fade-in"
+      className="flex animate-in flex-col gap-6 delay-300 duration-300 fill-mode-both fade-in"
     >
       <span className="sr-only">Seite wird geladen …</span>
       <div aria-hidden className="flex flex-col gap-2 pb-2">
@@ -51,7 +51,7 @@ function DetailLoading() {
     <div
       role="status"
       aria-live="polite"
-      className="flex animate-in flex-col gap-6 delay-200 duration-300 fill-mode-both fade-in"
+      className="flex animate-in flex-col gap-6 delay-300 duration-300 fill-mode-both fade-in"
     >
       <span className="sr-only">Seite wird geladen …</span>
       <div
