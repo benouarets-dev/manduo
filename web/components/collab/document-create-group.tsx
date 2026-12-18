@@ -59,6 +59,7 @@ export function DocumentCreateGroup({
         <Button
           type="button"
           className="px-2.5"
+          data-shortcut="new"
           onClick={() => setActive("upload")}
         >
           <UploadIcon aria-hidden />

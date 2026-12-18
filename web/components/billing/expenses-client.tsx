@@ -121,7 +121,7 @@ export function ExpensesClient({
         info="Lade Eingangsrechnungen als PDF, ZUGFeRD, XRechnung XML oder Foto hoch. Manduo liest Belegdaten automatisch aus."
       >
         {canBill && (
-          <Button type="button" onClick={openCreate}>
+          <Button type="button" data-shortcut="new" onClick={openCreate}>
             <ScanLineIcon aria-hidden />
             Beleg scannen
           </Button>

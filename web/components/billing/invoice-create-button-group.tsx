@@ -107,6 +107,7 @@ export function InvoiceCreateButtonGroup({
         <Button
           type="button"
           className="px-2.5"
+          data-shortcut="new"
           onClick={() => openWithType("invoice")}
         >
           <PlusIcon />

@@ -38,7 +38,11 @@ export function ArticleCreateGroup({
     <>
       {canCreateArticle && canCreateCategory ? (
         <ButtonGroup aria-label="Artikel oder Kategorie anlegen">
-          <Button type="button" onClick={() => setArticleOpen(true)}>
+          <Button
+            type="button"
+            data-shortcut="new"
+            onClick={() => setArticleOpen(true)}
+          >
             <PlusIcon aria-hidden />
             Artikel anlegen
           </Button>
@@ -66,7 +70,11 @@ export function ArticleCreateGroup({
           </DropdownMenu>
         </ButtonGroup>
       ) : canCreateArticle ? (
-        <Button type="button" onClick={() => setArticleOpen(true)}>
+        <Button
+          type="button"
+          data-shortcut="new"
+          onClick={() => setArticleOpen(true)}
+        >
           <PlusIcon aria-hidden />
           Artikel anlegen
         </Button>

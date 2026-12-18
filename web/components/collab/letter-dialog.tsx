@@ -354,7 +354,9 @@ export function LetterCreateDialog({
         </DialogPrimitive.Trigger>
       </IconTip>
     ) : (
-      <DialogPrimitive.Trigger render={<Button type="button" />}>
+      <DialogPrimitive.Trigger
+        render={<Button type="button" data-shortcut="new" />}
+      >
         <PlusIcon />
         Schreiben erstellen
       </DialogPrimitive.Trigger>

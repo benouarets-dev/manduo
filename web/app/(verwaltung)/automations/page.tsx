@@ -46,7 +46,11 @@ export default async function Page() {
         title="Automatisierungen"
         info="Flows reagieren auf Ereignisse in Manduo, eingehende Webhooks oder Zeitpläne und führen Schritte aus: Bedingungen, Wartezeiten, Manduo-Aktionen und HTTP-Aufrufe, etwa an n8n."
       >
-        <Button nativeButton={false} render={<Link href="/automations/new" />}>
+        <Button
+          nativeButton={false}
+          data-shortcut="new"
+          render={<Link href="/automations/new" />}
+        >
           <PlusIcon aria-hidden /> Neuer Flow
         </Button>
       </PageHeader>

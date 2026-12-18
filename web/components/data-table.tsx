@@ -1,4 +1,5 @@
 import { InboxIcon } from "lucide-react"
+import * as React from "react"
 
 import {
   Table,
@@ -12,6 +13,17 @@ import { RowCheckbox, SelectAllCheckbox } from "@/components/bulk-selection"
 import { ListEmptyMessage } from "@/components/list-empty-message"
 import { TableViewport } from "@/components/table-viewport"
 import { cn } from "@/lib/utils"
+
+/** Sichtbarer Text eines Zelleninhalts, etwa „RE-2026-0001“ aus einem Link. */
+function textOf(node: React.ReactNode): string {
+  if (node === null || node === undefined || typeof node === "boolean")
+    return ""
+  if (typeof node === "string" || typeof node === "number") return String(node)
+  if (Array.isArray(node)) return node.map(textOf).join(" ")
+  if (React.isValidElement<{ children?: React.ReactNode }>(node))
+    return textOf(node.props.children)
+  return ""
+}
 
 function isActionColumn(columns: string[], index: number) {
   if (index !== columns.length - 1) return false
@@ -124,7 +136,16 @@ export function DataTable({
             <TableRow key={rowKeys?.[r] ?? r}>
               {select && (
                 <TableCell className="w-px">
-                  <RowCheckbox id={rowKeys[r]} />
+                  <RowCheckbox
+                    id={rowKeys[r]}
+                    // Erste aussagekräftige Zelle als Name, damit Screenreader die Zeile nennen.
+                    label={
+                      cells
+                        .map((cell) => textOf(cell).replace(/\s+/g, " ").trim())
+                        .find((text) => text && text !== "–")
+                        ?.slice(0, 80) || undefined
+                    }
+                  />
                 </TableCell>
               )}
               {cells.map((cell, c) =>
