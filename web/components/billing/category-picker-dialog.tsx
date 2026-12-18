@@ -340,7 +340,7 @@ export function CategoryPickerDialog({
                                 className={`size-4 ${
                                   isFav
                                     ? "fill-muted-foreground text-muted-foreground"
-                                    : "text-muted-foreground/50"
+                                    : "text-muted-foreground"
                                 }`}
                               />
                             </button>

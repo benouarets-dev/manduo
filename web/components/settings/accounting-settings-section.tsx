@@ -455,13 +455,13 @@ export function AccountingSettingsSection({
               }}
               title="Als Standard festlegen"
               aria-label="Als Standard festlegen"
-              className="inline-flex items-center text-muted-foreground hover:text-muted-foreground"
+              className="inline-flex items-center text-muted-foreground hover:text-foreground"
             >
               <StarIcon
                 className={`size-4 ${
                   m.isDefault
                     ? "fill-muted-foreground text-muted-foreground"
-                    : "text-muted-foreground/50"
+                    : "text-muted-foreground"
                 }`}
               />
             </button>,
@@ -469,7 +469,7 @@ export function AccountingSettingsSection({
               <span
                 key="actions"
                 title="Systemstandard"
-                className="inline-flex size-7 items-center justify-center text-muted-foreground/60"
+                className="inline-flex size-7 items-center justify-center text-muted-foreground"
               >
                 <LockIcon className="size-3.5" />
               </span>

@@ -155,7 +155,7 @@ type ComboboxOption = {
 
 /** Einheitliche Input-Klasse für alle Dokument-Studio-Sidebars (exakt h-9, rounded-lg). */
 export const studioInputClass =
-  "h-9 w-full rounded-lg border bg-background px-3 text-xs text-foreground outline-none transition-shadow focus:ring-2 focus:ring-ring/40 placeholder:text-muted-foreground/70"
+  "h-9 w-full rounded-lg border bg-background px-3 text-xs text-foreground outline-none transition-shadow focus:ring-2 focus:ring-ring/40 placeholder:text-muted-foreground"
 
 /** Einheitliches Formularfeld mit Label und optionalem Hinweis für alle Dokument-Sidebars. */
 export function StudioField({
@@ -178,7 +178,7 @@ export function StudioField({
         >
           <span>{label}</span>
           {optional && (
-            <span className="text-[10px] font-normal text-muted-foreground/75">
+            <span className="text-[10px] font-normal text-muted-foreground">
               optional
             </span>
           )}
@@ -187,7 +187,7 @@ export function StudioField({
         <span className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">
           <span>{label}</span>
           {optional && (
-            <span className="text-[10px] font-normal text-muted-foreground/75">
+            <span className="text-[10px] font-normal text-muted-foreground">
               optional
             </span>
           )}

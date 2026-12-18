@@ -360,7 +360,7 @@ export function DocumentLivePreview({
                       </div>
                     )}
                     {row.optional && (
-                      <div className="mt-1 pl-5 text-[10px] text-slate-400">
+                      <div className="mt-1 pl-5 text-[10px] text-slate-500">
                         Optional · nicht in der Summe enthalten
                       </div>
                     )}

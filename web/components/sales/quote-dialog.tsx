@@ -935,7 +935,7 @@ export function QuoteDialog({
                 <p>Deutschland</p>
               </>
             ) : (
-              <p className="text-slate-400">Kunde links auswählen …</p>
+              <p className="text-slate-500">Kunde links auswählen …</p>
             )
           }
         >
@@ -987,7 +987,7 @@ export function QuoteDialog({
 
               <div className="border-b border-slate-700 py-1.5">
                 {parsedRows.length === 0 && pageIdx === 0 ? (
-                  <div className="py-6 text-center text-[11.5px] text-slate-400">
+                  <div className="py-6 text-center text-[11.5px] text-slate-500">
                     Noch keine Positionen – wähle links Artikel aus dem
                     Inventar.
                   </div>
@@ -1024,7 +1024,7 @@ export function QuoteDialog({
                           {formatEUR(row.priceCents)}
                         </div>
                         <div
-                          className={`text-right tabular-nums ${row.optional ? "text-slate-400" : ""}`}
+                          className={`text-right tabular-nums ${row.optional ? "text-slate-500" : ""}`}
                         >
                           <div
                             className={
@@ -1057,7 +1057,7 @@ export function QuoteDialog({
                             removeRow(idx)
                           }}
                           aria-label={`Position ${idx + 1} entfernen`}
-                          className="no-print absolute top-1.5 -right-7 grid size-6 place-items-center rounded text-slate-400 opacity-0 transition-opacity group-hover/row:opacity-100 focus-visible:opacity-100 hover:bg-destructive-tint hover:text-destructive"
+                          className="no-print absolute top-1.5 -right-7 grid size-6 place-items-center rounded text-slate-500 opacity-0 transition-opacity group-hover/row:opacity-100 focus-visible:opacity-100 hover:bg-destructive-tint hover:text-destructive"
                         >
                           <Trash2Icon className="size-3.5" />
                         </button>

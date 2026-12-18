@@ -546,7 +546,7 @@ export function RichPaperEditor({
       {isEmpty && (
         <div
           aria-hidden
-          className="pointer-events-none absolute top-0 right-0 left-0 text-slate-400/80 select-none"
+          className="pointer-events-none absolute top-0 right-0 left-0 text-slate-500 select-none"
         >
           {placeholder}
         </div>
