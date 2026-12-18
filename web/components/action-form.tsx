@@ -50,6 +50,7 @@ export function SubmitButton({
         <Button
           type="submit"
           disabled={pending}
+          focusableWhenDisabled
           aria-busy={pending}
           aria-label={String(children)}
           variant="ghost"
@@ -64,6 +65,7 @@ export function SubmitButton({
     <Button
       type="submit"
       disabled={pending}
+      focusableWhenDisabled
       aria-busy={pending}
       variant={variant}
       size={size}
@@ -101,6 +103,7 @@ function ConfirmButton({
           <Button
             type="button"
             disabled={pending}
+            focusableWhenDisabled
             variant="ghost"
             size="icon-sm"
           />
@@ -115,6 +118,7 @@ function ConfirmButton({
         <Button
           type="button"
           disabled={pending}
+          focusableWhenDisabled
           variant={variant}
           size={size}
         />
@@ -166,7 +170,7 @@ export function ActionForm({
   confirmVariant,
   onError,
   footer,
-  success = "Gespeichert",
+  success = "Gespeichert.",
   ...props
 }: {
   action: (state: FormState, formData: FormData) => Promise<FormState>
@@ -188,7 +192,7 @@ export function ActionForm({
 } & Pick<React.ComponentProps<"form">, "id" | "onSubmit" | "noValidate">) {
   const form = React.useRef<HTMLFormElement>(null)
   const keepFilesOnReset = React.useRef(false)
-  const [state, formAction] = React.useActionState(
+  const [state, formAction, submitting] = React.useActionState(
     async (previous: FormState, formData: FormData) => {
       const result = await action(previous, formData)
       keepFilesOnReset.current =
@@ -305,6 +309,15 @@ export function ActionForm({
         {...props}
         ref={form}
         action={formAction}
+        // Speichern-Knöpfe bleiben beim Absenden fokussierbar (kein Fokusverlust);
+        // ein zweites Absenden per Enter wird hier abgefangen.
+        onSubmit={(event) => {
+          if (submitting) {
+            event.preventDefault()
+            return
+          }
+          props.onSubmit?.(event)
+        }}
         onInvalidCapture={(event) => {
           const field = event.target as HTMLInputElement
           if (!field.name) return

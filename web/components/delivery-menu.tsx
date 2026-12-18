@@ -213,7 +213,7 @@ export function DeliveryMenu({
             <ActionForm
               action={action("email")}
               submit="Senden"
-              success={`${noun.one} per E-Mail versendet`}
+              success={`${noun.one} per E-Mail versendet.`}
               onSuccess={() => setOpen(null)}
               footer={
                 <div className="flex justify-end">
@@ -276,7 +276,7 @@ export function DeliveryMenu({
           <ActionForm
             action={action("post")}
             submit="Drucken"
-            success={`${noun.one} zum Druck übergeben`}
+            success={`${noun.one} zum Druck übergeben.`}
             onSuccess={() => setOpen(null)}
             footer={
               <div className="flex justify-end">

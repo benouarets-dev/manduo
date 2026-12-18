@@ -141,7 +141,29 @@ const toastPunctuation = {
     schema: [],
   },
   create(context) {
+    const check = (n) => {
+      if (!n) return
+      if (n.type === "JSXExpressionContainer") return check(n.expression)
+      if (n.type === "ConditionalExpression") {
+        check(n.consequent)
+        check(n.alternate)
+        return
+      }
+      let text
+      if (n.type === "Literal" && typeof n.value === "string") text = n.value
+      else if (n.type === "TemplateLiteral") {
+        const last = n.quasis[n.quasis.length - 1].value.cooked ?? ""
+        if (last === "") return // endet mit einem Platzhalter, nicht prüfbar
+        text = last
+      } else return
+      if (!/[.!?…]\s*$/.test(text))
+        context.report({ node: n, messageId: "punctuation", data: { text } })
+    }
     return {
+      // Erfolgsmeldung von ActionForm und CreateDialog
+      JSXAttribute(node) {
+        if (node.name.name === "success") check(node.value)
+      },
       CallExpression(node) {
         const callee = node.callee
         if (
@@ -153,30 +175,7 @@ const toastPunctuation = {
           )
         )
           return
-        const first = node.arguments[0]
-        const check = (n) => {
-          if (!n) return
-          if (n.type === "ConditionalExpression") {
-            check(n.consequent)
-            check(n.alternate)
-            return
-          }
-          let text
-          if (n.type === "Literal" && typeof n.value === "string")
-            text = n.value
-          else if (n.type === "TemplateLiteral") {
-            const last = n.quasis[n.quasis.length - 1].value.cooked ?? ""
-            if (last === "") return // endet mit einem Platzhalter, nicht prüfbar
-            text = last
-          } else return
-          if (!/[.!?…]\s*$/.test(text))
-            context.report({
-              node: n,
-              messageId: "punctuation",
-              data: { text },
-            })
-        }
-        check(first)
+        check(node.arguments[0])
       },
     }
   },

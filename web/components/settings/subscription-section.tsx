@@ -234,7 +234,7 @@ export function SubscriptionSection({
                       submit="Kündigen"
                       variant="outline"
                       size="sm"
-                      success="Zum Periodenende gekündigt"
+                      success="Zum Periodenende gekündigt."
                       confirm={`${addon.name} zum Ende des bezahlten Zeitraums kündigen?`}
                       confirmVariant="destructive"
                     >
@@ -249,8 +249,8 @@ export function SubscriptionSection({
                       size="sm"
                       success={
                         addon.active
-                          ? "Kündigung zurückgenommen"
-                          : "Gebucht – die Rechnung steht unten"
+                          ? "Kündigung zurückgenommen."
+                          : "Gebucht – die Rechnung steht unten."
                       }
                       confirm={
                         addon.active

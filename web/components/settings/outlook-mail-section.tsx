@@ -144,7 +144,7 @@ export function OutlookMailSharedItem({
                   <CheckCircle2Icon /> Verbindung testen
                 </>
               }
-              success="Verbindung in Ordnung"
+              success="Verbindung in Ordnung."
               size="sm"
               variant="outline"
             />
@@ -284,7 +284,7 @@ export function OutlookMailPersonalItem({
                   <CheckCircle2Icon /> Verbindung testen
                 </>
               }
-              success="Testmail an dich gesendet"
+              success="Testmail an dich gesendet."
               size="sm"
               variant="outline"
             />

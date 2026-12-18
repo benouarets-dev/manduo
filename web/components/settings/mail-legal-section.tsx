@@ -33,7 +33,7 @@ export async function MailLegalSection() {
                   <RotateCcwIcon aria-hidden /> Standard wiederherstellen
                 </>
               }
-              success="Standard-Fußzeile wiederhergestellt"
+              success="Standard-Fußzeile wiederhergestellt."
               size="sm"
               variant="ghost"
               confirm="Eigene Fußzeile verwerfen? Danach erstellt Manduo sie wieder aus den Firmendaten."
