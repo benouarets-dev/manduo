@@ -52,6 +52,7 @@ export function Pager({
         <Button
           variant="outline"
           size="icon-sm"
+          focusableWhenDisabled
           aria-label="Erste Seite"
           disabled={page <= 1 || pending}
           onClick={() => go(1)}
@@ -61,18 +62,23 @@ export function Pager({
         <Button
           variant="outline"
           size="icon-sm"
+          focusableWhenDisabled
           aria-label="Vorherige Seite"
           disabled={page <= 1 || pending}
           onClick={() => go(page - 1)}
         >
           <ChevronLeftIcon aria-hidden />
         </Button>
-        <span className="px-2 text-muted-foreground tabular-nums">
+        <span
+          aria-live="polite"
+          className="px-2 text-muted-foreground tabular-nums"
+        >
           Seite <span className="text-foreground">{page}</span> von {pages}
         </span>
         <Button
           variant="outline"
           size="icon-sm"
+          focusableWhenDisabled
           aria-label="Nächste Seite"
           disabled={page >= pages || pending}
           onClick={() => go(page + 1)}
@@ -82,6 +88,7 @@ export function Pager({
         <Button
           variant="outline"
           size="icon-sm"
+          focusableWhenDisabled
           aria-label="Letzte Seite"
           disabled={page >= pages || pending}
           onClick={() => go(pages)}
