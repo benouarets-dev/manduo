@@ -1,5 +1,6 @@
 "use client"
 
+import { Textarea } from "@/components/ui/textarea"
 import { PencilIcon, PlusIcon, Trash2Icon } from "lucide-react"
 import * as React from "react"
 
@@ -311,7 +312,7 @@ function useArticleSections({
             >
               Beschreibung für Angebote &amp; Rechnungen
             </label>
-            <textarea
+            <Textarea
               id="art-description"
               name="description"
               rows={4}
@@ -319,7 +320,7 @@ function useArticleSections({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Optionaler Positionstext, der unter dem Produktnamen auf Dokumenten erscheint …"
-              className="w-full rounded-lg border bg-background px-3 py-2 text-sm text-foreground transition-shadow outline-none focus:ring-2 focus:ring-ring/40"
+              className="min-h-24"
             />
           </div>
           <ArticleFieldError name="description" />

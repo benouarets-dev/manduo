@@ -1,5 +1,6 @@
 "use client"
 
+import { Textarea } from "@/components/ui/textarea"
 import { RequiredMark } from "@/components/required-mark"
 import { EyeIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react"
 import { useState } from "react"
@@ -297,7 +298,7 @@ export function CMSEntryEditor({
                       {field.label}
                       {field.required && <RequiredMark />}
                     </span>
-                    <textarea
+                    <Textarea
                       rows={3}
                       value={String(val ?? "")}
                       required={field.required}
@@ -308,7 +309,7 @@ export function CMSEntryEditor({
                           [field.key]: e.target.value,
                         }))
                       }
-                      className="w-full rounded-md border bg-background p-2.5 text-sm"
+                      className="min-h-20"
                     />
                   </label>
                 )
@@ -526,7 +527,7 @@ export function CMSEntryEditor({
         <div
           className={`grid gap-4 ${mode === "split" ? "lg:grid-cols-2" : "grid-cols-1"}`}
         >
-          <textarea
+          <Textarea
             id="cms-body-editor"
             name="body"
             value={body}
@@ -534,7 +535,7 @@ export function CMSEntryEditor({
             rows={16}
             maxLength={50000}
             readOnly={!writable}
-            className={`min-h-[340px] w-full rounded-md border bg-background p-3 font-mono text-xs leading-relaxed focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
+            className={`field-sizing-fixed min-h-[340px] p-3 font-mono text-xs leading-relaxed ${
               mode === "preview" ? "hidden" : ""
             }`}
             placeholder="# Überschrift&#10;&#10;Schreibe deinen Inhalt in Markdown …"

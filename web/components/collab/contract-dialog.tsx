@@ -1,5 +1,6 @@
 "use client"
 
+import { Textarea } from "@/components/ui/textarea"
 import { ServerDocumentPreview } from "@/components/billing/server-document-preview"
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import {
@@ -686,13 +687,12 @@ export function ContractStudioDialog({
                   label="Vertragspartner-Hinweis (optional)"
                   htmlFor="contract-parties-intro"
                 >
-                  <textarea
+                  <Textarea
                     id="contract-parties-intro"
                     rows={2}
                     value={partiesIntro}
                     onChange={(e) => setPartiesIntro(e.target.value)}
                     placeholder="z. B. [Name & Anschrift des Auftraggebers]"
-                    className="w-full rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
                   />
                 </StudioField>
               )}
