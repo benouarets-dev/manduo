@@ -548,12 +548,12 @@ export function VisualFormBuilder({
                           {field.label || "Unbenanntes Feld"}
                         </button>
                         {field.required && (
-                          <Badge variant="outline" className="text-[10px]">
+                          <Badge variant="outline">
                             Pflicht
                           </Badge>
                         )}
                         {field.mapTo && (
-                          <Badge variant="secondary" className="text-[10px]">
+                          <Badge variant="secondary">
                             → {field.mapTo}
                           </Badge>
                         )}

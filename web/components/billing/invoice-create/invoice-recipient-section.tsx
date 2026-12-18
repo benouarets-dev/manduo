@@ -118,7 +118,7 @@ export function InvoiceRecipientSection({
           <button
             type="button"
             onClick={() => onImportQuoteItems(selectedQuote)}
-            className="inline-flex w-fit items-center gap-1 text-[11px] font-medium text-primary hover:underline"
+            className="inline-flex w-fit items-center gap-1 text-xs font-medium text-primary hover:underline"
           >
             <FileDownIcon className="size-3" />
             Positionen aus Angebot übernehmen

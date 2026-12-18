@@ -129,7 +129,7 @@ export function QuoteRecipientSection({
       </div>
 
       {isSmallBusiness && (
-        <div className="flex items-center justify-between rounded-lg bg-muted/50 px-3 py-2 text-[11px] text-muted-foreground">
+        <div className="flex items-center justify-between rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1.5">
             <LockIcon className="size-3" />
             Kleinunternehmer (§ 19 UStG)

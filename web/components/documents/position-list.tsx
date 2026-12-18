@@ -141,7 +141,7 @@ export function PositionSidebarList({
                       {row.optional && (
                         <Badge
                           variant="outline"
-                          className="shrink-0 text-[10px]"
+                          className="shrink-0"
                         >
                           Optional
                         </Badge>
@@ -151,7 +151,7 @@ export function PositionSidebarList({
                     <div className="truncate font-semibold">{title}</div>
                   )}
                   {row.articleNumber && (
-                    <div className="font-mono text-[10px] text-muted-foreground">
+                    <div className="font-mono text-xs text-muted-foreground">
                       Art.-Nr. {row.articleNumber}
                     </div>
                   )}
@@ -207,7 +207,7 @@ export function PositionSidebarList({
                 </button>
               </div>
             </div>
-            <div className="flex items-center justify-between pl-5 text-[11px] text-muted-foreground tabular-nums">
+            <div className="flex items-center justify-between pl-5 text-xs text-muted-foreground tabular-nums">
               <span className="truncate">
                 {formatDocumentQty(row.qtyMilli, row.unit)} ×{" "}
                 {formatEUR(row.priceCents)}

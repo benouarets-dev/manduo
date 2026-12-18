@@ -122,7 +122,7 @@ export function InvoiceDatesSection({
                     key={preset.days}
                     type="button"
                     onClick={() => onApplyPaymentDays(preset.days)}
-                    className={`h-7 rounded-md border px-2.5 text-[11px] font-medium transition-colors ${
+                    className={`h-7 rounded-md border px-2.5 text-xs font-medium transition-colors ${
                       active
                         ? "border-primary bg-primary text-primary-foreground shadow-xs"
                         : "bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -150,7 +150,7 @@ export function InvoiceDatesSection({
                 placeholder="14"
                 className={`${studioInputClass} pr-11 font-mono tabular-nums`}
               />
-              <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[11px] text-muted-foreground">
+              <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-muted-foreground">
                 Tage
               </span>
             </div>
@@ -225,7 +225,7 @@ export function InvoiceDatesSection({
       )}
 
       {isSmallBusiness && (
-        <div className="flex items-center justify-between rounded-lg bg-muted/50 px-3 py-2 text-[11px] text-muted-foreground">
+        <div className="flex items-center justify-between rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1.5">
             <LockIcon className="size-3" />
             Kleinunternehmer (§ 19 UStG)

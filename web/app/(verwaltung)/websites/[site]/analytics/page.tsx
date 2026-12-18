@@ -256,7 +256,7 @@ analytics.trackEvent("cta_click", { location: "hero" })`}
                           className="group flex min-w-[28px] flex-1 flex-col items-center gap-1.5"
                           title={`${point.date}: ${point.pageviews} Aufrufe, ${point.visitors} Besucher`}
                         >
-                          <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
+                          <span className="font-mono text-xs text-muted-foreground tabular-nums">
                             {point.pageviews}
                           </span>
                           <div className="flex h-24 w-full items-end rounded-t bg-muted/40">
@@ -265,7 +265,7 @@ analytics.trackEvent("cta_click", { location: "hero" })`}
                               style={{ height: `${heightPct}%` }}
                             />
                           </div>
-                          <span className="font-mono text-[10px] text-muted-foreground">
+                          <span className="font-mono text-xs text-muted-foreground">
                             {point.date.slice(5)}
                           </span>
                         </div>

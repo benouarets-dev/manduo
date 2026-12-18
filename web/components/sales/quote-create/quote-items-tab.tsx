@@ -55,7 +55,7 @@ export function QuoteItemsTab({
       action={
         <Link
           href="/articles"
-          className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground"
+          className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
         >
           <PackageIcon className="size-3" />
           Inventar

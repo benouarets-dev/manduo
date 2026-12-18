@@ -36,7 +36,7 @@ export function InvoiceFinalSettlementFields({
     <div className="flex flex-col gap-3 pt-2">
       <StudioField label="Anzurechnende Abschlagsrechnungen">
         {customerAdvances.length === 0 ? (
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Keine offenen/bezahlten Abschlagsrechnungen für diesen Kunden
             vorhanden.
           </p>
@@ -54,11 +54,11 @@ export function InvoiceFinalSettlementFields({
                       onToggleAdvance(adv.id, checked)
                     }
                   />
-                  <span className="truncate font-mono text-[11px]">
+                  <span className="truncate font-mono text-xs">
                     {adv.number}
                   </span>
                 </span>
-                <span className="shrink-0 font-mono text-[11px] tabular-nums">
+                <span className="shrink-0 font-mono text-xs tabular-nums">
                   {formatEUR(adv.grossCents)}
                 </span>
               </label>

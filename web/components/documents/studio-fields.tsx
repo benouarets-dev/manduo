@@ -53,7 +53,7 @@ export function StudioField({
         >
           <span>{label}</span>
           {optional && (
-            <span className="text-[10px] font-normal text-muted-foreground">
+            <span className="text-xs font-normal text-muted-foreground">
               optional
             </span>
           )}
@@ -62,7 +62,7 @@ export function StudioField({
         <span className="flex items-center justify-between text-xs font-medium text-muted-foreground">
           <span>{label}</span>
           {optional && (
-            <span className="text-[10px] font-normal text-muted-foreground">
+            <span className="text-xs font-normal text-muted-foreground">
               optional
             </span>
           )}
@@ -192,7 +192,7 @@ export function SearchableCombobox({
                       </div>
                       <div className="flex shrink-0 items-center gap-1.5">
                         {opt.badge && (
-                          <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                          <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
                             {opt.badge}
                           </span>
                         )}
@@ -298,7 +298,7 @@ export function StudioSidebarTabs<T extends string>({
           <TabsTrigger key={tab.id} value={tab.id}>
             {tab.label}
             {typeof tab.badge === "number" && (
-              <span className="rounded-full bg-muted px-1.5 py-0.5 font-mono text-[10px] leading-none text-muted-foreground tabular-nums">
+              <span className="rounded-full bg-muted px-1.5 py-0.5 font-mono text-[11px] leading-none text-muted-foreground tabular-nums">
                 {tab.badge}
               </span>
             )}

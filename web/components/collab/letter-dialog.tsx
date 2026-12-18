@@ -376,7 +376,7 @@ export function LetterCreateDialog({
             <FilePlus2Icon className="size-3.5" />
             Neue Seite
           </Button>
-          <span className="hidden text-[11px] text-muted-foreground tabular-nums sm:inline">
+          <span className="hidden text-xs text-muted-foreground tabular-nums sm:inline">
             Seite {Math.min(activePageIdx + 1, totalPages)} von {totalPages}
           </span>
         </div>
@@ -680,7 +680,7 @@ export function LetterCreateDialog({
                 <button
                   type="button"
                   onClick={() => removePage(pageIdx)}
-                  className="inline-flex items-center gap-1 text-[11px] text-destructive hover:underline"
+                  className="inline-flex items-center gap-1 text-xs text-destructive hover:underline"
                 >
                   <Trash2Icon className="size-3" />
                   Seite entfernen

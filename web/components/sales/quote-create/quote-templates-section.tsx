@@ -27,7 +27,7 @@ export function QuoteTemplatesSection({
       action={
         <Link
           href="/settings?tab=text-templates"
-          className="text-[11px] text-muted-foreground hover:text-foreground hover:underline"
+          className="text-xs text-muted-foreground hover:text-foreground hover:underline"
         >
           Verwalten
         </Link>
@@ -51,7 +51,7 @@ export function QuoteTemplatesSection({
             searchPlaceholder="Vorlage suchen …"
           />
         ) : (
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Noch keine Kopf-Textvorlagen angelegt.
           </p>
         )}
@@ -75,7 +75,7 @@ export function QuoteTemplatesSection({
             searchPlaceholder="Vorlage suchen …"
           />
         ) : (
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Noch keine Fuß-Textvorlagen angelegt.
           </p>
         )}
