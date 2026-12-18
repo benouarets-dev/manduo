@@ -1,5 +1,6 @@
 "use client"
 
+import { NativeSelect } from "@/components/ui/native-select"
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import {
   Building2Icon,
@@ -220,9 +221,8 @@ export function SettingsWorkspace({
 
             {/* Mobile Navigationsleiste */}
             <div className="border-b bg-background px-4 py-2.5 pr-14 md:hidden">
-              <select
+              <NativeSelect
                 aria-label="Einstellungsbereich"
-                className="h-9 w-full rounded-md border bg-background px-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-ring"
                 value={activeKey}
                 onChange={(event) =>
                   router.replace(
@@ -240,7 +240,7 @@ export function SettingsWorkspace({
                     ))}
                   </optgroup>
                 ))}
-              </select>
+              </NativeSelect>
             </div>
 
             <div className="flex-1 overflow-y-auto px-4 py-5 sm:px-8 lg:px-10 lg:py-8">

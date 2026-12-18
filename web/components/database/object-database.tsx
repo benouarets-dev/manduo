@@ -1,5 +1,6 @@
 "use client"
 
+import { NativeSelect } from "@/components/ui/native-select"
 import {
   ArrowUpDownIcon,
   CalendarIcon,
@@ -570,11 +571,11 @@ function FieldSelect({
   label: string
 }) {
   return (
-    <select
+    <NativeSelect
       aria-label={label}
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="h-8 w-full rounded-md border border-input bg-background px-2 text-sm"
+      className="w-full"
     >
       {!only && <option value="title">Name</option>}
       {properties.filter(only ?? (() => true)).map((p) => (
@@ -582,7 +583,7 @@ function FieldSelect({
           {p.name}
         </option>
       ))}
-    </select>
+    </NativeSelect>
   )
 }
 
@@ -651,11 +652,10 @@ function FilterMenu({
               setValue("")
             }}
           />
-          <select
+          <NativeSelect
             aria-label="Bedingung"
             value={op}
             onChange={(e) => setOp(e.target.value as Filter["op"])}
-            className="h-8 rounded-md border border-input bg-background px-2 text-sm"
           >
             {choice ? (
               <>
@@ -667,26 +667,24 @@ function FilterMenu({
             )}
             <option value="empty">ist leer</option>
             <option value="not_empty">ist nicht leer</option>
-          </select>
+          </NativeSelect>
           {(op === "is" || op === "is_not") && choice ? (
-            <select
+            <NativeSelect
               aria-label="Wert"
               value={value || options[0]}
               onChange={(e) => setValue(e.target.value)}
-              className="h-8 rounded-md border border-input bg-background px-2 text-sm"
             >
               {options.map((o) => (
                 <option key={o} value={o}>
                   {property?.labels?.[o] ?? o}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           ) : op === "contains" ? (
             <Input
               aria-label="Wert"
               value={value}
               onChange={(e) => setValue(e.target.value)}
-              className="h-8"
             />
           ) : null}
           <Button type="submit" size="sm">
@@ -743,7 +741,7 @@ function SortMenu({
               onChange([{ field, dir: current?.dir ?? "asc" }])
             }
           />
-          <select
+          <NativeSelect
             aria-label="Richtung"
             value={current?.dir ?? "asc"}
             onChange={(e) =>
@@ -754,11 +752,10 @@ function SortMenu({
                 },
               ])
             }
-            className="h-8 rounded-md border border-input bg-background px-2 text-sm"
           >
             <option value="asc">Aufsteigend</option>
             <option value="desc">Absteigend</option>
-          </select>
+          </NativeSelect>
           {current && (
             <Button size="sm" variant="ghost" onClick={() => onChange([])}>
               Sortierung entfernen

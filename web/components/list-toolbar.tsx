@@ -1,5 +1,6 @@
 "use client"
 
+import { NativeSelect } from "@/components/ui/native-select"
 import { SlidersHorizontalIcon, XIcon } from "lucide-react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import * as React from "react"
@@ -128,8 +129,8 @@ export function ListToolbar({
                 {filters.map(({ name, label, options }) => (
                   <label key={name} className="grid gap-1 text-sm font-medium">
                     {label}
-                    <select
-                      className="h-9 w-full rounded-md border bg-background px-2 font-normal text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                    <NativeSelect
+                      className="font-normal"
                       value={value(name)}
                       onChange={(event) =>
                         apply({ [name]: event.target.value })
@@ -147,7 +148,7 @@ export function ListToolbar({
                           {label}
                         </option>
                       ))}
-                    </select>
+                    </NativeSelect>
                   </label>
                 ))}
               </PopoverContent>
