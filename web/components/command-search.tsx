@@ -200,6 +200,7 @@ export function CommandSearch({ items }: { items: SearchItem[] }) {
                       {section}
                     </p>
                     {list.map(({ item, index }) => (
+                      // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus -- Combobox mit aria-activedescendant; der Fokus bleibt im Suchfeld
                       <div
                         key={`${item.section}:${item.href}`}
                         id={`${listId}-${index}`}

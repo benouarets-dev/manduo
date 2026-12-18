@@ -186,6 +186,7 @@ export function AssistantDock({
         )}
       </button>
 
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Escape schließt das Panel; Tastenweiche für den Inhalt */}
       <aside
         id={panelId}
         aria-label="KI-Assistent"

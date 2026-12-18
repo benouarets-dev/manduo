@@ -227,6 +227,7 @@ export function FormLivePreview({
             <p className="mt-1 text-xs text-muted-foreground">{description}</p>
           )}
 
+          {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Mausabkürzung bzw. Tastenweiche; Tastatur wählt Felder über die Feldliste */}
           <div
             className="mt-5 flex flex-col gap-4"
             onKeyDown={(e) => {
@@ -241,6 +242,7 @@ export function FormLivePreview({
             {fields.map((field, idx) => {
               const active = selectedIndex === idx
               return (
+                // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- Mausabkürzung bzw. Tastenweiche; Tastatur wählt Felder über die Feldliste
                 <div
                   key={`${field.key}-${idx}`}
                   onClick={() => onSelectField?.(idx)}
@@ -524,8 +526,7 @@ export function VisualFormBuilder({
                       setDragIdx(null)
                     }}
                     onDragEnd={() => setDragIdx(null)}
-                    onClick={() => setSelectedIdx(idx)}
-                    className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2.5 text-xs transition-colors ${
+                    className={`relative flex items-center gap-2 rounded-lg border px-3 py-2.5 text-xs transition-colors ${
                       isSelected
                         ? "border-primary bg-primary/5 ring-1 ring-primary/30"
                         : "bg-background hover:bg-muted/40"
@@ -533,13 +534,19 @@ export function VisualFormBuilder({
                   >
                     <GripVerticalIcon
                       aria-hidden
-                      className="size-4 shrink-0 cursor-grab text-muted-foreground"
+                      className="relative z-10 size-4 shrink-0 cursor-grab text-muted-foreground"
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <span className="truncate font-medium">
+                        {/* Die ganze Zeile ist per Klick wählbar, per Tastatur über diesen Knopf. */}
+                        <button
+                          type="button"
+                          aria-pressed={isSelected}
+                          onClick={() => setSelectedIdx(idx)}
+                          className="cursor-pointer truncate rounded-sm text-left font-medium outline-none after:absolute after:inset-0 after:rounded-lg after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-ring"
+                        >
                           {field.label || "Unbenanntes Feld"}
-                        </span>
+                        </button>
                         {field.required && (
                           <Badge variant="outline" className="text-[10px]">
                             Pflicht
@@ -556,15 +563,12 @@ export function VisualFormBuilder({
                       </div>
                     </div>
                     {writable && (
-                      <div
-                        className="flex items-center gap-0.5"
-                        onClick={(e) => e.stopPropagation()}
-                      >
+                      <div className="relative z-10 flex items-center gap-0.5">
                         <Button
                           type="button"
                           variant="ghost"
                           size="icon-sm"
-                          aria-label="Nach oben"
+                          aria-label={`${field.label || "Feld"} nach oben`}
                           disabled={idx === 0}
                           onClick={() => moveField(idx, idx - 1)}
                         >
@@ -574,7 +578,7 @@ export function VisualFormBuilder({
                           type="button"
                           variant="ghost"
                           size="icon-sm"
-                          aria-label="Nach unten"
+                          aria-label={`${field.label || "Feld"} nach unten`}
                           disabled={idx === fields.length - 1}
                           onClick={() => moveField(idx, idx + 1)}
                         >
@@ -584,7 +588,7 @@ export function VisualFormBuilder({
                           type="button"
                           variant="ghost"
                           size="icon-sm"
-                          aria-label="Duplizieren"
+                          aria-label={`${field.label || "Feld"} duplizieren`}
                           onClick={() => duplicateField(idx)}
                         >
                           <CopyIcon aria-hidden className="size-3.5" />
@@ -593,7 +597,7 @@ export function VisualFormBuilder({
                           type="button"
                           variant="ghost"
                           size="icon-sm"
-                          aria-label="Löschen"
+                          aria-label={`${field.label || "Feld"} löschen`}
                           disabled={fields.length <= 1}
                           onClick={() => removeField(idx)}
                         >

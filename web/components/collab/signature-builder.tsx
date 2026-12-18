@@ -622,6 +622,7 @@ export function SignatureBuilder({ readOnly }: { readOnly?: boolean }) {
               {!pdf && <Skeleton className="aspect-[210/297] w-full" />}
               {pdf &&
                 Array.from({ length: pages }, (_, i) => i + 1).map((page) => (
+                  // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- Platzieren per Klick; Tastatur nutzt die Feldliste
                   <div
                     key={page}
                     data-page={page}

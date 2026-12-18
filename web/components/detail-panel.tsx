@@ -75,6 +75,7 @@ export function Detail({
       <TooltipTrigger
         render={
           <div
+            // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Tooltip muss per Tastatur erreichbar sein
             tabIndex={0}
             className={`${layout} cursor-help rounded-md focus-visible:outline-2 focus-visible:outline-ring`}
           />

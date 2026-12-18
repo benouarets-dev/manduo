@@ -280,6 +280,7 @@ function Editor({
     }
     case "date":
       return (
+        // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Tastenweiche für die enthaltenen Felder
         <div
           className="py-0.5"
           onKeyDown={(e) => e.key === "Escape" && onCancel()}
@@ -430,6 +431,7 @@ function Choices({
   onDone: () => void
 }) {
   return (
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Tastenweiche für die enthaltenen Felder
     <div
       className="flex flex-wrap items-center gap-1 rounded-md border bg-popover p-1.5 shadow-lg"
       onKeyDown={(e) => e.key === "Escape" && onDone()}

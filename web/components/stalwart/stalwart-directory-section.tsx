@@ -444,6 +444,7 @@ export function StalwartDirectorySection({
                   mb.package ? (
                     <Tooltip key="contract">
                       <TooltipTrigger
+                        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Tooltip muss per Tastatur erreichbar sein
                         render={<span tabIndex={0} className="font-medium" />}
                       >
                         {mb.package.name}

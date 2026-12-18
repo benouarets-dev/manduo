@@ -244,6 +244,7 @@ function PdfPreview({
       </div>
       <div
         ref={container}
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Scrollbereich muss per Tastatur erreichbar sein
         tabIndex={0}
         aria-label="PDF-Vorschau"
         aria-busy={!ready && !failed}

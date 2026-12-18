@@ -1312,6 +1312,7 @@ export function InvoiceCreateDialog({
                     dragIndex !== null &&
                     dragIndex !== idx
                   return (
+                    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- Mausabkürzung; Tastatur nutzt Bearbeiten- und Sortierknöpfe der Zeile
                     <div
                       key={row.rowKey}
                       draggable
@@ -1346,6 +1347,7 @@ export function InvoiceCreateDialog({
                     >
                       <div className="flex items-start justify-between gap-1.5">
                         <div className="flex min-w-0 items-start gap-1.5">
+                          {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- Mausabkürzung; Tastatur nutzt Bearbeiten- und Sortierknöpfe der Zeile */}
                           <span
                             title="Ziehen zum Umsortieren"
                             onClick={(e) => e.stopPropagation()}
@@ -1366,6 +1368,7 @@ export function InvoiceCreateDialog({
                             )}
                           </div>
                         </div>
+                        {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- Mausabkürzung; Tastatur nutzt Bearbeiten- und Sortierknöpfe der Zeile */}
                         <div
                           className="flex shrink-0 items-center gap-0.5"
                           onClick={(e) => e.stopPropagation()}
@@ -1593,6 +1596,7 @@ export function InvoiceCreateDialog({
                       dragIndex !== null &&
                       dragIndex !== idx
                     return (
+                      // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- Mausabkürzung; Tastatur nutzt Bearbeiten- und Sortierknöpfe der Zeile
                       <div
                         key={row.rowKey}
                         draggable
@@ -1624,6 +1628,7 @@ export function InvoiceCreateDialog({
                           isDragTarget ? "border-t-2 border-border" : ""
                         } ${dragIndex === idx ? "opacity-45" : ""}`}
                       >
+                        {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- Mausabkürzung; Tastatur nutzt Bearbeiten- und Sortierknöpfe der Zeile */}
                         <span
                           title="Ziehen zum Umsortieren"
                           onClick={(e) => e.stopPropagation()}
@@ -1666,7 +1671,7 @@ export function InvoiceCreateDialog({
                             removeRow(idx)
                           }}
                           aria-label={`Position ${idx + 1} entfernen`}
-                          className="no-print absolute top-1.5 -right-7 grid size-6 place-items-center rounded text-slate-500 opacity-0 transition-opacity group-hover/row:opacity-100 focus-visible:opacity-100 hover:bg-destructive-tint hover:text-destructive"
+                          className="no-print absolute top-1.5 -right-7 grid size-6 place-items-center rounded text-slate-500 opacity-0 transition-opacity group-hover/row:opacity-100 hover:bg-destructive-tint hover:text-destructive focus-visible:opacity-100"
                         >
                           <Trash2Icon className="size-3.5" />
                         </button>

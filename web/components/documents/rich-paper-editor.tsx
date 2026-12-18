@@ -316,6 +316,7 @@ export function RichFormatToolbar({
   }
 
   return (
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Hält die Textauswahl beim Klick auf Werkzeuge; der Editor selbst ist fokussierbar
     <div
       className="no-print flex flex-wrap items-center gap-0.5"
       onMouseDown={(e) => e.preventDefault()}
@@ -373,6 +374,7 @@ export function RichFormatToolbar({
           <PaletteIcon className="size-3.5" />
         </button>
         {colorsOpen && (
+          // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Hält die Textauswahl beim Klick auf Werkzeuge; der Editor selbst ist fokussierbar
           <div
             className="absolute top-full left-0 z-50 mt-1.5 flex items-center gap-1.5 rounded-lg border bg-popover p-2 shadow-lg"
             onMouseDown={(e) => e.preventDefault()}
@@ -552,6 +554,7 @@ export function RichPaperEditor({
         </div>
       )}
 
+      {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- Hält die Textauswahl beim Klick auf Werkzeuge; der Editor selbst ist fokussierbar */}
       <div
         ref={assignRef}
         data-rich-root="true"
