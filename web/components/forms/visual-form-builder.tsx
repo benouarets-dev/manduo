@@ -534,7 +534,7 @@ export function VisualFormBuilder({
                   >
                     <GripVerticalIcon
                       aria-hidden
-                      className="relative z-10 size-4 shrink-0 cursor-grab text-muted-foreground"
+                      className="relative z-10 size-4 shrink-0 cursor-grab text-muted-foreground pointer-coarse:hidden"
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">

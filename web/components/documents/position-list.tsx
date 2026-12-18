@@ -130,7 +130,7 @@ export function PositionSidebarList({
                 <span
                   title="Ziehen zum Umsortieren"
                   onClick={(e) => e.stopPropagation()}
-                  className="mt-0.5 cursor-grab text-muted-foreground/70 hover:text-foreground active:cursor-grabbing"
+                  className="mt-0.5 cursor-grab text-muted-foreground/70 hover:text-foreground active:cursor-grabbing pointer-coarse:hidden"
                 >
                   <GripVerticalIcon className="size-3.5" />
                 </span>

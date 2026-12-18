@@ -109,7 +109,7 @@ Ziel: „Alles irgendwie möglich“ auch am Handy (PRODUCT.md).
 - [x] Breite Tabellen am Handy als Karten (alle `DataTable`s unter 640 px: Titel, beschriftete Felder, Aktionen oben rechts, Checkbox links; explizite ARIA-Rollen für VoiceOver). Live geprüft: Kontakte, Rechnungen, Artikel, Angebote, Portal – kein waagerechter Überlauf, axe ohne Befund
 - [x] Angebots- und Rechnungsdialog am Handy: hatte schon Schritte (Steuerung/Dokument, Reiter); live gefunden und behoben: Summe und Speichern waren nur in der Dokumentansicht sichtbar, jetzt in beiden
 - [x] Untere Aktionsleiste auf Detailseiten: live geprüft und verworfen – Detailseiten sind kurz (≈ 1,5 Bildschirme), die Hauptaktion steht direkt unter dem Titel, „Details“ schwebt bereits unten
-- [ ] Ziehen-und-Ablegen am Touchscreen (Board, Positionen) prüfen
+- [x] Ziehen am Touchscreen: Projekt-Board per dnd-kit (Halten 0,2 s, dann ziehen); Positionen, Formularfelder und Datenbank-Board nutzen natives Ziehen, das iPhones nicht können – dort führen Hoch/Runter-Knöpfe bzw. die (jetzt sichtbare) Spaltenwahl; nutzlose Ziehgriffe auf Touch ausgeblendet
 - [ ] **Ergebnis:** Kernabläufe auf iPhone und Android einmal komplett durchgeführt
 
 ## I5 – Leistung
