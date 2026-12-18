@@ -379,3 +379,24 @@
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
+
+/* iOS vergrößert die Seite beim Antippen eines Felds mit weniger als 16 px Schrift und
+   bleibt danach gezoomt. Auf Touch-Handys haben Eingaben daher mindestens 16 px; am
+   Desktop und Tablet bleibt die kompakte Schrift. Bewusst außerhalb der Layer, damit
+   es auch gegen Schrift-Utilities am Feld gilt. Editierbare Dokumentflächen sind
+   ausgenommen, ihre Schriftgröße gehört zum Dokument. */
+@media (pointer: coarse) and (max-width: 767px) {
+  input:not(
+    [type="checkbox"],
+    [type="radio"],
+    [type="range"],
+    [type="color"],
+    [type="file"],
+    [type="button"],
+    [type="submit"]
+  ),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
