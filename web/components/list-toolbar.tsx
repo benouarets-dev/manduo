@@ -58,6 +58,15 @@ export function ListToolbar({
   const value = (name: string) => searchParams.get(fieldName(param, name)) ?? ""
   const activeFilters = filters.filter(({ name }) => value(name) !== "")
 
+  // Ändert sich die Suche von außen (Zurück, Ansicht, Löschen), zieht das Feld nach.
+  // Kein Neuaufbau per key: Nach Enter bliebe der Fokus sonst nicht im Feld.
+  const search = React.useRef<HTMLInputElement>(null)
+  const query = value("q")
+  React.useEffect(() => {
+    const input = search.current
+    if (input && input.value.trim() !== query) input.value = query
+  }, [query])
+
   function apply(changes: Record<string, string>) {
     const params = new URLSearchParams(searchParams)
     for (const [name, next] of Object.entries(changes)) {
@@ -83,7 +92,7 @@ export function ListToolbar({
         }}
       >
         <SearchField
-          key={value("q")}
+          ref={search}
           name="q"
           defaultValue={value("q")}
           placeholder={placeholder}
