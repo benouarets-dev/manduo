@@ -199,7 +199,7 @@ function TicketAssignment({
         return
       }
       toast.success(
-        ticketId ? "E-Mail dem Ticket zugeordnet" : "Zuordnung gelöst"
+        ticketId ? "E-Mail dem Ticket zugeordnet." : "Zuordnung gelöst."
       )
       if (!ticketId) setChoice(null)
     })

@@ -543,7 +543,7 @@ export function PortalJobs({
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label="PDF öffnen"
+                aria-label="PDF öffnen (neuer Tab)"
                 nativeButton={false}
                 render={
                   <a

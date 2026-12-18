@@ -1,5 +1,6 @@
 "use client"
 
+import { NewTabHint } from "@/components/new-tab-hint"
 import { ChevronDownIcon, ExternalLinkIcon } from "lucide-react"
 
 import { EventTypeDialog } from "@/components/booking/event-type-dialog"
@@ -24,7 +25,9 @@ export function BookingHeaderActions({
   calendars?: OutlookCalendar[]
   members?: Member[]
 }) {
+  // Inhalt und Hinweis auf den neuen Tab stehen an den beiden Verwendungsstellen.
   const bookingPage = (
+    // eslint-disable-next-line manduo/new-tab-hint -- siehe Verwendungsstellen
     <a href={`/book/${tenantSlug}`} target="_blank" rel="noreferrer" />
   )
   if (!writable) {
@@ -32,6 +35,7 @@ export function BookingHeaderActions({
       <Button variant="outline" nativeButton={false} render={bookingPage}>
         <ExternalLinkIcon aria-hidden />
         Buchungsseite öffnen
+        <NewTabHint />
       </Button>
     )
   }
@@ -60,6 +64,7 @@ export function BookingHeaderActions({
           <DropdownMenuLinkItem render={bookingPage}>
             <ExternalLinkIcon aria-hidden className="size-4" />
             Buchungsseite öffnen
+            <NewTabHint />
           </DropdownMenuLinkItem>
         </DropdownMenuContent>
       </DropdownMenu>

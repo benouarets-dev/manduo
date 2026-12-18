@@ -36,7 +36,7 @@ export function resolveBookingWebsiteHref(
 
 export function BookingWebsiteIcon({ href }: { href: string }) {
   return (
-    <IconTip label="Website öffnen">
+    <IconTip label="Website öffnen (neuer Tab)">
       <Button
         variant="outline"
         size="icon-sm"

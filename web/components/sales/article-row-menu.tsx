@@ -66,7 +66,7 @@ export function ArticleRowMenu({
       if (state.error) toast.error(state.error)
       else
         toast.success(
-          archive ? "Artikel archiviert" : "Artikel wiederhergestellt"
+          archive ? "Artikel archiviert." : "Artikel wiederhergestellt."
         )
     })
 

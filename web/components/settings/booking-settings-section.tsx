@@ -1,3 +1,4 @@
+import { NewTabHint } from "@/components/new-tab-hint"
 import { ExternalLinkIcon } from "lucide-react"
 
 import { ActionForm } from "@/components/action-form"
@@ -76,6 +77,7 @@ export function BookingSettingsSection({
                 }
               >
                 <ExternalLinkIcon aria-hidden className="size-3.5" />
+                <NewTabHint />
                 Öffnen
               </Button>
             </div>

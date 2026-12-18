@@ -1632,6 +1632,7 @@ export function InvoiceCreateDialog({
                         <span
                           title="Ziehen zum Umsortieren"
                           onClick={(e) => e.stopPropagation()}
+                          // eslint-disable-next-line manduo/hover-reveal-focus -- reiner Ziehgriff, nicht fokussierbar; Sortieren per Knopf
                           className="no-print absolute top-2.5 -left-6 cursor-grab rounded p-0.5 text-slate-400 opacity-0 transition-opacity group-hover/row:opacity-100 hover:text-slate-700 active:cursor-grabbing"
                         >
                           <GripVerticalIcon className="size-3.5" />

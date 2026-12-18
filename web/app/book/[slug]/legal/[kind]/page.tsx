@@ -1,3 +1,4 @@
+import { NewTabHint } from "@/components/new-tab-hint"
 import { ArrowLeftIcon, ExternalLinkIcon } from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
@@ -49,6 +50,7 @@ export default async function Page({
           >
             Auf der Website öffnen
             <ExternalLinkIcon aria-hidden className="size-3.5" />
+            <NewTabHint />
           </a>
         ) : (
           <LegalMarkdown text={item.content} />

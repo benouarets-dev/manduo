@@ -1,3 +1,4 @@
+import { NewTabHint } from "@/components/new-tab-hint"
 import {
   DownloadIcon,
   ExternalLinkIcon,
@@ -147,7 +148,8 @@ export function DocuSealSubmissionsSection({
                           className="inline-flex items-center gap-0.5 text-link hover:underline"
                         >
                           Signatur öffnen
-                          <ExternalLinkIcon className="size-3" />
+                          <ExternalLinkIcon aria-hidden className="size-3" />
+                          <NewTabHint />
                         </a>
                       )}
                   </div>
@@ -238,7 +240,7 @@ export function DocuSealSubmissionsSection({
                 )}
                 {sub.hasAuditLog && (
                   <>
-                    <IconTip label="Audit-Protokoll ansehen">
+                    <IconTip label="Audit-Protokoll ansehen (neuer Tab)">
                       <Button
                         variant="ghost"
                         size="icon-sm"

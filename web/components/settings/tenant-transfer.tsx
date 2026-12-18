@@ -138,7 +138,7 @@ export function TenantTransferImport() {
         return
       }
       toast.success(
-        `„${body?.tenant ?? "Mandant"}“ übernommen (${(body?.rows ?? 0).toLocaleString("de-DE")} Datensätze)`
+        `„${body?.tenant ?? "Mandant"}“ übernommen (${(body?.rows ?? 0).toLocaleString("de-DE")} Datensätze).`
       )
       // Der Mandant hat jetzt die IDs aus dem Archiv; alles frisch vom Server holen.
       router.replace("/")

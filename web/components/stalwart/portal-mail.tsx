@@ -1,3 +1,4 @@
+import { NewTabHint } from "@/components/new-tab-hint"
 import {
   ExternalLinkIcon,
   GlobeIcon,
@@ -77,6 +78,7 @@ export function PortalMail({
               }
             >
               <ExternalLinkIcon aria-hidden />
+              <NewTabHint />
               Webmail öffnen
             </Button>
           )}

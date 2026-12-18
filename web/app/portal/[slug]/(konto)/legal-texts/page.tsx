@@ -1,3 +1,4 @@
+import { NewTabHint } from "@/components/new-tab-hint"
 import { ExternalLinkIcon, ScaleIcon } from "lucide-react"
 import type { Metadata } from "next"
 
@@ -43,6 +44,7 @@ export default async function Page() {
                   aria-hidden
                   className="size-3.5 text-muted-foreground"
                 />
+                <NewTabHint />
               </a>
             ) : item ? (
               <details

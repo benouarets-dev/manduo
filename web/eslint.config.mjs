@@ -3,6 +3,8 @@ import nextVitals from "eslint-config-next/core-web-vitals"
 import nextTs from "eslint-config-next/typescript"
 import jsxA11y from "eslint-plugin-jsx-a11y"
 
+import manduo from "./eslint-rules/manduo.mjs"
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -34,6 +36,47 @@ const eslintConfig = defineConfig([
             "RadioGroupItem",
             "FieldSelect",
           ],
+        },
+      ],
+    },
+  },
+  // Eigene Regeln für Muster, die wir bei der Überarbeitung von Hand korrigiert haben.
+  {
+    files: ["**/*.{js,jsx,ts,tsx}"],
+    plugins: { manduo },
+    rules: {
+      "manduo/hover-reveal-focus": "error",
+      "manduo/new-tab-hint": "error",
+      "manduo/toast-punctuation": "error",
+      // Browser-Dialoge sind nicht gestaltbar, blockieren und sind schlecht zugänglich.
+      "no-restricted-globals": [
+        "error",
+        {
+          name: "prompt",
+          message: "Eigenes Eingabefeld (Popover/Dialog) statt window.prompt.",
+        },
+        {
+          name: "confirm",
+          message: "AlertDialog bzw. ConfirmButton statt window.confirm.",
+        },
+        { name: "alert", message: "toast oder Alert statt window.alert." },
+      ],
+      "no-restricted-properties": [
+        "error",
+        {
+          object: "window",
+          property: "prompt",
+          message: "Eigenes Eingabefeld (Popover/Dialog) statt window.prompt.",
+        },
+        {
+          object: "window",
+          property: "confirm",
+          message: "AlertDialog bzw. ConfirmButton statt window.confirm.",
+        },
+        {
+          object: "window",
+          property: "alert",
+          message: "toast oder Alert statt window.alert.",
         },
       ],
     },

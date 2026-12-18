@@ -1,5 +1,6 @@
 "use client"
 
+import { NewTabHint } from "@/components/new-tab-hint"
 import {
   DownloadIcon,
   EllipsisIcon,
@@ -124,6 +125,7 @@ export function LetterRowMenu({
               }
             >
               <EyeIcon aria-hidden /> PDF ansehen
+              <NewTabHint />
             </DropdownMenuLinkItem>
             <DropdownMenuLinkItem render={<a href={pdf} download />}>
               <DownloadIcon aria-hidden /> PDF herunterladen

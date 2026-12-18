@@ -1,3 +1,4 @@
+import { NewTabHint } from "@/components/new-tab-hint"
 import Link from "next/link"
 import {
   CalendarClockIcon,
@@ -191,6 +192,7 @@ export default async function Page({ searchParams }: PageProps<"/bookings">) {
                           className="text-xs text-link hover:underline"
                         >
                           Teams-Besprechung
+                          <NewTabHint />
                         </a>
                       ) : (
                         b.location && (
@@ -345,6 +347,7 @@ export default async function Page({ searchParams }: PageProps<"/bookings">) {
                   >
                     /book/{me.tenantSlug}/{ev.slug}
                     <ExternalLinkIcon aria-hidden className="size-3" />
+                    <NewTabHint />
                   </a>,
                   <Badge key="s" variant={ev.active ? "success" : "outline"}>
                     {ev.active ? "Aktiv" : "Inaktiv"}

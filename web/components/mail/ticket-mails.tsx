@@ -56,7 +56,7 @@ export function TicketMails({
         toast.error(state.error ?? "Zuordnung fehlgeschlagen.")
         return
       }
-      toast.success(ticket ? "E-Mail zugeordnet" : "Zuordnung gelöst")
+      toast.success(ticket ? "E-Mail zugeordnet." : "Zuordnung gelöst.")
       setOpen(false)
       setChoice(null)
     })

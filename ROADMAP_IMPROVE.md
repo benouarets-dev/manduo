@@ -60,7 +60,7 @@ Wartet auf das neue devcmd-Testfeature; bis dahin keine Dev-Server und kein Coli
 Ziel: Was wir von Hand gefunden haben, soll nicht wiederkommen.
 
 - [x] `eslint-plugin-jsx-a11y` (empfohlene Regeln) eingeschaltet; 153 Befunde abgebaut: Fehlalarme durch eigene Bausteine per Konfiguration, bewusste Muster mit begründeter Ausnahme, echte Lücke im Formular-Baukasten behoben
-- [ ] Eigene Lint-Regeln für Projektkonventionen: kein `window.prompt/confirm/alert`, kein `opacity-0` + `group-hover` ohne Fokus-Variante, `target="_blank"` nur mit `NewTabHint`, Meldungen enden mit Punkt
+- [x] Eigene Lint-Regeln (`web/eslint-rules/manduo.mjs`): kein `window.prompt/confirm/alert`, Hover-Aktionen nur mit Fokus-Variante, `target="_blank"` nur mit `rel` und `NewTabHint`, Meldungen enden mit Satzzeichen; 17 Altfälle behoben
 - [ ] axe-Test als Playwright-Suite im Repo (heute nur im Scratchpad) mit festen Routen und Testdaten
 - [ ] Kontrast-Prüfung der Design-Tokens (hell und dunkel) als Unit-Test
 - [ ] ⏸️ CI-Lauf (Typecheck, Lint, Go-Tests, axe) – vorerst bewusst keine Pipeline

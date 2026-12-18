@@ -1,5 +1,6 @@
 "use client"
 
+import { NewTabHint } from "@/components/new-tab-hint"
 import { FieldScope } from "@/components/ui/field-scope"
 import {
   ExternalLinkIcon,
@@ -344,7 +345,8 @@ export function CustomerStalwartSection({
                   />
                 }
               >
-                <ExternalLinkIcon className="size-4" />
+                <ExternalLinkIcon aria-hidden className="size-4" />
+                <NewTabHint />
                 Webmail öffnen
               </Button>
             )}

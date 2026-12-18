@@ -32,6 +32,7 @@ export function ConfirmAction({
   variant = "outline",
   size,
   confirmVariant = "destructive",
+  className,
 }: {
   children: React.ReactNode
   /** Was passiert, in einem Satz. */
@@ -44,6 +45,7 @@ export function ConfirmAction({
   variant?: ButtonProps["variant"]
   size?: ButtonProps["size"]
   confirmVariant?: ButtonProps["variant"]
+  className?: string
 }) {
   const [open, setOpen] = React.useState(false)
   return (
@@ -54,6 +56,7 @@ export function ConfirmAction({
             type="button"
             variant={variant}
             size={size}
+            className={className}
             disabled={pending}
           />
         }

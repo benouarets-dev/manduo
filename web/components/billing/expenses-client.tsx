@@ -1,5 +1,6 @@
 "use client"
 
+import { NewTabHint } from "@/components/new-tab-hint"
 import {
   ArrowDownLeftIcon,
   ArrowUpRightIcon,
@@ -252,6 +253,7 @@ export function ExpensesClient({
                         }
                       >
                         <PaperclipIcon aria-hidden /> Beleg öffnen
+                        <NewTabHint />
                       </DropdownMenuLinkItem>
                     )}
                     {canBill && (

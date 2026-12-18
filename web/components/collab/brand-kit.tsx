@@ -1,3 +1,4 @@
+import { NewTabHint } from "@/components/new-tab-hint"
 import {
   DownloadIcon,
   FileIcon,
@@ -500,6 +501,7 @@ function BrandCard({
             className="truncate text-sm text-link hover:underline"
           >
             {item.data.source}
+            <NewTabHint />
           </a>
         )}
         {item.data.notes && (

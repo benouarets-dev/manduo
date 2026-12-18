@@ -1,5 +1,6 @@
 "use client"
 
+import { ConfirmAction } from "@/components/confirm-action"
 import { KeyRoundIcon, PlayIcon, Trash2Icon } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useId, useState, useTransition } from "react"
@@ -78,17 +79,13 @@ export function FlowActions({
       <Button variant="outline" onClick={() => setRunOpen(true)}>
         <PlayIcon aria-hidden /> Testlauf
       </Button>
-      <Button
-        variant="outline"
-        disabled={pending}
-        onClick={() =>
+      <ConfirmAction
+        title="Zugangsdaten erneuern?"
+        confirm="Ein neues Geheimnis wird erzeugt. Die bisherigen Zugangsdaten und eine bestehende Webhook-Adresse werden ungültig."
+        confirmLabel="Neu erzeugen"
+        pending={pending}
+        onConfirm={() =>
           startTransition(async () => {
-            if (
-              !window.confirm(
-                "Neues Geheimnis erzeugen? Die bisherigen Zugangsdaten und eine bestehende Webhook-Adresse werden ungültig."
-              )
-            )
-              return
             const result = await rotateAutomationCredentials(flow.id)
             if (!result.ok) toast.error(result.error)
             else
@@ -100,7 +97,7 @@ export function FlowActions({
         }
       >
         <KeyRoundIcon aria-hidden /> Zugangsdaten erneuern
-      </Button>
+      </ConfirmAction>
       <Button
         variant="ghost"
         size="icon"

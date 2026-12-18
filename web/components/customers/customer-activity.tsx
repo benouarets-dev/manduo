@@ -1,5 +1,6 @@
 "use client"
 
+import { ConfirmAction } from "@/components/confirm-action"
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -286,23 +287,16 @@ export function CustomerActivity({
                           >
                             Bearbeiten
                           </Button>
-                          <Button
-                            type="button"
+                          <ConfirmAction
                             variant="ghost"
                             size="xs"
                             className="text-muted-foreground"
-                            onClick={() => {
-                              if (
-                                window.confirm(
-                                  "Eintrag aus der Kontakthistorie löschen?"
-                                )
-                              ) {
-                                void removeNote(note)
-                              }
-                            }}
+                            title="Eintrag löschen?"
+                            confirm="Der Eintrag wird aus der Kontakthistorie entfernt."
+                            onConfirm={() => void removeNote(note)}
                           >
                             Löschen
-                          </Button>
+                          </ConfirmAction>
                         </div>
                       )}
                     </div>
