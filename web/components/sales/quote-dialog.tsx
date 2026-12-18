@@ -16,7 +16,10 @@ import {
   reorderList,
   StudioSidebarTabs,
 } from "@/components/documents/studio-controls"
-import { usePositionDrag } from "@/components/documents/position-list"
+import {
+  usePositionDrag,
+  makeRowKey,
+} from "@/components/documents/position-list"
 import { IdempotencyKey } from "@/components/idempotency-key"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -195,6 +198,7 @@ export function QuoteDialog({
     setItems((prev) => [
       ...prev,
       {
+        rowKey: makeRowKey(article.id),
         articleId: article.id,
         articleNumber: article.number,
         description: desc,
@@ -560,7 +564,7 @@ export function QuoteDialog({
       >
         {editingPositionIdx !== null && editingRow && (
           <PositionEditDialog
-            key={`quote-pos-${editingPositionIdx}-${editingRow.articleId}`}
+            key={`quote-pos-${editingRow.rowKey}`}
             open={true}
             onOpenChange={(next) => {
               if (!next) setEditingPositionIdx(null)

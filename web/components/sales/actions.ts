@@ -15,7 +15,7 @@ import {
 } from "@/lib/api"
 import type { components } from "@/lib/api-schema"
 import type { FormState } from "@/lib/form"
-import { parseDecimal } from "@/lib/money"
+import { divRound, parseDecimal } from "@/lib/money"
 import { idempotency, read, submit } from "@/lib/submit"
 import type { ItemInput } from "./items-field"
 
@@ -75,8 +75,18 @@ function parseItems(json: string): QuoteItem[] | string {
       return `Position ${index + 1}: Bitte Menge und Preis mit Komma angeben, zum Beispiel 1.250,50.`
     }
     const discount = parseDecimal(row.discountValue?.trim() || "0", 2)
-    if (discount === null) {
+    if (discount === null || discount < 0) {
       return `Position ${index + 1}: Bitte einen gültigen Rabatt angeben.`
+    }
+    if (row.discountMode === "percent" && discount > 10000) {
+      return `Position ${index + 1}: Der Rabatt darf höchstens 100 % betragen.`
+    }
+    if (
+      row.discountMode !== "percent" &&
+      discount >
+        Number(divRound(BigInt(quantityMilli) * BigInt(priceCents), 1000n))
+    ) {
+      return `Position ${index + 1}: Der Rabatt ist höher als der Positionsbetrag.`
     }
     items.push({
       articleId,

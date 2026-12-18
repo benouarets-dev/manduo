@@ -1,3 +1,4 @@
+import { makeRowKey } from "@/components/documents/position-list"
 import type { Article, Quote } from "@/lib/api"
 import { splitItemTitleAndDescription } from "@/lib/item-description"
 import {
@@ -11,6 +12,8 @@ import {
 } from "@/lib/money"
 
 export type StudioQuoteRow = {
+  /** Nur im Dialog: stabiler Schlüssel für Liste, Papier und Bearbeiten-Dialog. */
+  rowKey: string
   articleId: string
   articleNumber?: string
   description: string
@@ -30,11 +33,12 @@ export function initialStudioRows(
   isSmallBusiness: boolean
 ): StudioQuoteRow[] {
   if (quote?.items && quote.items.length > 0) {
-    return quote.items.map((item) => {
+    return quote.items.map((item, i) => {
       const matched = articles.find(
         (a) => a.id === item.articleId || item.description.startsWith(a.name)
       )
       return {
+        rowKey: makeRowKey(`init-${i}`),
         articleId: item.articleId || matched?.id || "",
         articleNumber: matched?.number,
         description: item.description,
@@ -61,15 +65,21 @@ export function computeQuoteTotals(
   discount: string
 ) {
   const parsedRows = items.map((item) => {
-    const qty = parseDecimal(item.quantity || "0", 3) ?? 0
-    const price = parseDecimal(item.price || "0", 2) ?? 0
-    const discount = parseDecimal(item.discountValue || "0", 2) ?? 0
+    const qty = Math.max(0, parseDecimal(item.quantity || "0", 3) ?? 0)
+    const price = Math.max(0, parseDecimal(item.price || "0", 2) ?? 0)
+    const discount = Math.max(
+      0,
+      parseDecimal(item.discountValue || "0", 2) ?? 0
+    )
+    // Wie bei der Rechnung: Rabatt höchstens 100 % bzw. der Positionsbetrag, damit
+    // die Vorschau nie negativ wird. Beim Speichern meldet actions.ts den Fehler.
+    const base = Number(divRound(BigInt(qty) * BigInt(price), 1000n))
     const priceLine = {
       quantityMilli: qty,
       priceCents: price,
       ...(item.discountMode === "percent"
-        ? { discountPercent: discount }
-        : { discountCents: discount }),
+        ? { discountPercent: Math.min(10000, discount) }
+        : { discountCents: Math.min(base, discount) }),
     }
     const effectiveRate = isSmallBusiness ? 0 : item.taxRate
     const { title: itemTitle, description: itemDesc } =

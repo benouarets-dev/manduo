@@ -77,6 +77,7 @@ Ziel: Gleiche Aufgabe, gleicher Baustein. Heute gibt es viele Eigenbauten mit ei
 - [ ] Schriftgrößen unter 12 px (121 Stellen) prüfen: 46 × 11 px in 22 App-Dateien auf 12 px angehoben; offen sind 10-px-Zähler/Kürzel und die Seitenleisten von Angebot, Rechnung und Brief (gemischt mit Papier)
 - [x] Positionslisten von Angebot und Rechnung zusammengeführt (`components/documents/position-list.tsx`, `divRound` nur noch in `lib/money.ts`); rund 400 Zeilen weniger. Zeilen- und Steuerberechnung bleiben bewusst getrennt, sie rechnen inhaltlich verschieden
 - [x] Sehr große Dateien aufgeteilt: zehn Komponenten über 1000 Zeilen in Abschnittsmodule zerlegt (z. B. `billing/invoice-create/`, `sales/quote-create/`), keine Datei mehr über 1000 Zeilen; Exporte und Importpfade unverändert
+- [x] Angebot an Rechnung angeglichen (beim Aufteilen gefunden): Positionsrabatt begrenzt und beim Speichern verständlich gemeldet, stabile Zeilenschlüssel, Rabatt in der Seitenleiste sichtbar
 - [ ] **Ergebnis:** DESIGN.md beschreibt jeden Baustein; neue Seiten brauchen keine Eigenbauten
 
 ## I3 – Abläufe und Rückmeldungen

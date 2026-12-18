@@ -1,3 +1,4 @@
+import { makeRowKey } from "@/components/documents/position-list"
 import type { Article, Invoice, Quote } from "@/lib/api"
 import { splitItemTitleAndDescription } from "@/lib/item-description"
 import { centsToInput, divRound, milliToInput, parseDecimal } from "@/lib/money"
@@ -15,9 +16,7 @@ export type StudioInvoiceRow = {
   taxRate: number
 }
 
-export function makeRowKey(seed?: string): string {
-  return `${seed ?? "row"}-${Math.random().toString(36).slice(2, 9)}`
-}
+export { makeRowKey }
 
 /** Startpositionen aus einem vorhandenen Rechnungsentwurf. */
 export function initialStudioRows(

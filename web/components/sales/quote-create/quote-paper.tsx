@@ -169,7 +169,7 @@ export function QuotePaper({
             >
               {slice.rows.map(({ item: row, globalIndex: idx }) => (
                 <PaperPositionRow
-                  key={`${row.articleId}-${idx}`}
+                  key={row.rowKey}
                   idx={idx}
                   title={row.itemTitle}
                   description={row.itemDesc}

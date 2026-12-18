@@ -18,6 +18,11 @@ import {
 import { Badge } from "@/components/ui/badge"
 import type { Article } from "@/lib/api"
 
+/** Stabiler Schlüssel je Position (bleibt beim Umsortieren an der Zeile). */
+export function makeRowKey(seed?: string): string {
+  return `${seed ?? "row"}-${Math.random().toString(36).slice(2, 9)}`
+}
+
 /** Ziehen-zum-Umsortieren-Zustand, gemeinsam für Seitenleiste und Papier. */
 export type PositionDrag = {
   dragIndex: number | null

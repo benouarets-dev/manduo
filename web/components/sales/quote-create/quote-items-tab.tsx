@@ -66,12 +66,13 @@ export function QuoteItemsTab({
 
       <PositionSidebarList
         positions={items.map((row, idx) => ({
-          key: `${row.articleId}-${idx}`,
+          key: row.rowKey,
           title: parsedRows[idx]?.itemTitle || row.description.split("\n")[0],
           articleNumber: row.articleNumber,
           qtyMilli: Math.max(0, parseDecimal(row.quantity || "0", 3) ?? 0),
           unit: row.unit,
           priceCents: parsedRows[idx]?.priceCents ?? 0,
+          discountCents: parsedRows[idx]?.lineDiscount ?? 0,
           lineNet: parsedRows[idx]?.lineNet ?? 0,
           optional: row.optional,
         }))}
@@ -80,6 +81,7 @@ export function QuoteItemsTab({
         onMove={onMove}
         onRemove={onRemove}
         showOptional
+        editIncludesDiscount
       />
       <StudioField
         label="Angebotsrabatt netto (€)"
