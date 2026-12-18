@@ -74,6 +74,51 @@ export function SelectAllCheckbox({ ids }: { ids: string[] }) {
   )
 }
 
+/** Aktuelle Auswahl der umgebenden `BulkSelection` (oder `null` außerhalb). */
+export function useBulkSelection() {
+  return React.useContext(BulkContext)
+}
+
+/**
+ * Rahmen einer Sammelleiste: sagt die Auswahl an (die Ansage bleibt immer
+ * eingehängt), zeigt die Anzahl, die Aktionen und „Auswahl aufheben“.
+ */
+export function BulkBarFrame({
+  noun,
+  children,
+}: {
+  /** Einzahl und Mehrzahl, etwa ["Kunde", "Kunden"]. */
+  noun: [string, string]
+  children: React.ReactNode
+}) {
+  const bulk = React.useContext(BulkContext)
+  if (!bulk) return null
+  const n = bulk.selected.size
+  const name = n === 1 ? noun[0] : noun[1]
+  const status = (
+    <span role="status" className="sr-only">
+      {n > 0 ? `${n} ${name} ausgewählt` : ""}
+    </span>
+  )
+  if (n === 0) return <>{status}</>
+  return (
+    <>
+      {status}
+      <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-sm">
+        <span aria-hidden className="font-medium tabular-nums">
+          {n} {name} ausgewählt
+        </span>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          {children}
+          <Button size="sm" variant="ghost" onClick={bulk.clear}>
+            <XIcon aria-hidden /> Auswahl aufheben
+          </Button>
+        </div>
+      </div>
+    </>
+  )
+}
+
 /**
  * Leiste mit Sammelaktionen, sichtbar sobald etwas ausgewählt ist. Archivieren lässt sich über
  * den Hinweis rückgängig machen.
@@ -92,17 +137,9 @@ export function BulkBar({
   const bulk = React.useContext(BulkContext)
   const router = useRouter()
   const [busy, setBusy] = React.useState(false)
-  if (!bulk) return null
-  const ids = [...bulk.selected]
+  const ids = bulk ? [...bulk.selected] : []
   const n = ids.length
   const name = n === 1 ? noun[0] : noun[1]
-  // Die Ansage bleibt immer eingehängt, damit Screenreader jede Änderung hören.
-  const status = (
-    <span role="status" className="sr-only">
-      {n > 0 ? `${n} ${name} ausgewählt` : ""}
-    </span>
-  )
-  if (n === 0) return <>{status}</>
 
   async function run(archive: boolean, undo = false) {
     setBusy(true)
@@ -129,33 +166,22 @@ export function BulkBar({
   }
 
   return (
-    <>
-      {status}
-      <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-sm">
-        <span aria-hidden className="font-medium tabular-nums">
-          {n} {name} ausgewählt
-        </span>
-        <div className="ml-auto flex items-center gap-2">
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={busy}
-            onClick={() => run(!archived)}
-          >
-            {busy ? (
-              <Spinner />
-            ) : archived ? (
-              <ArchiveRestoreIcon aria-hidden />
-            ) : (
-              <ArchiveIcon aria-hidden />
-            )}
-            {archived ? "Wiederherstellen" : "Archivieren"}
-          </Button>
-          <Button size="sm" variant="ghost" onClick={bulk.clear}>
-            <XIcon aria-hidden /> Auswahl aufheben
-          </Button>
-        </div>
-      </div>
-    </>
+    <BulkBarFrame noun={noun}>
+      <Button
+        size="sm"
+        variant="outline"
+        disabled={busy}
+        onClick={() => run(!archived)}
+      >
+        {busy ? (
+          <Spinner />
+        ) : archived ? (
+          <ArchiveRestoreIcon aria-hidden />
+        ) : (
+          <ArchiveIcon aria-hidden />
+        )}
+        {archived ? "Wiederherstellen" : "Archivieren"}
+      </Button>
+    </BulkBarFrame>
   )
 }
