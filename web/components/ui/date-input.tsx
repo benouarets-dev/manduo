@@ -1,16 +1,31 @@
 "use client"
 
 import { CalendarDaysIcon } from "lucide-react"
+import dynamic from "next/dynamic"
 import { useEffect, useRef, useState, type ComponentProps } from "react"
 
 import { Button } from "@/components/ui/button"
-import { Calendar } from "@/components/ui/calendar"
 import { Input } from "@/components/ui/input"
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover"
+
+// Der Kalender (react-day-picker, date-fns) lädt erst beim ersten Öffnen bzw. wenn
+// der Zeiger den Knopf berührt; Datumsfelder stehen auf fast jeder Seite.
+const loadCalendar = () =>
+  import("@/components/ui/calendar").then((m) => m.Calendar)
+const Calendar = dynamic(loadCalendar, {
+  ssr: false,
+  loading: () => (
+    <div
+      aria-busy
+      aria-label="Kalender wird geladen"
+      className="h-[18.5rem] w-[15.5rem]"
+    />
+  ),
+})
 
 function parseDate(text: string) {
   const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text)
@@ -147,6 +162,8 @@ export function DateInput({
               size="icon-sm"
               aria-label="Kalender öffnen"
               disabled={disabled}
+              onPointerEnter={() => void loadCalendar()}
+              onFocus={() => void loadCalendar()}
               className="absolute top-1/2 right-1 -translate-y-1/2 text-muted-foreground"
             />
           }

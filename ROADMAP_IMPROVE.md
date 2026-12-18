@@ -13,7 +13,7 @@
 | [I2 – Einheitliche Bausteine](#i2--einheitliche-bausteine) | Weniger Sonderwege, gleiches Verhalten überall | 🟢 fertig | – |
 | [I3 – Abläufe und Rückmeldungen](#i3--abläufe-und-rückmeldungen) | Häufige Wege schneller und klarer | 🟡 in Arbeit | I0 für Messungen |
 | [I4 – Mobil](#i4--mobil) | Handy als vollwertiger Arbeitsplatz | 🟡 in Arbeit | I0 |
-| [I5 – Leistung](#i5--leistung) | Spürbar schnellere Seiten | 🟡 in Arbeit | I0 |
+| [I5 – Leistung](#i5--leistung) | Spürbar schnellere Seiten | 🟡 in Arbeit | Staging für Verwaltung |
 | [I6 – Nachweis und Recht](#i6--nachweis-und-recht) | Barrierefreiheit belegbar machen (BFSG) | 🟡 in Arbeit | I0, I1 |
 
 Legende: ⚪ offen · 🟡 in Arbeit · 🟢 fertig · ⏸️ zurückgestellt
@@ -116,9 +116,12 @@ Ziel: „Alles irgendwie möglich“ auch am Handy (PRODUCT.md).
 
 Ziel: Gefühlt sofortige Seitenwechsel.
 
-- [ ] Messung: Core Web Vitals (LCP, INP, CLS) der zehn meistbesuchten Seiten
+- [x] Messung im Produktions-Build (2026-12-18, eigenständiger Server, Chrome):
+  - Öffentliche Seiten (Status, Hilfe, Registrierung, Buchung, Rechtliches): LCP 0,07–0,16 s am Desktop, 0,40–0,48 s als gedrosseltes Handy (4× CPU, langsames Netz); CLS 0; INP 0–90 ms, nur das Info-Symbol der Registrierung 230 ms bei 4× Drosselung
+  - Verwaltung und Portal lassen sich im Produktionsmodus nur mit echtem OIDC-Login messen; dort gilt die Bundle-Analyse: Erstladen 344–463 KB gz je Seite, öffentliche Seiten 212–272 KB
+  - Offen: Web Vitals der Verwaltung mit Testzugang auf einer Staging-Umgebung
 - [x] Bilder: Brand-Kit-Raster und CMS-Bildfelder laden verzögert (`loading="lazy"`, `decoding="async"`); Logos oben bleiben sofort. Feste Maße entfallen, weil Logos und Uploads beliebige Seitenverhältnisse haben und die Container die Höhe begrenzen
-- [ ] Große Client-Bundles nachladen: Sitzungsansicht des Assistenten (Markdown, Karten) lädt nicht mehr mit jeder Verwaltungsseite, Umsatzdiagramm der Kundenseite erst im Reiter „Analysen“; pdf.js lädt schon bei Bedarf. Offen: Messung mit Bundle-Analyse (braucht Build)
+- [x] Große Client-Bundles nachladen, per `next analyze` bestätigt: pdf.js und Sitzungsansicht des Assistenten (Markdown) kommen erst bei Bedarf (≈ 327 KB je Verwaltungsseite nicht mehr im Erstladen), Umsatzdiagramm der Kundenseite im Reiter „Analysen“, Kalender (react-day-picker, date-fns) erst beim Öffnen (−21 KB gz je Verwaltungsseite). Bewusst sofort: Diagramme der Startseite (oben sichtbar, Nachladen würde springen). Größter verbleibender Block: Base UI (≈ 80 KB über den öffentlichen Seiten) und die Studio-Dialoge auf Listenseiten
 - [ ] Streaming: langsame Bereiche einer Seite einzeln nachladen statt die ganze Seite zu blockieren
 - [ ] **Ergebnis:** Zielwerte LCP < 2,5 s, INP < 200 ms, CLS < 0,1 erreicht
 
