@@ -444,6 +444,7 @@ Einnahmen-Überschuss-Rechnung direkt in Manduo (Zuflussprinzip, § 11 EStG), be
 2026-12-18. Bisher stand die EÜR unter „Nicht im Umfang“.
 
 - [x] Zahlungsbuch: jeder Zahlungseingang einer Rechnung mit Datum und Herkunft (manuell, Bankabgleich, Online-, Kartenzahlung, Erstattung); Datenbank-Trigger gleicht Wege ohne Buchung (etwa sevDesk) geschätzt aus; Ausgaben mit Bezahldatum; Altbestand geschätzt und gekennzeichnet, Datum korrigierbar
+- [x] Offene Eingangsrechnungen: Zahlungsziel in Tagen und Skonto aus Mistral Document AI, Texterkennung und XRechnung (`#SKONTO#`); eingegangene Mahnungen erkennen, der ursprünglichen Ausgabe zuordnen (neue Frist, Gebühr als eigene Ausgabe, Datei, rücknehmbar); Spalte und Filter „Fällig“, Hinweise unter „Zu erledigen“; Benachrichtigungen drei Tage vor Fälligkeit, bei Überfälligkeit und zwei Tage vor Skonto-Ablauf (Kategorie Rechnungen & Zahlungen)
 - [ ] EÜR-Auswertung je Jahr: Betriebseinnahmen und -ausgaben nach Zahlungsdatum, USt und Vorsteuer getrennt, Gewinn; Regel „10 Tage“ für regelmäßig wiederkehrende Zahlungen; Umbuchungen, Privatentnahmen und -einlagen außen vor; Kleinunternehmer ohne USt
 - [ ] Startseite rechnet Gewinn nach Zufluss statt nach Rechnungsdatum
 - [ ] Anlage EÜR: SKR03/04-Konten den Zeilen zuordnen, Übersicht je Zeile mit Belegen, Ausgabe als PDF und CSV

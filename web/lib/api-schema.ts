@@ -560,7 +560,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/expenses/{id}": {
+    "/v1/expenses/dunning-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Ausgaben, zu denen eine hochgeladene Mahnung gehören könnte (Rechnungsnummer, Lieferant, Betrag). */
+        get: operations["findDunningCandidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/expenses/{id}/dunnings": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get: operations["listExpenseDunnings"];
+        put?: never;
+        /** @description Mahnung zuordnen; die Fälligkeit rückt auf die neue Frist, Gebühren werden als eigene offene Ausgabe gebucht. */
+        post: operations["recordExpenseDunning"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/expenses/{id}/dunnings/{dunning}": {
         parameters: {
             query?: never;
             header?: never;
@@ -568,6 +607,44 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteExpenseDunning"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/expenses/{id}/dunnings/{dunning}/file": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: string;
+                dunning: string;
+            };
+            cookie?: never;
+        };
+        get: operations["getExpenseDunningFile"];
+        put: operations["uploadExpenseDunningFile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/expenses/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getExpense"];
         put: operations["updateExpense"];
         post?: never;
         delete: operations["deleteExpense"];
@@ -15541,6 +15618,15 @@ export interface components {
             paidOn: string | null;
             /** @description Datum nachträglich geschätzt */
             paidOnEstimated: boolean;
+            /** @description Skonto in Basispunkten (200 = 2 %) */
+            discountRate: number;
+            /**
+             * Format: date
+             * @description Letzter Tag für Skonto
+             */
+            discountUntil: string | null;
+            /** @description Höchste eingegangene Mahnstufe (0 = keine) */
+            dunningLevel: number;
             reference: string;
             note: string;
             hasReceipt: boolean;
@@ -15577,6 +15663,10 @@ export interface components {
              * @description Tag der Bezahlung; leer heißt Belegdatum bzw. bisheriges Datum
              */
             paidOn?: string;
+            /** @description Skonto in Basispunkten (200 = 2 %) */
+            discountRate?: number;
+            /** Format: date */
+            discountUntil?: string | null;
             reference?: string;
             note?: string;
         };
@@ -15599,6 +15689,59 @@ export interface components {
             rawPreview?: string;
             /** @description Grund */
             warning?: string;
+            /** @enum {string} */
+            documentKind?: "invoice" | "dunning" | "credit_note" | "receipt";
+            /** @description Zahlungsziel in Tagen; dueDate ist daraus berechnet */
+            paymentTermDays?: number;
+            /** @description Skonto in Basispunkten (200 = 2 %) */
+            discountRate?: number;
+            discountUntil?: string;
+            /** @description Bei Mahnungen die gemahnte Rechnungsnummer */
+            dunnedReference?: string;
+            dunningLevel?: number;
+            /** @description Mahngebühren und Verzugszinsen */
+            dunningFeeCents?: number;
+        };
+        ExpenseDunning: {
+            /** Format: uuid */
+            id: string;
+            level: number;
+            /** Format: date */
+            dunningDate: string;
+            /**
+             * Format: date
+             * @description Neue Frist aus der Mahnung
+             */
+            dueDate: string | null;
+            /** Format: date */
+            previousDueDate: string | null;
+            feeCents: number;
+            /**
+             * Format: uuid
+             * @description Als eigene Ausgabe gebuchte Mahngebühr
+             */
+            feeExpenseId: string | null;
+            reference: string;
+            fileName: string;
+            hasFile: boolean;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        DunningInput: {
+            level?: number;
+            /** Format: date */
+            dunningDate?: string;
+            /**
+             * Format: date
+             * @description Neue Frist; leer lässt die Fälligkeit unverändert
+             */
+            dueDate?: string;
+            feeCents?: number;
+            reference?: string;
+        };
+        DunningCandidate: {
+            expense: components["schemas"]["Expense"];
+            reasons: ("reference" | "vendor" | "amount")[];
         };
         PaymentAccount: {
             /** Format: uuid */
@@ -17858,6 +18001,8 @@ export interface operations {
         parameters: {
             query?: {
                 year?: number;
+                /** @description open sortiert nach Fälligkeit */
+                status?: "draft" | "open" | "paid";
                 limit?: number;
             };
             header?: {
@@ -17937,6 +18082,207 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReceiptScanResult"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    findDunningCandidates: {
+        parameters: {
+            query?: {
+                reference?: string;
+                vendor?: string;
+                amountCents?: number;
+                feeCents?: number;
+            };
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Passende Ausgaben, beste zuerst */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["DunningCandidate"][];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listExpenseDunnings: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Eingegangene Mahnungen */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["ExpenseDunning"][];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    recordExpenseDunning: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DunningInput"];
+            };
+        };
+        responses: {
+            /** @description Mahnung erfasst */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseDunning"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    deleteExpenseDunning: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: string;
+                dunning: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Mahnung entfernt; frühere Fälligkeit und offene Gebühr werden zurückgenommen */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getExpenseDunningFile: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: string;
+                dunning: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Datei der Mahnung */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    uploadExpenseDunningFile: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: string;
+                dunning: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Datei gespeichert */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseDunning"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getExpense: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Manduo-Mandant. Ohne Header bestimmt die signierte opngw-Organisation den Mandanten. */
+                "X-Manduo-Tenant"?: components["parameters"]["Tenant"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Beleg */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Expense"];
                 };
             };
             default: components["responses"]["Problem"];

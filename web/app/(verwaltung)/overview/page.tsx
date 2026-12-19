@@ -11,12 +11,14 @@ import {
   api,
   type CostCenter,
   type CustomerPage,
+  type Expense,
   type FinanceDashboard,
   type InvoicePage,
   type Me,
   type TaxSettings,
   type TicketPage,
 } from "@/lib/api"
+import { daysFromToday } from "@/lib/dates"
 import { formatCents } from "@/lib/money"
 import { canBill, optionalFeature } from "@/lib/roles"
 
@@ -73,6 +75,7 @@ export default async function Page({ searchParams }: PageProps<"/overview">) {
     ticketsDue,
     ticketsNew,
     sessions,
+    payables,
   ] = await Promise.all([
     api<Me>("/v1/me"),
     api<CustomerPage>("/v1/customers?limit=50"),
@@ -87,6 +90,10 @@ export default async function Page({ searchParams }: PageProps<"/overview">) {
     total("/v1/tickets?queue=new&limit=1"),
     // Der Assistent ist ein Add-on; ohne ihn (oder im Testmodus) gibt es nichts zu zeigen.
     api<{ items: Session[] }>("/v1/assistant/sessions").catch(() => null),
+    // Offene Eingangsrechnungen, nach Fälligkeit sortiert.
+    api<{ items: Expense[] }>("/v1/expenses?status=open&limit=200").catch(
+      () => null
+    ),
   ])
 
   const chartOfAccounts =
@@ -124,6 +131,67 @@ export default async function Page({ searchParams }: PageProps<"/overview">) {
       href: "/invoices",
       figure: formatCents(finance.overdueGrossCents),
       tone: "danger",
+    })
+  }
+  const toPay = (payables?.items ?? []).filter(
+    (e) => e.voucherType === "expense"
+  )
+  const sum = (list: Expense[]) => list.reduce((n, e) => n + e.grossCents, 0)
+  const overduePayables = toPay.filter(
+    (e) => e.dueDate && daysFromToday(e.dueDate) < 0
+  )
+  const soonPayables = toPay.filter(
+    (e) =>
+      e.dueDate &&
+      daysFromToday(e.dueDate) >= 0 &&
+      daysFromToday(e.dueDate) <= 7
+  )
+  const discounts = toPay.filter(
+    (e) =>
+      e.discountRate > 0 &&
+      e.discountUntil &&
+      daysFromToday(e.discountUntil) >= 0 &&
+      daysFromToday(e.discountUntil) <= 3
+  )
+  if (overduePayables.length > 0) {
+    todos.push({
+      id: "payables-overdue",
+      label: count(
+        overduePayables.length,
+        "überfällige Zahlung",
+        "überfällige Zahlungen"
+      ),
+      detail: "Eingangsrechnungen begleichen",
+      href: "/expenses?due=overdue",
+      figure: formatCents(sum(overduePayables)),
+      tone: "danger",
+    })
+  }
+  if (discounts.length > 0) {
+    todos.push({
+      id: "payables-discount",
+      label: count(discounts.length, "Skonto läuft", "Skonti laufen") + " ab",
+      detail: "Rechtzeitig zahlen und Skonto nutzen",
+      href: "/expenses?due=discount",
+      figure: formatCents(
+        discounts.reduce(
+          (n, e) => n + Math.round((e.grossCents * e.discountRate) / 10_000),
+          0
+        )
+      ),
+      tone: "warning",
+    })
+  }
+  if (soonPayables.length > 0) {
+    todos.push({
+      id: "payables-soon",
+      label:
+        count(soonPayables.length, "Zahlung", "Zahlungen") +
+        " in 7 Tagen fällig",
+      detail: "Eingangsrechnungen",
+      href: "/expenses?due=week",
+      figure: formatCents(sum(soonPayables)),
+      tone: "warning",
     })
   }
   if (ticketsDue > 0) {

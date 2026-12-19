@@ -311,6 +311,16 @@ export const lists = {
           ["paid", "Bezahlt"],
         ],
       },
+      {
+        name: "due",
+        label: "Fälligkeit",
+        options: [
+          ["overdue", "Überfällig"],
+          ["week", "Fällig in 7 Tagen"],
+          ["discount", "Mit Skonto"],
+          ["dunned", "Gemahnt"],
+        ],
+      },
     ],
   },
   customers: {

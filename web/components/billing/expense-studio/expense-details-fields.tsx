@@ -32,6 +32,10 @@ export function ExpenseDetailsFields({
   onTitleChange,
   dueDate,
   onDueDateChange,
+  discountPercent,
+  onDiscountPercentChange,
+  discountUntil,
+  onDiscountUntilChange,
   paidOn,
   onPaidOnChange,
   paidOnEstimated,
@@ -64,6 +68,11 @@ export function ExpenseDetailsFields({
   onTitleChange: (value: string) => void
   dueDate: string
   onDueDateChange: (value: string) => void
+  /** Skonto in Prozent als Eingabetext („2“, „2,5“). */
+  discountPercent: string
+  onDiscountPercentChange: (value: string) => void
+  discountUntil: string
+  onDiscountUntilChange: (value: string) => void
   /** Tag der Bezahlung (Abfluss für die EÜR); leer heißt Belegdatum. */
   paidOn: string
   onPaidOnChange: (value: string) => void
@@ -154,6 +163,36 @@ export function ExpenseDetailsFields({
           />
         </div>
       </div>
+
+      {voucherType === "expense" && (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="studio-discount">Skonto in %</Label>
+            <Input
+              id="studio-discount"
+              inputMode="decimal"
+              value={discountPercent}
+              onChange={(e) => onDiscountPercentChange(e.target.value)}
+              placeholder="z. B. 2"
+              aria-describedby="studio-discount-hint"
+            />
+            <p
+              id="studio-discount-hint"
+              className="text-xs text-muted-foreground"
+            >
+              Manduo erinnert zwei Tage vor Ablauf.
+            </p>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="studio-discount-until">Skonto bis</Label>
+            <DateInput
+              id="studio-discount-until"
+              value={discountUntil}
+              onValueChange={onDiscountUntilChange}
+            />
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">

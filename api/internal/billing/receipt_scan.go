@@ -33,6 +33,36 @@ type ReceiptScanResult struct {
 	RawPreview  string `json:"rawPreview,omitempty"`
 	// Warning erklärt, warum eine bevorzugte Erkennung (z. B. Mistral) nicht genutzt wurde.
 	Warning string `json:"warning,omitempty"`
+	// DocumentKind: invoice, dunning (Mahnung/Zahlungserinnerung), credit_note oder receipt.
+	DocumentKind string `json:"documentKind,omitempty"`
+	// PaymentTermDays: Zahlungsziel in Tagen („zahlbar innerhalb von 14 Tagen“); DueDate wird
+	// daraus berechnet, wenn kein Datum genannt ist.
+	PaymentTermDays int `json:"paymentTermDays,omitempty"`
+	// DiscountRate: Skonto in Basispunkten (200 = 2 %), DiscountUntil der letzte Tag dafür.
+	DiscountRate  int64  `json:"discountRate,omitempty"`
+	DiscountUntil string `json:"discountUntil,omitempty"`
+	// Bei Mahnungen: gemahnte Rechnungsnummer, Mahnstufe und Mahngebühren.
+	DunnedReference string `json:"dunnedReference,omitempty"`
+	DunningLevel    int    `json:"dunningLevel,omitempty"`
+	DunningFeeCents int64  `json:"dunningFeeCents,omitempty"`
+}
+
+// completeTerms ergänzt aus Frist-Angaben in Tagen die Daten: Fälligkeit und Skontofrist zählen
+// ab dem Belegdatum.
+func completeTerms(res *ReceiptScanResult, discountDays int) {
+	base, err := time.Parse(time.DateOnly, res.ExpenseDate)
+	if err != nil {
+		return
+	}
+	if res.DueDate == "" && res.PaymentTermDays > 0 && res.PaymentTermDays <= 365 {
+		res.DueDate = base.AddDate(0, 0, res.PaymentTermDays).Format(time.DateOnly)
+	}
+	if res.DiscountRate > 0 && res.DiscountUntil == "" && discountDays > 0 && discountDays <= 365 {
+		res.DiscountUntil = base.AddDate(0, 0, discountDays).Format(time.DateOnly)
+	}
+	if res.DiscountRate <= 0 || res.DiscountRate > 2000 {
+		res.DiscountRate, res.DiscountUntil = 0, ""
+	}
 }
 
 // ScanReceipt analysiert hochgeladene Belege (.xml, .pdf, .png, .jpg, .jpeg) und extrahiert
@@ -255,8 +285,17 @@ func parseInvoiceXML(data []byte, source string) (ReceiptScanResult, bool) {
 	} else if res.Reference != "" {
 		res.Title = "Beleg " + res.Reference
 	}
+	// XRechnung kodiert Skonto in den Zahlungsbedingungen als „#SKONTO#TAGE=10#PROZENT=2.00#“.
+	discountDays := 0
+	if m := reXRechnungSkonto.FindSubmatch(data); m != nil {
+		discountDays, _ = strconv.Atoi(string(m[1]))
+		res.DiscountRate = percentToBasisPoints(string(m[2]))
+	}
+	completeTerms(&res, discountDays)
 	return res, true
 }
+
+var reXRechnungSkonto = regexp.MustCompile(`#SKONTO#TAGE=(\d{1,3})#PROZENT=(\d{1,2}(?:\.\d{1,2})?)#`)
 
 func normalizeXMLDate(raw string) string {
 	raw = strings.TrimSpace(raw)
@@ -408,12 +447,83 @@ var (
 	reRefNum     = regexp.MustCompile(`(?i)(?:rechnungs?(?:-?nr\.?|nummer)|beleg(?:-?nr\.?|nummer)|invoice\s*(?:no\.?|number|#))\s*[:#]?\s*([A-Z0-9][A-Z0-9\-/._]{2,32})`)
 	reGermanDate = regexp.MustCompile(`\b(\d{2})\.(\d{2})\.(20\d{2})\b`)
 	reISODate    = regexp.MustCompile(`\b(20\d{2})-(\d{2})-(\d{2})\b`)
-	reDueContext = regexp.MustCompile(`(?i)(?:f[äa]llig(?:\s+am|\s+bis)?|zahlungsziel|due\s*date)[^0-9]{0,20}(\d{2}\.\d{2}\.20\d{2}|20\d{2}-\d{2}-\d{2})`)
+	reDueContext = regexp.MustCompile(`(?i)(?:f[äa]llig(?:\s+am|\s+bis)?|zahlungsziel|due\s*date|sp[äa]testens|(?:zahlen|überweisen|begleichen)\s+sie[^0-9]{0,30}\bbis(?:\s+zum)?)[^0-9]{0,20}(\d{2}\.\d{2}\.20\d{2}|20\d{2}-\d{2}-\d{2})`)
 	reGrossLine  = regexp.MustCompile(`(?i)(?:gesamtbetrag(?:\s+brutto)?|endbetrag|rechnungsbetrag|zu\s+zahlen|total(?:\s+amount)?|brutto)[^0-9]{0,24}(\d{1,3}(?:[.,]\d{3})*[.,]\d{2})`)
 	reNetLine    = regexp.MustCompile(`(?i)(?:gesamtbetrag\s+netto|nettobetrag|zwischensumme|subtotal|netto)[^0-9]{0,24}(\d{1,3}(?:[.,]\d{3})*[.,]\d{2})`)
 	reAnyAmount  = regexp.MustCompile(`(\d{1,3}(?:\.\d{3})*,\d{2})\s*(?:€|EUR)?`)
 	reIBAN       = regexp.MustCompile(`\b([A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7})\b`)
+
+	// Skonto: „2 % Skonto bei Zahlung innerhalb von 10 Tagen“ bzw. „bis 12.12.2026“ oder
+	// „innerhalb von 10 Tagen 2 % Skonto“.
+	reSkontoRateFirst = regexp.MustCompile(`(?i)(\d{1,2}(?:[.,]\d{1,2})?)\s*%\s*skonto[^0-9%]{0,40}(?:(\d{1,3})\s*tag|(\d{2}\.\d{2}\.20\d{2}))`)
+	reSkontoDaysFirst = regexp.MustCompile(`(?i)(?:innerhalb|binnen)\s+(?:von\s+)?(\d{1,3})\s*tag\w*[^0-9%]{0,20}(\d{1,2}(?:[.,]\d{1,2})?)\s*%\s*skonto`)
+	// Zahlungsziel in Tagen: „zahlbar innerhalb von 14 Tagen“, „30 Tage netto“, „Zahlungsziel: 14 Tage“.
+	reTermDays = regexp.MustCompile(`(?i)(?:(?:zahlbar\s+)?(?:innerhalb|binnen)\s+(?:von\s+)?(\d{1,3})\s*tag|(\d{1,3})\s*tage\s+netto|zahlungsziel[:\s]+(\d{1,3})\s*tag|within\s+(\d{1,3})\s*days)`)
+	// Mahnungen.
+	// Eindeutige Begriffe überall („Zahlungserinnerung“, „2. Mahnung“); das bloße Wort „Mahnung“
+	// nur am Zeilenanfang, damit Hinweise wie „bei Zahlungsverzug erfolgt eine Mahnung“ eine
+	// Rechnung nicht zur Mahnung machen. Die PDF-Texterkennung trennt Textstücke nur mit Leerzeichen.
+	reDunning      = regexp.MustCompile(`(?im)(?:\b(zahlungserinnerung|letzte[ \t]+mahnung|payment[ \t]+reminder)\b|\b(\d)\.[ \t]*mahnung\b|^[ \t]*(?:betreff:?[ \t]*)?mahnung\b)`)
+	reDunningFee   = regexp.MustCompile(`(?i)mahngeb[üu]hr(?:en)?[^0-9]{0,24}(\d{1,3}(?:[.,]\d{3})*[.,]\d{2})`)
+	reDunnedInvRef = regexp.MustCompile(`(?i)(?:unsere[rn]?\s+)?rechnung(?:s-?nr\.?|snummer|\s+nr\.?)?\s*[:#]?\s*([A-Z0-9][A-Z0-9\-/._]{2,32})\s+vom`)
 )
+
+// parseTermsText liest Zahlungsziel, Skonto und Mahnungsangaben aus Freitext. Zurück kommt die
+// Skontofrist in Tagen (0, wenn ein Datum genannt war oder nichts gefunden wurde).
+func parseTermsText(text string, res *ReceiptScanResult) int {
+	discountDays := 0
+	rest := text
+	if m := reSkontoRateFirst.FindStringSubmatchIndex(text); m != nil {
+		res.DiscountRate = percentToBasisPoints(text[m[2]:m[3]])
+		if m[4] >= 0 {
+			discountDays, _ = strconv.Atoi(text[m[4]:m[5]])
+		} else if m[6] >= 0 {
+			res.DiscountUntil = parseAnyDateString(text[m[6]:m[7]])
+		}
+		rest = text[:m[0]] + " " + text[m[1]:]
+	} else if m := reSkontoDaysFirst.FindStringSubmatchIndex(text); m != nil {
+		discountDays, _ = strconv.Atoi(text[m[2]:m[3]])
+		res.DiscountRate = percentToBasisPoints(text[m[4]:m[5]])
+		rest = text[:m[0]] + " " + text[m[1]:]
+	}
+	if m := reTermDays.FindStringSubmatch(rest); m != nil {
+		for _, g := range m[1:] {
+			if n, err := strconv.Atoi(g); err == nil && n > 0 {
+				res.PaymentTermDays = n
+				break
+			}
+		}
+	}
+	if m := reDunning.FindStringSubmatch(text); m != nil {
+		res.DocumentKind = "dunning"
+		res.DunningLevel = 1
+		if m[2] != "" {
+			res.DunningLevel, _ = strconv.Atoi(m[2])
+		} else if strings.HasPrefix(strings.ToLower(m[1]), "letzte") {
+			res.DunningLevel = 3
+		}
+		if fm := reDunningFee.FindStringSubmatch(text); len(fm) > 1 {
+			if c, ok := parseEuroCents(fm[1]); ok {
+				res.DunningFeeCents = c
+			}
+		}
+		if rm := reDunnedInvRef.FindStringSubmatch(text); len(rm) > 1 {
+			res.DunnedReference = strings.TrimSpace(rm[1])
+		} else {
+			res.DunnedReference = res.Reference
+		}
+	}
+	return discountDays
+}
+
+// percentToBasisPoints wandelt „2“, „2,5“ oder „2.5“ in Basispunkte (200, 250).
+func percentToBasisPoints(raw string) int64 {
+	f, err := strconv.ParseFloat(strings.ReplaceAll(strings.TrimSpace(raw), ",", "."), 64)
+	if err != nil || f <= 0 || f > 20 {
+		return 0
+	}
+	return int64(f*100 + 0.5)
+}
 
 func parseFreeTextReceipt(text, filename, source string) ReceiptScanResult {
 	res := ReceiptScanResult{
@@ -434,6 +544,7 @@ func parseFreeTextReceipt(text, filename, source string) ReceiptScanResult {
 	if m := reDueContext.FindStringSubmatch(clean); len(m) > 1 {
 		res.DueDate = parseAnyDateString(m[1])
 	}
+	discountDays := parseTermsText(clean, &res)
 	if m := reGermanDate.FindStringSubmatch(clean); len(m) == 4 {
 		res.ExpenseDate = m[3] + "-" + m[2] + "-" + m[1]
 	} else if m := reISODate.FindStringSubmatch(clean); len(m) == 4 {
@@ -509,6 +620,7 @@ func parseFreeTextReceipt(text, filename, source string) ReceiptScanResult {
 	if res.GrossCents > 0 && (res.Reference != "" || res.ExpenseDate != "") {
 		res.Confidence = "medium"
 	}
+	completeTerms(&res, discountDays)
 	return res
 }
 

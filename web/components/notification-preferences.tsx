@@ -23,7 +23,7 @@ import { Switch } from "@/components/ui/switch"
 const categories: Record<string, { label: string; hint: string }> = {
   billing: {
     label: "Rechnungen & Zahlungen",
-    hint: "Zahlungseingang, überfällige Rechnungen",
+    hint: "Zahlungseingang, überfällige Rechnungen, fällige Zahlungen und Skonto",
   },
   sales: {
     label: "Angebote & Aufträge",

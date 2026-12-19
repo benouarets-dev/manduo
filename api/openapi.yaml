@@ -336,6 +336,7 @@ paths:
       parameters:
         - { $ref: "#/components/parameters/Tenant" }
         - { name: year, in: query, schema: { type: integer } }
+        - { name: status, in: query, schema: { type: string, enum: [draft, open, paid] }, description: "open sortiert nach Fälligkeit" }
         - { name: limit, in: query, schema: { type: integer } }
       responses:
         "200":
@@ -375,7 +376,98 @@ paths:
       responses:
         "200": { description: Erkannte Belegdaten (XML/ZUGFeRD/PDF/OCR), content: { application/json: { schema: { $ref: "#/components/schemas/ReceiptScanResult" } } } }
         default: { $ref: "#/components/responses/Problem" }
+  /v1/expenses/dunning-candidates:
+    get:
+      operationId: findDunningCandidates
+      description: Ausgaben, zu denen eine hochgeladene Mahnung gehören könnte (Rechnungsnummer, Lieferant, Betrag).
+      parameters:
+        - { $ref: "#/components/parameters/Tenant" }
+        - { name: reference, in: query, schema: { type: string } }
+        - { name: vendor, in: query, schema: { type: string } }
+        - { name: amountCents, in: query, schema: { type: integer } }
+        - { name: feeCents, in: query, schema: { type: integer } }
+      responses:
+        "200":
+          description: Passende Ausgaben, beste zuerst
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/DunningCandidate" } }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/expenses/{id}/dunnings:
+    parameters:
+      - { $ref: "#/components/parameters/Tenant" }
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: listExpenseDunnings
+      responses:
+        "200":
+          description: Eingegangene Mahnungen
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/ExpenseDunning" } }
+        default: { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: recordExpenseDunning
+      description: Mahnung zuordnen; die Fälligkeit rückt auf die neue Frist, Gebühren werden als eigene offene Ausgabe gebucht.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DunningInput" }
+      responses:
+        "201": { description: Mahnung erfasst, content: { application/json: { schema: { $ref: "#/components/schemas/ExpenseDunning" } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/expenses/{id}/dunnings/{dunning}:
+    delete:
+      operationId: deleteExpenseDunning
+      parameters:
+        - { $ref: "#/components/parameters/Tenant" }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: dunning, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Mahnung entfernt; frühere Fälligkeit und offene Gebühr werden zurückgenommen }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/expenses/{id}/dunnings/{dunning}/file:
+    parameters:
+      - { $ref: "#/components/parameters/Tenant" }
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: dunning, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getExpenseDunningFile
+      responses:
+        "200": { description: Datei der Mahnung, content: { application/octet-stream: { schema: { type: string, format: binary } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    put:
+      operationId: uploadExpenseDunningFile
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        "200": { description: Datei gespeichert, content: { application/json: { schema: { $ref: "#/components/schemas/ExpenseDunning" } } } }
+        default: { $ref: "#/components/responses/Problem" }
   /v1/expenses/{id}:
+    get:
+      operationId: getExpense
+      parameters:
+        - { $ref: "#/components/parameters/Tenant" }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Beleg, content: { application/json: { schema: { $ref: "#/components/schemas/Expense" } } } }
+        default: { $ref: "#/components/responses/Problem" }
     put:
       operationId: updateExpense
       parameters:
@@ -9949,7 +10041,7 @@ components:
         createdAt: { type: string, format: date-time }
     Expense:
       type: object
-      required: [id, voucherType, title, vendor, category, expenseDate, deliveryDate, dueDate, costCenterId, paymentAccountId, tags, items, netCents, taxRate, taxCents, grossCents, status, paidOn, paidOnEstimated, reference, note, hasReceipt, createdAt]
+      required: [id, voucherType, title, vendor, category, expenseDate, deliveryDate, dueDate, costCenterId, paymentAccountId, tags, items, netCents, taxRate, taxCents, grossCents, status, paidOn, paidOnEstimated, discountRate, discountUntil, dunningLevel, reference, note, hasReceipt, createdAt]
       properties:
         id: { type: string, format: uuid }
         voucherType: { type: string, enum: [expense, income] }
@@ -9972,6 +10064,9 @@ components:
         status: { type: string, enum: [draft, open, paid] }
         paidOn: { type: [string, "null"], format: date, description: Tag der Bezahlung (nur bei Status paid) }
         paidOnEstimated: { type: boolean, description: Datum nachträglich geschätzt }
+        discountRate: { type: integer, description: "Skonto in Basispunkten (200 = 2 %)" }
+        discountUntil: { type: [string, "null"], format: date, description: Letzter Tag für Skonto }
+        dunningLevel: { type: integer, description: Höchste eingegangene Mahnstufe (0 = keine) }
         reference: { type: string }
         note: { type: string }
         hasReceipt: { type: boolean }
@@ -9997,6 +10092,8 @@ components:
         taxRate: { type: integer }
         status: { type: string, enum: [draft, open, paid] }
         paidOn: { type: string, format: date, description: "Tag der Bezahlung; leer heißt Belegdatum bzw. bisheriges Datum" }
+        discountRate: { type: integer, description: "Skonto in Basispunkten (200 = 2 %)" }
+        discountUntil: { type: [string, "null"], format: date }
         reference: { type: string }
         note: { type: string }
     ReceiptScanResult:
@@ -10018,6 +10115,42 @@ components:
         confidence: { type: string, enum: [high, medium, low] }
         rawPreview: { type: string }
         warning: { type: string, description: Grund, warum Mistral Document AI (anwendungsweit konfiguriert) nicht genutzt werden konnte }
+        documentKind: { type: string, enum: [invoice, dunning, credit_note, receipt] }
+        paymentTermDays: { type: integer, description: Zahlungsziel in Tagen; dueDate ist daraus berechnet, wenn kein Datum genannt war }
+        discountRate: { type: integer, description: "Skonto in Basispunkten (200 = 2 %)" }
+        discountUntil: { type: string }
+        dunnedReference: { type: string, description: Bei Mahnungen die gemahnte Rechnungsnummer }
+        dunningLevel: { type: integer }
+        dunningFeeCents: { type: integer, description: Mahngebühren und Verzugszinsen }
+    ExpenseDunning:
+      type: object
+      required: [id, level, dunningDate, dueDate, previousDueDate, feeCents, feeExpenseId, reference, fileName, hasFile, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        level: { type: integer }
+        dunningDate: { type: string, format: date }
+        dueDate: { type: [string, "null"], format: date, description: Neue Frist aus der Mahnung }
+        previousDueDate: { type: [string, "null"], format: date }
+        feeCents: { type: integer }
+        feeExpenseId: { type: [string, "null"], format: uuid, description: Als eigene Ausgabe gebuchte Mahngebühr }
+        reference: { type: string }
+        fileName: { type: string }
+        hasFile: { type: boolean }
+        createdAt: { type: string, format: date-time }
+    DunningInput:
+      type: object
+      properties:
+        level: { type: integer, minimum: 1, maximum: 9 }
+        dunningDate: { type: string, format: date }
+        dueDate: { type: string, format: date, description: Neue Frist; leer lässt die Fälligkeit unverändert }
+        feeCents: { type: integer, minimum: 0 }
+        reference: { type: string }
+    DunningCandidate:
+      type: object
+      required: [expense, reasons]
+      properties:
+        expense: { $ref: "#/components/schemas/Expense" }
+        reasons: { type: array, items: { type: string, enum: [reference, vendor, amount] } }
     PaymentAccount:
       type: object
       required: [id, name, accountType, iban, bic, bankName, openingBalanceCents, balanceCents, isDefault, createdAt]

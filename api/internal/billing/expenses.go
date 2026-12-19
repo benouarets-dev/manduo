@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -52,7 +53,12 @@ type Expense struct {
 	// PaidOn: Tag der Bezahlung (Abfluss bzw. Zufluss für die EÜR), nur bei Status paid.
 	PaidOn *string `json:"paidOn"`
 	// PaidOnEstimated: Datum nachträglich geschätzt (Altbestand); sollte geprüft werden.
-	PaidOnEstimated bool      `json:"paidOnEstimated"`
+	PaidOnEstimated bool `json:"paidOnEstimated"`
+	// DiscountRate: Skontosatz in Basispunkten (200 = 2 %), gültig bis DiscountUntil.
+	DiscountRate  int64   `json:"discountRate"`
+	DiscountUntil *string `json:"discountUntil"`
+	// DunningLevel: höchste eingegangene Mahnstufe (0 = keine Mahnung).
+	DunningLevel    int       `json:"dunningLevel"`
 	Reference       string    `json:"reference"`
 	Note            string    `json:"note"`
 	HasReceipt      bool      `json:"hasReceipt"`
@@ -79,9 +85,12 @@ type ExpenseInput struct {
 	TaxRate          int64         `json:"taxRate"`
 	Status           string        `json:"status"`
 	// PaidOn: Tag der Bezahlung (YYYY-MM-DD); leer heißt Belegdatum bzw. bisheriges Datum.
-	PaidOn    string `json:"paidOn,omitempty"`
-	Reference string `json:"reference"`
-	Note      string `json:"note"`
+	PaidOn string `json:"paidOn,omitempty"`
+	// DiscountRate: Skontosatz in Basispunkten (200 = 2 %); DiscountUntil: letzter Tag dafür.
+	DiscountRate  int64   `json:"discountRate"`
+	DiscountUntil *string `json:"discountUntil"`
+	Reference     string  `json:"reference"`
+	Note          string  `json:"note"`
 }
 
 const selectExpense = `
@@ -91,7 +100,10 @@ SELECT e.id, e.voucher_type, e.title, e.vendor, e.category,
        to_char(e.due_date, 'YYYY-MM-DD'),
        e.cost_center_id, coalesce(cc.name, ''), e.payment_account_id, e.paid_privately,
        e.tags, e.items, e.net_cents, e.tax_rate, e.tax_cents, e.gross_cents,
-       e.status, to_char(e.paid_on, 'YYYY-MM-DD'), e.paid_on_estimated, e.reference, e.note,
+       e.status, to_char(e.paid_on, 'YYYY-MM-DD'), e.paid_on_estimated,
+       e.discount_rate, to_char(e.discount_until, 'YYYY-MM-DD'),
+       coalesce((SELECT max(d.level) FROM expense_dunnings d WHERE d.tenant_id = e.tenant_id AND d.expense_id = e.id), 0)::int,
+       e.reference, e.note,
        (e.receipt_key IS NOT NULL OR (e.receipt_data IS NOT NULL AND octet_length(e.receipt_data) > 0)),
        e.receipt_filename, e.receipt_mime, e.created_at
 FROM expenses e
@@ -105,7 +117,9 @@ func scanExpense(row pgx.CollectableRow) (e Expense, err error) {
 		&e.ExpenseDate, &e.DeliveryDate, &e.DueDate,
 		&e.CostCenterID, &e.CostCenterName, &e.PaymentAccountID, &e.PaidPrivately,
 		&e.Tags, &itemsRaw, &e.NetCents, &e.TaxRate, &e.TaxCents, &e.GrossCents,
-		&e.Status, &e.PaidOn, &e.PaidOnEstimated, &e.Reference, &e.Note,
+		&e.Status, &e.PaidOn, &e.PaidOnEstimated,
+		&e.DiscountRate, &e.DiscountUntil, &e.DunningLevel,
+		&e.Reference, &e.Note,
 		&e.HasReceipt, &e.ReceiptFilename, &e.ReceiptMime, &e.CreatedAt,
 	)
 	if err != nil {
@@ -125,20 +139,31 @@ func scanExpense(row pgx.CollectableRow) (e Expense, err error) {
 
 // ListExpenses liefert erfasste Belege (optional nach Jahr gefiltert).
 func ListExpenses(ctx context.Context, tx pgx.Tx, a database.Actor, year int, limit int) ([]Expense, error) {
+	return ListExpensesFiltered(ctx, tx, a, year, "", limit)
+}
+
+// ListExpensesFiltered liefert Belege nach Jahr und Status; offene Belege (status "open") sind
+// nach Fälligkeit sortiert, damit die dringendsten Zahlungen oben stehen.
+func ListExpensesFiltered(ctx context.Context, tx pgx.Tx, a database.Actor, year int, status string, limit int) ([]Expense, error) {
 	if limit <= 0 || limit > 200 {
 		limit = 50
 	}
 	query := selectExpense
 	args := []any{a.TenantID}
 	if year > 0 {
-		query += ` AND EXTRACT(YEAR FROM e.expense_date)::int = $2`
 		args = append(args, year)
-		query += ` ORDER BY e.expense_date DESC, e.id DESC LIMIT $3`
-		args = append(args, limit)
-	} else {
-		query += ` ORDER BY e.expense_date DESC, e.id DESC LIMIT $2`
-		args = append(args, limit)
+		query += ` AND EXTRACT(YEAR FROM e.expense_date)::int = $` + strconv.Itoa(len(args))
 	}
+	order := ` ORDER BY e.expense_date DESC, e.id DESC`
+	if status != "" {
+		args = append(args, status)
+		query += ` AND e.status = $` + strconv.Itoa(len(args))
+		if status == "open" {
+			order = ` ORDER BY e.due_date NULLS LAST, e.expense_date DESC, e.id DESC`
+		}
+	}
+	args = append(args, limit)
+	query += order + ` LIMIT $` + strconv.Itoa(len(args))
 	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
 		return nil, err
@@ -207,6 +232,22 @@ func normalizeExpenseInput(in *ExpenseInput) ([]ExpenseItem, int64, int64, int64
 		}
 	} else {
 		in.DueDate = nil
+	}
+	if in.DiscountRate < 0 || in.DiscountRate > 2000 {
+		v["discountRate"] = "Skonto zwischen 0 und 20 %."
+	}
+	if in.DiscountUntil != nil && strings.TrimSpace(*in.DiscountUntil) != "" {
+		s := strings.TrimSpace(*in.DiscountUntil)
+		if d, err := time.Parse(time.DateOnly, s); err != nil || d.Year() < 2000 || d.Year() > 2200 {
+			v["discountUntil"] = "Ungültiges Skontodatum."
+		} else {
+			in.DiscountUntil = &s
+		}
+	} else {
+		in.DiscountUntil = nil
+	}
+	if in.DiscountRate == 0 {
+		in.DiscountUntil = nil
 	}
 	in.Status = strings.TrimSpace(in.Status)
 	if in.Status == "" {
@@ -339,16 +380,19 @@ func CreateExpense(ctx context.Context, tx pgx.Tx, a database.Actor, in ExpenseI
 INSERT INTO expenses (
   tenant_id, voucher_type, title, vendor, category, expense_date, delivery_date, due_date,
   cost_center_id, payment_account_id, tags, items,
-  net_cents, tax_rate, tax_cents, gross_cents, status, reference, note, created_by, paid_privately, paid_on
+  net_cents, tax_rate, tax_cents, gross_cents, status, reference, note, created_by, paid_privately, paid_on,
+  discount_rate, discount_until
 ) VALUES (
   $1, $2, $3, $4, $5, $6::date, $7::text::date, $8::text::date,
   $9, $10, $11, $12,
   $13, $14, $15, $16, $17, $18, $19, $20, $21,
-  CASE WHEN $17 = 'paid' THEN coalesce($22::text::date, $6::date) END
+  CASE WHEN $17 = 'paid' THEN coalesce($22::text::date, $6::date) END,
+  $23, $24::text::date
 ) RETURNING id`,
 		a.TenantID, in.VoucherType, in.Title, in.Vendor, in.Category, in.ExpenseDate, in.DeliveryDate, in.DueDate,
 		in.CostCenterID, in.PaymentAccountID, in.Tags, itemsJSON,
 		netCents, in.TaxRate, taxCents, grossCents, in.Status, in.Reference, in.Note, createdBy, in.PaidPrivately, paidOn,
+		in.DiscountRate, in.DiscountUntil,
 	).Scan(&id)
 	if err != nil {
 		return Expense{}, err
@@ -393,12 +437,14 @@ SET voucher_type = $3, title = $4, vendor = $5, category = $6,
     net_cents = $14, tax_rate = $15, tax_cents = $16, gross_cents = $17,
     status = $18, reference = $19, note = $20, paid_privately = $21,
     paid_on = CASE WHEN $18 = 'paid' THEN coalesce($22::text::date, paid_on, $7::date) END,
-    paid_on_estimated = $18 = 'paid' AND $22::text IS NULL AND paid_on_estimated
+    paid_on_estimated = $18 = 'paid' AND $22::text IS NULL AND paid_on_estimated,
+    discount_rate = $23, discount_until = $24::text::date
 WHERE tenant_id = $1 AND id = $2`,
 		a.TenantID, id, in.VoucherType, in.Title, in.Vendor, in.Category,
 		in.ExpenseDate, in.DeliveryDate, in.DueDate,
 		in.CostCenterID, in.PaymentAccountID, in.Tags, itemsJSON,
-		netCents, in.TaxRate, taxCents, grossCents, in.Status, in.Reference, in.Note, in.PaidPrivately, paidOn)
+		netCents, in.TaxRate, taxCents, grossCents, in.Status, in.Reference, in.Note, in.PaidPrivately, paidOn,
+		in.DiscountRate, in.DiscountUntil)
 	if err != nil {
 		return Expense{}, err
 	}

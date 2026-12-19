@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/benouarets-dev/manduo/api/internal/analytics"
+	"github.com/benouarets-dev/manduo/api/internal/billing"
 	"github.com/benouarets-dev/manduo/api/internal/collab"
 	"github.com/benouarets-dev/manduo/api/internal/database"
 	"github.com/benouarets-dev/manduo/api/internal/msgraph"
@@ -180,7 +181,7 @@ func (w Worker) run(ctx context.Context, now time.Time, checks []Check, mailChec
 }
 
 // DefaultChecks sind die stündlichen Prüfungen.
-var DefaultChecks = []Check{OverdueInvoices, collab.ContractDeadlines}
+var DefaultChecks = []Check{OverdueInvoices, billing.DuePayables, collab.ContractDeadlines}
 
 // OverdueInvoices meldet Rechnungen einmal, sobald sie überfällig werden. Ältere Rückstände
 // (mehr als 14 Tage über dem Ziel) gelten als bekannt und lösen keine Meldung mehr aus.

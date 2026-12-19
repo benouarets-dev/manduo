@@ -39,6 +39,7 @@ type Column struct {
 // Columns sind alle Inhalte, die in den Objektspeicher dürfen.
 var Columns = []Column{
 	{"receipts", "expenses", "receipt_data", "receipt_key"},
+	{"expense-dunnings", "expense_dunnings", "file_data", "file_key"},
 	{"documents", "document_versions", "content", "content_key"},
 	{"letters", "business_letters", "pdf_content", "pdf_key"},
 	{"delivery-notes", "delivery_notes", "pdf_content", "pdf_key"},

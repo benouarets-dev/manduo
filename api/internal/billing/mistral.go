@@ -184,24 +184,37 @@ func receiptSchema() map[string]any {
 	return map[string]any{
 		"type": "object",
 		"properties": map[string]any{
-			"vendor":         str("Name des Ausstellers bzw. Lieferanten"),
-			"title":          str("Kurze Bezeichnung der Leistung oder Ware, z. B. „Webhosting Dezember“"),
-			"invoiceNumber":  str("Rechnungs- oder Belegnummer"),
-			"invoiceDate":    str("Rechnungsdatum im Format YYYY-MM-DD"),
-			"dueDate":        str("Fälligkeitsdatum im Format YYYY-MM-DD"),
-			"netAmount":      num("Nettobetrag in Euro"),
-			"taxRatePercent": num("Umsatzsteuersatz in Prozent, z. B. 19 oder 7; 0 bei steuerfreien Belegen"),
-			"taxAmount":      num("Umsatzsteuerbetrag in Euro"),
-			"grossAmount":    num("Gesamtbetrag (brutto) in Euro"),
-			"currency":       str("Währung als ISO-Code, z. B. EUR"),
-			"iban":           str("IBAN des Zahlungsempfängers, falls angegeben"),
+			"vendor":        str("Name des Ausstellers bzw. Lieferanten"),
+			"title":         str("Kurze Bezeichnung der Leistung oder Ware, z. B. „Webhosting Dezember“"),
+			"invoiceNumber": str("Rechnungs- oder Belegnummer"),
+			"invoiceDate":   str("Rechnungsdatum im Format YYYY-MM-DD"),
+			"dueDate":       str("Fälligkeitsdatum im Format YYYY-MM-DD, nur wenn ein Datum genannt ist"),
+			"documentKind": map[string]any{
+				"type": []string{"string", "null"}, "enum": []any{"invoice", "dunning", "credit_note", "receipt", nil},
+				"description": "Art des Belegs: invoice (Rechnung), dunning (Mahnung oder Zahlungserinnerung), credit_note (Gutschrift), receipt (Kassenbon/Quittung)",
+			},
+			"paymentTermDays":     num("Zahlungsziel in Tagen ab Rechnungsdatum, z. B. 14 bei „zahlbar innerhalb von 14 Tagen“ oder 30 bei „30 Tage netto“"),
+			"discountPercent":     num("Skonto in Prozent, z. B. 2 bei „2 % Skonto“"),
+			"discountDays":        num("Skontofrist in Tagen ab Rechnungsdatum"),
+			"discountUntil":       str("Letzter Tag für Skonto im Format YYYY-MM-DD, nur wenn ein Datum genannt ist"),
+			"dunnedInvoiceNumber": str("Bei Mahnungen: Nummer der gemahnten Rechnung"),
+			"dunningLevel":        num("Bei Mahnungen: Mahnstufe, 1 für Zahlungserinnerung oder 1. Mahnung, 2 für 2. Mahnung usw."),
+			"dunningFee":          num("Bei Mahnungen: Mahngebühren und Verzugszinsen zusammen in Euro, ohne den Rechnungsbetrag"),
+			"netAmount":           num("Nettobetrag in Euro"),
+			"taxRatePercent":      num("Umsatzsteuersatz in Prozent, z. B. 19 oder 7; 0 bei steuerfreien Belegen"),
+			"taxAmount":           num("Umsatzsteuerbetrag in Euro"),
+			"grossAmount":         num("Gesamtbetrag (brutto) in Euro"),
+			"currency":            str("Währung als ISO-Code, z. B. EUR"),
+			"iban":                str("IBAN des Zahlungsempfängers, falls angegeben"),
 			"category": map[string]any{
 				"type": []string{"string", "null"}, "enum": append(append([]any{}, toAny(expenseCategories)...), nil),
 				"description": "Passende Ausgabenkategorie",
 			},
 		},
 		"required": []string{"vendor", "title", "invoiceNumber", "invoiceDate", "dueDate", "netAmount",
-			"taxRatePercent", "taxAmount", "grossAmount", "currency", "iban", "category"},
+			"taxRatePercent", "taxAmount", "grossAmount", "currency", "iban", "category",
+			"documentKind", "paymentTermDays", "discountPercent", "discountDays", "discountUntil",
+			"dunnedInvoiceNumber", "dunningLevel", "dunningFee"},
 		"additionalProperties": false,
 	}
 }
@@ -229,6 +242,22 @@ type mistralReceipt struct {
 	Currency       flexString `json:"currency"`
 	IBAN           flexString `json:"iban"`
 	Category       flexString `json:"category"`
+	DocumentKind   flexString `json:"documentKind"`
+	TermDays       flexNumber `json:"paymentTermDays"`
+	DiscountPct    flexNumber `json:"discountPercent"`
+	DiscountDays   flexNumber `json:"discountDays"`
+	DiscountUntil  flexString `json:"discountUntil"`
+	DunnedInvoice  flexString `json:"dunnedInvoiceNumber"`
+	DunningLevel   flexNumber `json:"dunningLevel"`
+	DunningFee     flexNumber `json:"dunningFee"`
+}
+
+// whole liefert eine ganze Zahl (Tage, Stufe) oder 0.
+func whole(n flexNumber) int {
+	if n.v == nil || math.IsNaN(*n.v) || *n.v < 0 || *n.v > 1000 {
+		return 0
+	}
+	return int(math.Round(*n.v))
 }
 
 type flexString string
@@ -348,6 +377,10 @@ func scanWithMistral(ctx context.Context, m Mistral, filename, mimeType string, 
 		IBAN:        strings.ReplaceAll(deref(r.IBAN), " ", ""),
 		Category:    deref(r.Category),
 		Confidence:  "high",
+
+		DocumentKind:    deref(r.DocumentKind),
+		PaymentTermDays: whole(r.TermDays),
+		DiscountUntil:   parseAnyDateString(deref(r.DiscountUntil)),
 	}
 	if r.TaxRatePercent.v != nil {
 		res.TaxRate = int64(math.Round(*r.TaxRatePercent.v * 100))
@@ -373,6 +406,34 @@ func scanWithMistral(ctx context.Context, m Mistral, filename, mimeType string, 
 	if res.GrossCents == 0 && res.ExpenseDate == "" {
 		res.Confidence = "medium"
 	}
+	switch res.DocumentKind {
+	case "invoice", "dunning", "credit_note", "receipt":
+	default:
+		res.DocumentKind = ""
+	}
+	if r.DiscountPct.v != nil {
+		res.DiscountRate = int64(math.Round(*r.DiscountPct.v * 100))
+	}
+	if res.DocumentKind == "dunning" {
+		res.DunnedReference = deref(r.DunnedInvoice)
+		if res.DunnedReference == "" {
+			res.DunnedReference = res.Reference
+		}
+		res.DunningLevel = max(1, min(9, whole(r.DunningLevel)))
+		res.DunningFeeCents = max(0, cents(r.DunningFee))
+	}
+	// Was Mistral bei Fristen und Skonto auslässt, ergänzt die Texterkennung aus dem OCR-Text.
+	var fromText ReceiptScanResult
+	fromText.Reference = res.Reference
+	textDiscountDays := parseTermsText(text.String(), &fromText)
+	discountDays := whole(r.DiscountDays)
+	if res.PaymentTermDays == 0 {
+		res.PaymentTermDays = fromText.PaymentTermDays
+	}
+	if res.DiscountRate == 0 && fromText.DiscountRate > 0 {
+		res.DiscountRate, res.DiscountUntil, discountDays = fromText.DiscountRate, fromText.DiscountUntil, textDiscountDays
+	}
+	completeTerms(&res, discountDays)
 	if preview := []rune(strings.TrimSpace(text.String())); len(preview) > 0 {
 		res.RawPreview = string(preview[:min(400, len(preview))])
 	}

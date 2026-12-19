@@ -14,12 +14,12 @@ import {
   Trash2Icon,
   WalletIcon,
 } from "lucide-react"
-import { useRouter, useSearchParams } from "next/navigation"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import * as React from "react"
 import { toast } from "sonner"
 
 import { ExpenseStudioDialog } from "@/components/billing/expense-studio-dialog"
-import { deleteExpense } from "@/components/dashboard/actions"
+import { deleteExpense, getExpense } from "@/components/dashboard/actions"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -36,13 +36,86 @@ import { ListView } from "@/components/list-view"
 import { MetricCard } from "@/components/overview"
 import { PageHeader } from "@/components/page-header"
 import type { CostCenter, Expense, PaymentAccount } from "@/lib/api"
-import { formatDate } from "@/lib/dates"
+import { daysFromToday, formatDate } from "@/lib/dates"
 import { formatCents } from "@/lib/money"
 
 const STATUS_LABEL: Record<Expense["status"], string> = {
   draft: "Entwurf",
   open: "Offen",
   paid: "Bezahlt",
+}
+
+/** Noch zu zahlen: offene Ausgaben (Einnahmebelege und Entwürfe zählen nicht). */
+const payable = (e: Expense) =>
+  e.voucherType === "expense" && e.status === "open"
+
+function matchesDue(e: Expense, due: string | null) {
+  if (!due) return true
+  if (!payable(e)) return false
+  switch (due) {
+    case "overdue":
+      return Boolean(e.dueDate) && daysFromToday(e.dueDate!) < 0
+    case "week":
+      return (
+        Boolean(e.dueDate) &&
+        daysFromToday(e.dueDate!) >= 0 &&
+        daysFromToday(e.dueDate!) <= 7
+      )
+    case "discount":
+      return (
+        e.discountRate > 0 &&
+        Boolean(e.discountUntil) &&
+        daysFromToday(e.discountUntil!) >= 0
+      )
+    case "dunned":
+      return e.dunningLevel > 0
+    default:
+      return true
+  }
+}
+
+/** Fälligkeit mit Abstand zu heute; überfällig und bald fällig sind hervorgehoben. */
+function DueCell({ expense }: { expense: Expense }) {
+  if (!expense.dueDate) {
+    return <span className="text-muted-foreground">–</span>
+  }
+  const open = payable(expense)
+  const days = daysFromToday(expense.dueDate)
+  const discountDays =
+    open && expense.discountRate > 0 && expense.discountUntil
+      ? daysFromToday(expense.discountUntil)
+      : -1
+  return (
+    <div className="space-y-0.5">
+      <div className="whitespace-nowrap tabular-nums">
+        {formatDate(expense.dueDate)}
+      </div>
+      {open && (
+        <div className="flex flex-wrap gap-1">
+          {days < 0 ? (
+            <Badge variant="destructive">
+              {days === -1 ? "1 Tag" : `${-days} Tage`} überfällig
+            </Badge>
+          ) : days === 0 ? (
+            <Badge variant="warning">heute fällig</Badge>
+          ) : days <= 7 ? (
+            <Badge variant="warning">
+              in {days === 1 ? "1 Tag" : `${days} Tagen`}
+            </Badge>
+          ) : null}
+          {expense.dunningLevel > 0 && (
+            <Badge variant="outline">{expense.dunningLevel}. Mahnung</Badge>
+          )}
+        </div>
+      )}
+      {discountDays >= 0 && (
+        <div className="text-xs text-muted-foreground">
+          {(expense.discountRate / 100).toLocaleString("de-DE")} % Skonto bis{" "}
+          {formatDate(expense.discountUntil!)}
+        </div>
+      )}
+    </div>
+  )
 }
 
 export function ExpensesClient({
@@ -64,7 +137,10 @@ export function ExpensesClient({
 }) {
   const router = useRouter()
   const params = useSearchParams()
+  const pathname = usePathname()
   const statusFilter = params.get("status")
+  const dueFilter = params.get("due")
+  const openId = params.get("open")
   const query = params.get("q") ?? ""
   const [studioOpen, setStudioOpen] = React.useState(false)
   const [editing, setEditing] = React.useState<Expense | null>(null)
@@ -74,6 +150,7 @@ export function ExpensesClient({
     const q = query.trim().toLowerCase()
     return expenses.filter((e) => {
       if (statusFilter && e.status !== statusFilter) return false
+      if (!matchesDue(e, dueFilter)) return false
       if (!q) return true
       return (
         e.title.toLowerCase().includes(q) ||
@@ -82,7 +159,38 @@ export function ExpensesClient({
         e.category.toLowerCase().includes(q)
       )
     })
-  }, [expenses, statusFilter, query])
+  }, [expenses, statusFilter, dueFilter, query])
+
+  // Aus einer Benachrichtigung („/expenses?open=<id>“) direkt den Beleg öffnen.
+  React.useEffect(() => {
+    if (!openId) return
+    let active = true
+    const next = new URLSearchParams(params.toString())
+    next.delete("open")
+    const clean = next.size ? `${pathname}?${next}` : pathname
+    void (async () => {
+      const found =
+        expenses.find((e) => e.id === openId) ?? (await getExpense(openId))
+      if (!active) return
+      router.replace(clean, { scroll: false })
+      if (!found) {
+        toast.error("Der Beleg wurde nicht gefunden.")
+        return
+      }
+      if (canBill) {
+        setEditing(found)
+        setStudioOpen(true)
+      }
+    })()
+    return () => {
+      active = false
+    }
+  }, [openId, expenses, canBill, params, pathname, router])
+
+  const openPayables = expenses.filter(payable)
+  const overdueCount = openPayables.filter(
+    (e) => e.dueDate && daysFromToday(e.dueDate) < 0
+  ).length
 
   const totals = filtered.reduce(
     (sum, expense) => {
@@ -132,9 +240,17 @@ export function ExpensesClient({
         aria-label="Kennzahlen der Belegliste"
       >
         <MetricCard
-          label="Belege"
-          value={filtered.length}
+          label="Offen zu zahlen"
+          value={formatCents(
+            openPayables.reduce((sum, e) => sum + e.grossCents, 0)
+          )}
+          href="/expenses?status=open"
           icon={FileTextIcon}
+          description={
+            overdueCount > 0
+              ? `${overdueCount} überfällig`
+              : `${openPayables.length} ${openPayables.length === 1 ? "Beleg" : "Belege"}`
+          }
         />
         <MetricCard
           label="Einnahmen (brutto)"
@@ -161,10 +277,11 @@ export function ExpensesClient({
             "Lieferant / Bezeichnung",
             "Kategorie",
             "Status",
+            "Fällig",
             "Brutto",
             "",
           ]}
-          numericColumns={[5]}
+          numericColumns={[6]}
           empty={
             expenses.length
               ? "Keine passenden Belege."
@@ -215,6 +332,7 @@ export function ExpensesClient({
             >
               {STATUS_LABEL[exp.status]}
             </Badge>,
+            <DueCell key="due" expense={exp} />,
             <span
               key="gross"
               className={`font-semibold ${

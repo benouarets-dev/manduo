@@ -10,10 +10,15 @@ import {
   listUnmatchedBankTransactions,
   matchBankTransaction,
 } from "@/components/billing/bank-actions"
-import { saveExpenseStudio } from "@/components/dashboard/actions"
+import {
+  findDunningCandidates,
+  recordExpenseDunning,
+  saveExpenseStudio,
+} from "@/components/dashboard/actions"
 import type {
   BankTransaction,
   CostCenter,
+  DunningCandidate,
   Expense,
   PaymentAccount,
   ReceiptScanResult,
@@ -26,6 +31,11 @@ import {
 
 import { ExpenseBookingItems } from "./expense-studio/expense-booking-items"
 import { ExpenseDetailsFields } from "./expense-studio/expense-details-fields"
+import {
+  DunningHistory,
+  DunningMatchPanel,
+  type DetectedDunning,
+} from "./expense-studio/expense-dunning-panel"
 import {
   centsToInput,
   computeExpenseTotals,
@@ -119,6 +129,18 @@ function ExpenseStudioForm({
   )
   const [dueDate, setDueDate] = React.useState(expense?.dueDate ?? "")
   const [paidOn, setPaidOn] = React.useState(expense?.paidOn ?? "")
+  const [discountPercent, setDiscountPercent] = React.useState(
+    expense?.discountRate ? percentText(expense.discountRate) : ""
+  )
+  const [discountUntil, setDiscountUntil] = React.useState(
+    expense?.discountUntil ?? ""
+  )
+  const [dunning, setDunning] = React.useState<DetectedDunning | null>(null)
+  const [dunningCandidates, setDunningCandidates] = React.useState<
+    DunningCandidate[]
+  >([])
+  const [dunningLoading, setDunningLoading] = React.useState(false)
+  const [assigning, setAssigning] = React.useState(false)
   const [vendor, setVendor] = React.useState(expense?.vendor ?? "")
   const [costCenterId, setCostCenterId] = React.useState(
     expense?.costCenterId ?? ""
@@ -181,6 +203,10 @@ function ExpenseStudioForm({
         if (data.reference) setReference(data.reference)
         if (data.expenseDate) setExpenseDate(data.expenseDate)
         if (data.dueDate) setDueDate(data.dueDate)
+        if (data.discountRate) {
+          setDiscountPercent(percentText(data.discountRate))
+          setDiscountUntil(data.discountUntil ?? "")
+        }
         if (data.vendor) setVendor(data.vendor)
         if (data.title) setTitle(data.title)
 
@@ -228,6 +254,38 @@ function ExpenseStudioForm({
         }
         toast.success(sourceLabel(data.source))
         if (data.warning) toast.warning(data.warning)
+        if (data.paymentTermDays && data.dueDate) {
+          toast.info(
+            `Fälligkeit aus dem Zahlungsziel (${data.paymentTermDays} Tage) berechnet.`
+          )
+        }
+        if (data.documentKind === "dunning") {
+          const detected: DetectedDunning = {
+            level: data.dunningLevel || 1,
+            dunningDate: data.expenseDate || todayISO(),
+            dueDate: data.dueDate || "",
+            feeCents: data.dunningFeeCents ?? 0,
+            reference: data.dunnedReference || data.reference || "",
+          }
+          setDunning(detected)
+          if (expense) {
+            // Beim Bearbeiten gehört die Mahnung zu dieser Ausgabe.
+            setDunningCandidates([{ expense, reasons: [] }])
+          } else {
+            setDunningLoading(true)
+            setDunningCandidates(
+              await findDunningCandidates({
+                reference: detected.reference,
+                vendor: data.vendor || "",
+                amountCents: data.grossCents || 0,
+                feeCents: detected.feeCents,
+              })
+            )
+            setDunningLoading(false)
+          }
+        } else {
+          setDunning(null)
+        }
       } catch (err) {
         toast.error(
           err instanceof Error
@@ -238,8 +296,42 @@ function ExpenseStudioForm({
         setScanning(false)
       }
     },
-    [chartOfAccounts]
+    [chartOfAccounts, expense]
   )
+
+  async function assignDunning(targetId: string) {
+    if (!dunning) return
+    setAssigning(true)
+    try {
+      const fd = new FormData()
+      fd.set(
+        "payload",
+        JSON.stringify({
+          level: dunning.level,
+          dunningDate: dunning.dunningDate,
+          ...(dueDate && { dueDate }),
+          feeCents: dunning.feeCents,
+          reference: dunning.reference,
+        })
+      )
+      if (file) fd.set("file", file, file.name)
+      const res = await recordExpenseDunning(targetId, fd)
+      if (!res.ok) {
+        toast.error(res.error)
+        return
+      }
+      toast.success(
+        dunning.feeCents > 0
+          ? "Mahnung zugeordnet, Gebühr als eigene Ausgabe gebucht."
+          : "Mahnung zugeordnet."
+      )
+      const target = dunningCandidates.find((c) => c.expense.id === targetId)
+      if (target) onSaved?.(target.expense)
+      onOpenChange(false)
+    } finally {
+      setAssigning(false)
+    }
+  }
 
   const handleFileSelected = React.useCallback(
     (selected: File | null | undefined) => {
@@ -319,6 +411,8 @@ function ExpenseStudioForm({
             expenseDate: expenseDate || todayISO(),
             deliveryDate: deliveryDate.trim() || null,
             dueDate: dueDate.trim() || null,
+            discountRate: percentToBasisPoints(discountPercent),
+            discountUntil: discountUntil.trim() || null,
             costCenterId: costCenterId || null,
             paymentAccountId:
               paymentAccountId === PAID_PRIVATELY
@@ -425,6 +519,19 @@ function ExpenseStudioForm({
 
         {/* Rechte Spalte: Belegdaten & Buchhaltungspositionen */}
         <div className="flex min-h-0 flex-col overflow-y-auto p-6">
+          {dunning && (
+            <DunningMatchPanel
+              detected={dunning}
+              candidates={dunningCandidates}
+              loading={dunningLoading}
+              busy={assigning}
+              onAssign={(id) => void assignDunning(id)}
+              onDismiss={() => setDunning(null)}
+            />
+          )}
+          {expense && expense.dunningLevel > 0 && (
+            <DunningHistory expenseId={expense.id} />
+          )}
           {error && (
             <div className="mb-4 rounded-lg border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-sm text-destructive">
               {error}
@@ -506,6 +613,10 @@ function ExpenseStudioForm({
             onTitleChange={setTitle}
             dueDate={dueDate}
             onDueDateChange={setDueDate}
+            discountPercent={discountPercent}
+            onDiscountPercentChange={setDiscountPercent}
+            discountUntil={discountUntil}
+            onDiscountUntilChange={setDiscountUntil}
             costCenters={costCenters}
             costCenterId={costCenterId}
             onCostCenterIdChange={setCostCenterId}
@@ -559,4 +670,16 @@ function ExpenseStudioForm({
       />
     </>
   )
+}
+
+/** Basispunkte als deutsche Prozentzahl („2“, „2,5“). */
+function percentText(bp: number) {
+  return (bp / 100).toLocaleString("de-DE", { maximumFractionDigits: 2 })
+}
+
+/** „2“, „2,5“ oder „2.5“ in Basispunkte; ungültig oder leer heißt 0. */
+function percentToBasisPoints(text: string) {
+  const n = Number.parseFloat(text.replace(",", ".").trim())
+  if (!Number.isFinite(n) || n <= 0) return 0
+  return Math.round(n * 100)
 }

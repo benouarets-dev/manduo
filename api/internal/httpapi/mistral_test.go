@@ -52,7 +52,8 @@ func (f *fakeMistral) handler(t *testing.T) http.Handler {
 		}
 		annotation, _ := json.Marshal(map[string]any{
 			"vendor": "Hetzner Online GmbH", "title": "Cloud-Server Dezember", "invoiceNumber": "R0012345",
-			"invoiceDate": "2026-12-01", "dueDate": "15.12.2026", "netAmount": 100.0, "taxRatePercent": 19,
+			"invoiceDate": "2026-12-01", "dueDate": "15.12.2026", "paymentTermDays": 14,
+			"discountPercent": 2, "discountDays": 7, "documentKind": "invoice", "netAmount": 100.0, "taxRatePercent": 19,
 			"taxAmount": 19.0, "grossAmount": 119.0, "currency": "EUR", "iban": "DE89 3704 0044 0532 0130 00",
 			"category": "Hosting & Cloud",
 		})
@@ -102,7 +103,8 @@ func TestMistralReceiptScan(t *testing.T) {
 	if st != http.StatusOK || res["source"] != "mistral" || res["vendor"] != "Hetzner Online GmbH" || res["reference"] != "R0012345" ||
 		res["expenseDate"] != "2026-12-01" || res["dueDate"] != "2026-12-15" || res["grossCents"] != float64(11900) ||
 		res["netCents"] != float64(10000) || res["taxRate"] != float64(1900) || res["iban"] != "DE89370400440532013000" ||
-		res["category"] != "Hosting & Cloud" || res["confidence"] != "high" {
+		res["category"] != "Hosting & Cloud" || res["confidence"] != "high" ||
+		res["discountRate"] != float64(200) || res["discountUntil"] != "2026-12-08" || res["documentKind"] != "invoice" {
 		t.Fatalf("mistral scan: %d %v", st, res)
 	}
 	req := fake.requests[len(fake.requests)-1]
@@ -111,6 +113,13 @@ func TestMistralReceiptScan(t *testing.T) {
 	if req["model"] != "mistral-ocr-latest" || doc["type"] != "document_url" ||
 		!strings.HasPrefix(doc["document_url"].(string), "data:application/pdf;base64,") || format["type"] != "json_schema" {
 		t.Fatalf("ocr request: %v", req)
+	}
+	// Mistral liest auch Zahlungsziel, Skonto und Mahnungsangaben.
+	props := format["json_schema"].(map[string]any)["schema"].(map[string]any)["properties"].(map[string]any)
+	for _, field := range []string{"documentKind", "paymentTermDays", "discountPercent", "discountDays", "dunnedInvoiceNumber", "dunningLevel", "dunningFee"} {
+		if props[field] == nil {
+			t.Fatalf("schema without %s", field)
+		}
 	}
 	// Fotos gehen als image_url.
 	png := []byte("\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR")

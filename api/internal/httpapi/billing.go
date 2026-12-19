@@ -83,8 +83,20 @@ func (s *server) billingRoutes(mux *http.ServeMux) {
 				limit = n
 			}
 		}
-		items, err := billing.ListExpenses(c.ctx, c.tx, c.actor, year, limit)
+		status := strings.TrimSpace(c.req.URL.Query().Get("status"))
+		if status != "" && status != "draft" && status != "open" && status != "paid" {
+			return result{}, fail(http.StatusBadRequest, "invalid_status")
+		}
+		items, err := billing.ListExpensesFiltered(c.ctx, c.tx, c.actor, year, status, limit)
 		return result{status: http.StatusOK, body: map[string]any{"items": items}}, err
+	})))
+	mux.HandleFunc("GET /v1/expenses/{id}", s.staff(identity.Role.CanTrack, readable(func(c call) (result, error) {
+		id, err := pathID(c, "id")
+		if err != nil {
+			return result{}, err
+		}
+		exp, err := billing.GetExpense(c.ctx, c.tx, c.actor, id)
+		return result{status: http.StatusOK, body: exp}, err
 	})))
 	mux.HandleFunc("POST /v1/expenses", s.staff(identity.Role.CanBill, func(c call) (result, error) {
 		var in billing.ExpenseInput
@@ -158,6 +170,94 @@ func (s *server) billingRoutes(mux *http.ServeMux) {
 			return result{}, err
 		}
 		if err := billing.DeleteExpense(c.ctx, c.tx, c.actor, id); err != nil {
+			return result{}, err
+		}
+		return result{status: http.StatusNoContent}, nil
+	}))
+
+	// Eingegangene Mahnungen zu Ausgaben: passende Ausgabe finden, zuordnen, Datei, entfernen.
+	mux.HandleFunc("GET /v1/expenses/dunning-candidates", s.staff(identity.Role.CanBill, readable(func(c call) (result, error) {
+		q := c.req.URL.Query()
+		amount, _ := strconv.ParseInt(q.Get("amountCents"), 10, 64)
+		fee, _ := strconv.ParseInt(q.Get("feeCents"), 10, 64)
+		items, err := billing.FindDunningCandidates(c.ctx, c.tx, c.actor, q.Get("reference"), q.Get("vendor"), amount, fee)
+		return result{status: http.StatusOK, body: map[string]any{"items": items}}, err
+	})))
+	mux.HandleFunc("GET /v1/expenses/{id}/dunnings", s.staff(identity.Role.CanTrack, readable(func(c call) (result, error) {
+		id, err := pathID(c, "id")
+		if err != nil {
+			return result{}, err
+		}
+		items, err := billing.ListDunnings(c.ctx, c.tx, c.actor, id)
+		return result{status: http.StatusOK, body: map[string]any{"items": items}}, err
+	})))
+	mux.HandleFunc("POST /v1/expenses/{id}/dunnings", s.staff(identity.Role.CanBill, func(c call) (result, error) {
+		id, err := pathID(c, "id")
+		if err != nil {
+			return result{}, err
+		}
+		var in billing.DunningInput
+		if err := decode(c, &in); err != nil {
+			return result{}, err
+		}
+		d, err := billing.RecordDunning(c.ctx, c.tx, c.actor, id, in, "", "", nil)
+		return result{status: http.StatusCreated, body: d}, err
+	}))
+	mux.HandleFunc("PUT /v1/expenses/{id}/dunnings/{dunning}/file", s.staff(identity.Role.CanBill, func(c call) (result, error) {
+		id, err := pathID(c, "id")
+		if err != nil {
+			return result{}, err
+		}
+		dunning, err := pathID(c, "dunning")
+		if err != nil {
+			return result{}, err
+		}
+		filename, mimeType, data, err := readUploadedFile(c)
+		if err != nil {
+			return result{}, err
+		}
+		d, err := billing.SetDunningFile(c.ctx, c.tx, c.actor, id, dunning, filename, mimeType, data)
+		return result{status: http.StatusOK, body: d}, err
+	}))
+	mux.HandleFunc("GET /v1/expenses/{id}/dunnings/{dunning}/file", s.staff(identity.Role.CanTrack, readable(func(c call) (result, error) {
+		id, err := pathID(c, "id")
+		if err != nil {
+			return result{}, err
+		}
+		dunning, err := pathID(c, "dunning")
+		if err != nil {
+			return result{}, err
+		}
+		filename, mimeType, data, err := billing.GetDunningFile(c.ctx, c.tx, c.actor, id, dunning)
+		if err != nil {
+			return result{}, err
+		}
+		dispType := "inline"
+		if c.req.URL.Query().Get("download") == "1" {
+			dispType = "attachment"
+		}
+		return result{
+			status: http.StatusOK,
+			body:   data,
+			header: map[string]string{
+				"Content-Type":            mimeType,
+				"Content-Length":          strconv.Itoa(len(data)),
+				"Content-Disposition":     mime.FormatMediaType(dispType, map[string]string{"filename": filename}),
+				"X-Content-Type-Options":  "nosniff",
+				"Content-Security-Policy": "default-src 'none'; img-src 'self' data:; frame-ancestors 'self'; object-src 'self'",
+			},
+		}, nil
+	})))
+	mux.HandleFunc("DELETE /v1/expenses/{id}/dunnings/{dunning}", s.staff(identity.Role.CanBill, func(c call) (result, error) {
+		id, err := pathID(c, "id")
+		if err != nil {
+			return result{}, err
+		}
+		dunning, err := pathID(c, "dunning")
+		if err != nil {
+			return result{}, err
+		}
+		if err := billing.DeleteDunning(c.ctx, c.tx, c.actor, id, dunning); err != nil {
 			return result{}, err
 		}
 		return result{status: http.StatusNoContent}, nil
